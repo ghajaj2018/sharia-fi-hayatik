@@ -1,0 +1,462 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:hijri/hijri_calendar.dart';
+import '../config.dart';
+import '../logic/prayer.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+import 'home.dart' show display;
+import 'quran.dart';
+import 'search.dart';
+import 'settings.dart';
+import 'sunnah.dart';
+import 'trade.dart';
+
+// ========== المكتبة ==========
+class LibraryScreen extends StatelessWidget {
+  const LibraryScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final r = s.repo;
+    Widget sec(String kind, String title, String sub, List<Color> c, Widget page) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => go(context, page),
+            child: Container(
+              height: 170,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(Brand.goldLight), width: 2),
+                gradient: RadialGradient(center: Alignment.topCenter, radius: 1.3, colors: c),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                SvgPicture.asset('assets/art/sec_$kind.svg', width: 52),
+                Text(title, textAlign: TextAlign.center, style: display(s.ar, size: 17, color: Colors.white)),
+                Text(sub, style: const TextStyle(color: Color(0xFFFCEFD0), fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        );
+    return AppPage(title: s.t('library'), subtitle: s.t('libraryD'), children: [
+      Row(children: [
+        sec('q', s.t('secQ'), '${digits(114, s.ar)} ${s.ar ? 'سورة' : 'surahs'}', const [Color(0xFF1E7A47), Color(Brand.green), Color(Brand.greenDeep)], const SurahIndexScreen()),
+        const SizedBox(width: 8),
+        sec('s', s.t('secS'), '${digits(r.books.length, s.ar)} ${s.ar ? 'كتب' : 'books'}', const [Color(0xFF9A6430), Color(Brand.brown), Color(Brand.brownDeep)], const BooksScreen()),
+        const SizedBox(width: 8),
+        sec('t', s.t('secT'), '${digits(r.activities.length, s.ar)} ${s.ar ? 'نشاطاً' : 'activities'}', const [Color(0xFF8E2E3A), Color(Brand.maroon), Color(Brand.maroonDeep)], const TradeScreen()),
+      ]),
+      const SizedBox(height: 12),
+      ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
+    ]);
+  }
+}
+
+// ========== المزيد ==========
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    Widget row(String icon, String title, String sub, Widget page) => ItemRow(
+          badge: '',
+          leading: SvgPicture.asset('assets/art/$icon.svg', width: 26),
+          title: title,
+          subtitle: sub,
+          onTap: () => go(context, page),
+        );
+    return AppPage(title: s.t('more'), children: [
+      row('q_fav', s.t('q_fav'), s.t('favD'), const FavoritesScreen()),
+      row('q_later', s.t('q_later'), s.t('laterD'), const LaterScreen()),
+      row('q_hijri', s.t('q_hijri'), s.t('hijriD'), const HijriScreen()),
+      row('q_prayer', s.t('q_prayer'), s.t('prayerD'), const PrayerScreen()),
+      row('q_qibla', s.t('q_qibla'), s.t('qiblaD'), const QiblaScreen()),
+      ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
+      ItemRow(badge: '⚙', title: s.t('settings'), subtitle: s.t('settingsD'), onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+    ]);
+  }
+}
+
+// ========== التنبيهات ==========
+class NotifScreen extends StatelessWidget {
+  const NotifScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final v = s.repo.contentVersion;
+    return AppPage(title: s.t('notif'), children: [
+      ItemRow(badge: '↻', title: s.t('contentL'), subtitle: v == 'bundled' ? s.t('bundled') : '${s.t('packV')} ${digits(v, s.ar)}', onTap: () => go(context, const SettingsScreen())),
+      Text(s.t('notifNote'), style: TextStyle(color: Theme.of(context).hintColor)),
+    ]);
+  }
+}
+
+// ========== تابع لاحقاً ==========
+class LaterScreen extends StatelessWidget {
+  const LaterScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final list = s.later;
+    return AppPage(title: s.t('q_later'), children: [
+      if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('laterEmpty'), textAlign: TextAlign.center)),
+      for (final ref in list) ItemRow(badge: '🔖', title: refTitle(s, ref), onTap: () => openRef(context, ref)),
+    ]);
+  }
+}
+
+// ========== التقويم الهجري (أم القرى) ==========
+const _hmAr = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const _hmEn = ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'];
+const _gmAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const _gmEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _occ = {
+  '1-1': ['رأس السنة الهجرية', 'Islamic New Year'],
+  '1-10': ['يوم عاشوراء', 'Ashura'],
+  '9-1': ['بداية رمضان', 'Ramadan begins'],
+  '10-1': ['عيد الفطر', 'Eid al-Fitr'],
+  '12-9': ['يوم عرفة', 'Day of Arafah'],
+  '12-10': ['عيد الأضحى', 'Eid al-Adha'],
+};
+
+class HijriScreen extends StatefulWidget {
+  const HijriScreen({super.key});
+  @override
+  State<HijriScreen> createState() => _HijriScreenState();
+}
+
+class _HijriScreenState extends State<HijriScreen> {
+  final today = HijriCalendar.now();
+  late int y = today.hYear, m = today.hMonth;
+
+  void shift(int d) => setState(() {
+        m += d;
+        if (m < 1) {
+          m = 12;
+          y--;
+        } else if (m > 12) {
+          m = 1;
+          y++;
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final hm = s.ar ? _hmAr : _hmEn, gm = s.ar ? _gmAr : _gmEn;
+    final cal = HijriCalendar();
+    final len = cal.getDaysInMonth(y, m);
+    final first = cal.hijriToGregorian(y, m, 1);
+    final lead = first.weekday % 7; // الأحد = 0
+    final wd = s.ar ? ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    final g = DateTime.now();
+    final occ = [
+      for (var d = 1; d <= len; d++)
+        if (_occ['$m-$d'] != null) '${digits(d, s.ar)} ${hm[m - 1]}: ${_occ['$m-$d']![s.ar ? 0 : 1]}',
+    ];
+    return AppPage(title: s.t('q_hijri'), children: [
+      LabeledCard(
+        label: s.t('today'),
+        tone: Tone.green,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${digits(today.hDay, s.ar)} ${hm[today.hMonth - 1]} ${digits(today.hYear, s.ar)} ${s.ar ? 'هـ' : 'AH'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text('${digits(g.day, s.ar)} ${gm[g.month - 1]} ${digits(g.year, s.ar)}', style: TextStyle(color: Theme.of(context).hintColor)),
+        ]),
+      ),
+      Row(children: [
+        OutlinedButton(onPressed: () => shift(-1), child: Text(s.t('prevM'))),
+        Expanded(child: Text('${hm[m - 1]} ${digits(y, s.ar)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+        OutlinedButton(onPressed: () => shift(1), child: Text(s.t('nextM'))),
+      ]),
+      const SizedBox(height: 10),
+      GridView.count(
+        crossAxisCount: 7,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+        childAspectRatio: .78,
+        children: [
+          for (final w in wd) Center(child: Text(w, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor))),
+          for (var i = 0; i < lead; i++) const SizedBox(),
+          for (var d = 1; d <= len; d++) _dayCell(context, s, d, first.add(Duration(days: d - 1)), gm),
+        ],
+      ),
+      if (occ.isNotEmpty) ...[const SizedBox(height: 12), LabeledCard(label: s.t('occasions'), tone: Tone.gold, child: Bullets(occ))],
+      Text(s.t('hijriNote'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+    ]);
+  }
+
+  Widget _dayCell(BuildContext context, AppState s, int d, DateTime g, List<String> gm) {
+    final isToday = d == today.hDay && m == today.hMonth && y == today.hYear;
+    final occ = _occ['$m-$d'] != null;
+    return Container(
+      decoration: BoxDecoration(
+        color: isToday ? const Color(Brand.green) : Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: occ ? const Color(Brand.gold) : const Color(0xFFE6D7B4), width: occ ? 2 : 1),
+      ),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(digits(d, s.ar), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: isToday ? Colors.white : null)),
+        Text('${digits(g.day, s.ar)} ${gm[g.month - 1]}', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontSize: 9.5, color: isToday ? const Color(0xFFD8F0E0) : Theme.of(context).hintColor)),
+      ]),
+    );
+  }
+}
+
+// ========== مواقيت الصلاة ==========
+String fmtHour(double h, bool ar) {
+  final mins = (h * 60).round() % 1440;
+  final hh = mins ~/ 60, mm = mins % 60;
+  final h12 = ((hh + 11) % 12) + 1;
+  return '${digits(h12, ar)}:${digits(mm.toString().padLeft(2, '0'), ar)} ${ar ? (hh < 12 ? 'ص' : 'م') : (hh < 12 ? 'AM' : 'PM')}';
+}
+
+/// الموقع الحالي للمواقيت والقبلة: مدينة مختارة أو موقع الجهاز.
+({String name, double lat, double lng, double tz, String method}) currentPlace(AppState s) {
+  final now = DateTime.now();
+  if (s.city == 'gps' && s.gpsLat != null) {
+    return (name: s.t('myLoc'), lat: s.gpsLat!, lng: s.gpsLng!, tz: now.timeZoneOffset.inMinutes / 60, method: s.method ?? 'mwl');
+  }
+  final c = cities.firstWhere((x) => x.id == s.city, orElse: () => cities.first);
+  return (name: s.ar ? c.ar : c.en, lat: c.lat, lng: c.lng, tz: cityOffset(c, now), method: s.method ?? c.method);
+}
+
+Future<void> useMyLocation(BuildContext context) async {
+  final s = AppScope.of(context);
+  try {
+    var p = await Geolocator.checkPermission();
+    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+    if (p == LocationPermission.denied || p == LocationPermission.deniedForever) throw Exception();
+    final pos = await Geolocator.getCurrentPosition();
+    s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
+  } catch (_) {
+    if (context.mounted) toast(context, s.t('noGps'));
+  }
+}
+
+class PrayerScreen extends StatelessWidget {
+  const PrayerScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = currentPlace(s);
+    final now = DateTime.now();
+    final ramadan = HijriCalendar.now().hMonth == 9;
+    final t = prayerTimes(now, p.lat, p.lng, p.tz, p.method, ramadan: ramadan);
+    final local = (now.toUtc().hour + now.toUtc().minute / 60 + p.tz + 24) % 24;
+    const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    final next = order.firstWhere((k) => k != 'sunrise' && t[k]! > local, orElse: () => 'fajr');
+    final m = methods[p.method]!;
+    return AppPage(title: s.t('q_prayer'), children: [
+      LabeledCard(
+        label: '${p.name} – ${s.ar ? m.ar : m.en}',
+        tone: Tone.green,
+        child: Column(children: [
+          for (final k in order)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              decoration: BoxDecoration(
+                color: k == next ? const Color(0x221B6B3F) : null,
+                border: const Border(bottom: BorderSide(color: Color(0x55C9A04A))),
+              ),
+              child: Row(children: [
+                Expanded(child: Text('${s.t('p_$k')}${k == next ? '  (${s.t('nextP')})' : ''}', style: TextStyle(fontSize: 17, fontWeight: k == next ? FontWeight.w800 : FontWeight.w500))),
+                Text(fmtHour(t[k]!, s.ar), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              ]),
+            ),
+        ]),
+      ),
+      DropdownButtonFormField<String>(
+        value: s.city,
+        decoration: InputDecoration(labelText: s.t('city'), border: const OutlineInputBorder()),
+        items: [
+          DropdownMenuItem(value: 'gps', child: Text('📍 ${s.t('myLoc')}')),
+          for (final c in cities) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en)),
+        ],
+        onChanged: (v) {
+          if (v == 'gps') {
+            useMyLocation(context);
+          } else if (v != null) {
+            s.setCity(v);
+          }
+        },
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: p.method,
+        decoration: InputDecoration(labelText: s.t('method'), border: const OutlineInputBorder()),
+        items: [for (final e in methods.entries) DropdownMenuItem(value: e.key, child: Text(s.ar ? e.value.ar : e.value.en))],
+        onChanged: (v) {
+          if (v != null) s.setMethod(v);
+        },
+      ),
+      const SizedBox(height: 12),
+      Text(s.t('prayerNote'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+    ]);
+  }
+}
+
+// ========== القبلة ==========
+class QiblaScreen extends StatelessWidget {
+  const QiblaScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = currentPlace(s);
+    final q = qiblaDegrees(p.lat, p.lng);
+    return AppPage(title: s.t('q_qibla'), subtitle: '${p.name} – ${s.t('qiblaIs')} ${digits(q.round(), s.ar)}° ${s.t('fromN')}', children: [
+      Center(
+        child: SizedBox(
+          width: 280,
+          height: 280,
+          child: CustomPaint(painter: _DialPainter(q, s.ar ? 'ش' : 'N', Theme.of(context).colorScheme.surface)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(s.t('qiblaNote'), style: TextStyle(color: Theme.of(context).hintColor)),
+      const SizedBox(height: 8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton(onPressed: () => go(context, const PrayerScreen()), child: Text('${s.t('city')}: ${p.name}')),
+      ),
+    ]);
+  }
+}
+
+class _DialPainter extends CustomPainter {
+  final double angle;
+  final String north;
+  final Color face;
+  _DialPainter(this.angle, this.north, this.face);
+  @override
+  void paint(Canvas c, Size size) {
+    final o = size.center(Offset.zero), r = size.width / 2 - 6;
+    c.drawCircle(o, r, Paint()..color = face);
+    c.drawCircle(o, r, Paint()
+      ..color = const Color(Brand.gold)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3);
+    for (var i = 0; i < 72; i++) {
+      final a = i * 5 * pi / 180, big = i % 9 == 0;
+      final p1 = o + Offset(sin(a), -cos(a)) * (r - (big ? 16 : 10)), p2 = o + Offset(sin(a), -cos(a)) * (r - 4);
+      c.drawLine(p1, p2, Paint()
+        ..color = const Color(0xFFB89A6A)
+        ..strokeWidth = big ? 2 : 1);
+    }
+    final tp = TextPainter(text: TextSpan(text: north, style: const TextStyle(color: Color(Brand.maroon), fontSize: 18, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(c, o + Offset(-tp.width / 2, -r + 20));
+    c.save();
+    c.translate(o.dx, o.dy);
+    c.rotate(angle * pi / 180);
+    c.drawPath(Path()..moveTo(0, -r + 26)..lineTo(10, 0)..lineTo(-10, 0)..close(), Paint()..color = const Color(Brand.green));
+    c.drawPath(Path()..moveTo(0, r - 26)..lineTo(10, 0)..lineTo(-10, 0)..close(), Paint()..color = const Color(0xFFD8C9A8));
+    c.drawRect(Rect.fromCenter(center: Offset(0, -r + 18), width: 18, height: 18), Paint()..color = const Color(0xFF1D1D1D));
+    c.drawRect(Rect.fromCenter(center: Offset(0, -r + 18), width: 18, height: 18), Paint()
+      ..color = const Color(Brand.gold)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+    c.restore();
+    c.drawCircle(o, 6, Paint()..color = const Color(Brand.gold));
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) => old.angle != angle || old.north != north || old.face != face;
+}
+
+// ========== دروس ومسارات ==========
+class LearningPath {
+  final String id, ar, en, dar, den;
+  final List<(String, String, String)> steps; // (المرجع، العنوان بالعربية، بالإنجليزية)
+  const LearningPath(this.id, this.ar, this.en, this.dar, this.den, this.steps);
+}
+
+const learningPaths = [
+  LearningPath('trader', 'مسار التاجر المسلم', 'The Muslim trader', 'من آيات الميزان إلى أحكام نشاطك وزكاته', 'From the verses on fair measure to your trade rulings and zakat', [
+    ('ayah:83:1', 'ويل للمطففين: الأمانة في الكيل والوزن', 'Woe to those who give short measure'),
+    ('hadith:b2079', 'البيعان بالخيار: الصدق والبيان في البيع', 'Buyer and seller have the option'),
+    ('act:gold', 'فقه تجارة الذهب', 'Gold trade rulings'),
+    ('zakat', 'احسب زكاة تجارتك', 'Calculate your trade zakat'),
+  ]),
+  LearningPath('intent', 'مسار النية والعمل', 'Intention and action', 'صحّح نيتك ثم ابدأ عملك', 'Correct your intention, then begin', [
+    ('hadith:b1', 'إنما الأعمال بالنيات', 'Actions are by intentions'),
+    ('ayah:1:5', 'إياك نعبد وإياك نستعين', 'You alone we worship'),
+    ('ayah:103:1', 'سورة العصر: طريق النجاة', 'Surat al-Asr: the way to success'),
+  ]),
+  LearningPath('fatiha', 'مسار الفاتحة عملياً', 'Living al-Fatihah', 'آيات الفاتحة كما تُعاش في يومك', 'The verses of al-Fatihah in your day', [
+    ('ayah:1:2', 'الحمد لله رب العالمين', 'All praise is for Allah'),
+    ('ayah:1:5', 'إياك نعبد وإياك نستعين', 'You alone we worship'),
+    ('ayah:1:6', 'اهدنا الصراط المستقيم', 'Guide us to the straight path'),
+  ]),
+];
+
+List<(String, String, String)> _available(AppState s, LearningPath p) => p.steps.where((x) => x.$1 == 'zakat' || canOpen(s.repo, x.$1)).toList();
+
+void _openStep(BuildContext context, String ref) => ref == 'zakat' ? go(context, const ZakatScreen()) : openRef(context, ref);
+
+class PathsScreen extends StatelessWidget {
+  const PathsScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return AppPage(title: s.t('paths'), subtitle: s.t('pathsD'), children: [
+      for (final p in learningPaths)
+        Builder(builder: (context) {
+          final st = _available(s, p);
+          final n = st.where((x) => s.done.contains('${p.id}|${x.$1}')).length;
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => go(context, PathScreen(path: p)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${digits(st.length, s.ar)} ${s.t('lessons')}', style: const TextStyle(color: Color(Brand.goldText), fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text(s.ar ? p.ar : p.en, style: display(s.ar, size: 19)),
+                  Text(s.ar ? p.dar : p.den, style: TextStyle(color: Theme.of(context).hintColor)),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: st.isEmpty ? 0 : n / st.length, minHeight: 8, borderRadius: BorderRadius.circular(4), color: const Color(Brand.green2)),
+                  const SizedBox(height: 4),
+                  Text('${digits(n, s.ar)} / ${digits(st.length, s.ar)}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                ]),
+              ),
+            ),
+          );
+        }),
+    ]);
+  }
+}
+
+class PathScreen extends StatelessWidget {
+  final LearningPath path;
+  const PathScreen({super.key, required this.path});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final st = _available(s, path);
+    return AppPage(title: s.ar ? path.ar : path.en, subtitle: s.ar ? path.dar : path.den, children: [
+      for (var i = 0; i < st.length; i++)
+        Builder(builder: (context) {
+          final key = '${path.id}|${st[i].$1}';
+          final on = s.done.contains(key);
+          return Card(
+            child: ListTile(
+              leading: IconButton.filled(
+                tooltip: s.t('markDone'),
+                style: IconButton.styleFrom(backgroundColor: on ? const Color(Brand.green2) : const Color(Brand.softGold)),
+                onPressed: () => s.toggleDone(key),
+                icon: on ? const Icon(Icons.check, color: Colors.white) : Text(digits(i + 1, s.ar), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.brown))),
+              ),
+              title: Text(s.ar ? st[i].$2 : st[i].$3, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(s.t('openLesson')),
+              onTap: () => _openStep(context, st[i].$1),
+            ),
+          );
+        }),
+    ]);
+  }
+}

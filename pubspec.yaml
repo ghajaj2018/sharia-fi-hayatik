@@ -1,0 +1,52 @@
+name: sharia_fi_hayatik
+description: "تطبيق الشريعة في حياتي — تطبيق إسلامي وقفي: القرآن بتفسير عملي، السنة بشرح الأحاديث، فقه التجارة الحديثة والمعاملات، والزكاة."
+publish_to: "none"
+version: 0.4.0+4
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  shared_preferences: ^2.3.0
+  google_fonts: ^6.2.0
+  http: ^1.2.0
+  path_provider: ^2.1.0
+  flutter_svg: ^2.0.10
+  hijri: ^3.0.0
+  geolocator: ^13.0.1
+  just_audio: ^0.9.46
+  flutter_tts: ^4.2.0
+  cached_network_image: ^3.4.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.0
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.png
+  windows:
+    generate: true
+    image_path: assets/icon/icon.png
+    icon_size: 256
+  web:
+    generate: true
+    image_path: assets/icon/icon.png
+    background_color: "#0E5A32"
+    theme_color: "#0E5A32"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/art/
+    - assets/mushaf/
+    - assets/mushaf/pages/

@@ -1,0 +1,42 @@
+[
+ {
+  "id": "bukhari",
+  "nameAr": "صحيح البخاري",
+  "nameEn": "Sahih al-Bukhari"
+ },
+ {
+  "id": "muslim",
+  "nameAr": "صحيح مسلم",
+  "nameEn": "Sahih Muslim"
+ },
+ {
+  "id": "abudawud",
+  "nameAr": "سنن أبي داود",
+  "nameEn": "Sunan Abi Dawud"
+ },
+ {
+  "id": "tirmidhi",
+  "nameAr": "جامع الترمذي",
+  "nameEn": "Jami at-Tirmidhi"
+ },
+ {
+  "id": "nasai",
+  "nameAr": "سنن النسائي",
+  "nameEn": "Sunan an-Nasai"
+ },
+ {
+  "id": "ibnmajah",
+  "nameAr": "سنن ابن ماجه",
+  "nameEn": "Sunan Ibn Majah"
+ },
+ {
+  "id": "muwatta",
+  "nameAr": "موطأ مالك",
+  "nameEn": "Muwatta Malik"
+ },
+ {
+  "id": "ahmad",
+  "nameAr": "مسند أحمد",
+  "nameEn": "Musnad Ahmad"
+ }
+]

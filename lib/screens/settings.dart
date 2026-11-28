@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import '../config.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+
+/// الإعدادات و«عن التطبيق»: اللغة، السمة، خط المصحف، تحديث المادة، الإسناد والحقوق.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _syncing = false;
+
+  Future<void> _sync() async {
+    final s = AppScope.of(context);
+    setState(() => _syncing = true);
+    final got = await s.repo.refresh(force: true);
+    if (!mounted) return;
+    setState(() => _syncing = false);
+    toast(context, s.t(got ? 'synced' : (Server.enabled ? 'syncNone' : 'askOff')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final v = s.repo.contentVersion;
+    final content = v == 'bundled' ? s.t('bundled') : '${s.t('packV')} ${digits(v, s.ar)}';
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('settings'))),
+      body: Directionality(
+        textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          LabeledCard(
+            label: s.t('settings'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.t('lang'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              SegmentedButton<bool>(
+                segments: const [ButtonSegment(value: true, label: Text('العربية')), ButtonSegment(value: false, label: Text('English'))],
+                selected: {s.ar},
+                onSelectionChanged: (x) {
+                  if (x.first != s.ar) s.toggleLang();
+                },
+              ),
+              const SizedBox(height: 14),
+              Text(s.t('themeL'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              SegmentedButton<int>(
+                segments: [
+                  ButtonSegment(value: 0, label: Text(s.t('thSys'))),
+                  ButtonSegment(value: 1, label: Text(s.t('thLight'))),
+                  ButtonSegment(value: 2, label: Text(s.t('thDark'))),
+                ],
+                selected: {s.theme},
+                onSelectionChanged: (x) => s.setTheme(x.first),
+              ),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: Text(s.t('fontL'), style: const TextStyle(fontWeight: FontWeight.w700))),
+                IconButton(onPressed: () => s.changeFont(-2), icon: const Icon(Icons.text_decrease)),
+                Text(digits(s.quranFont.round(), s.ar)),
+                IconButton(onPressed: () => s.changeFont(2), icon: const Icon(Icons.text_increase)),
+              ]),
+              Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: quranStyle(s.quranFont, context)),
+            ]),
+          ),
+          LabeledCard(
+            label: s.t('contentL'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(content),
+              if (s.repo.lastSync != null) Text('${s.t('lastSync')}: ${TimeOfDay.fromDateTime(s.repo.lastSync!).format(context)}', style: TextStyle(color: Theme.of(context).hintColor)),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _syncing ? null : _sync,
+                  icon: _syncing ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sync),
+                  label: Text(s.t('syncNow')),
+                ),
+              ),
+            ]),
+          ),
+          LabeledCard(
+            label: s.t('about'),
+            tone: Tone.green,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(AppConfig.name(s.ar), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(Brand.green))),
+              Text(s.t('tag')),
+              const SizedBox(height: 4),
+              Text('${s.t('version')} ${digits(AppConfig.version, s.ar)}', style: TextStyle(color: Theme.of(context).hintColor)),
+              const Divider(height: 24),
+              Text(s.t('waqf'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+              Text(s.t('waqfD')),
+              const SizedBox(height: 10),
+              Text(s.t('credit')),
+              Text(s.t('rights')),
+              const Divider(height: 24),
+              Text(s.t('srcL'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(s.t('tanzil')),
+              const SizedBox(height: 6),
+              Text(s.t('review')),
+              const SizedBox(height: 6),
+              Text(s.t('privacy')),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}

@@ -1,0 +1,266 @@
+import 'package:flutter/material.dart';
+import '../config.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+import 'package:just_audio/just_audio.dart';
+import '../logic/recitation.dart';
+import '../logic/mushaf.dart';
+import 'mushaf.dart';
+
+class SurahIndexScreen extends StatefulWidget {
+  const SurahIndexScreen({super.key});
+  @override
+  State<SurahIndexScreen> createState() => _SurahIndexScreenState();
+}
+
+class _SurahIndexScreenState extends State<SurahIndexScreen> {
+  String q = '';
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final nq = normalizeArabic(q);
+    final list = s.repo.surahs.where((x) => nq.isEmpty || normalizeArabic('${x.nameAr} ${x.nameEn}').contains(nq));
+    return AppPage(title: s.t('quran'), subtitle: s.t('quranD'), children: [
+      TextField(
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.ar ? 'ابحث باسم السورة…' : 'Find a surah…', border: const OutlineInputBorder()),
+        onChanged: (v) => setState(() => q = v),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF123E73), minimumSize: const Size.fromHeight(52)),
+        onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
+        icon: const Icon(Icons.auto_stories, color: Colors.white),
+        label: Text('${s.t('openMushaf')} – ${s.t('page')} ${digits(s.lastPage, s.ar)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(height: 12),
+      for (final x in list)
+        ItemRow(
+          badge: digits(x.number, s.ar),
+          title: x.name(s.ar),
+          subtitle: '${digits(x.ayahCount, s.ar)} ${s.t('ayahs')} – ${s.t('page')} ${digits(startPageOf(x.number), s.ar)}',
+          onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: startPageOf(x.number)))),
+        ),
+    ]);
+  }
+}
+
+class SurahScreen extends StatefulWidget {
+  final int number;
+  const SurahScreen({super.key, required this.number});
+  @override
+  State<SurahScreen> createState() => _SurahScreenState();
+}
+
+class _SurahScreenState extends State<SurahScreen> {
+  bool _loading = false, _failed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loading && !_failed && !AppScope.of(context).repo.hasFullSurah(widget.number)) {
+      _loading = true; // بلا setState: نحن داخل أول بناء للشاشة
+      Future.microtask(_load);
+    }
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    final ok = await AppScope.of(context).repo.ensureSurah(widget.number);
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _failed = !ok;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final number = widget.number;
+    final su = s.repo.surah(number);
+    final ayahs = s.repo.quran[number];
+    return AppPage(title: '${s.ar ? 'سورة ' : ''}${su.name(s.ar)}', subtitle: '${digits(su.ayahCount, s.ar)} ${s.t('ayahs')}', children: [
+      Row(children: [
+        Text(s.ar ? 'حجم الخط' : 'Font size', style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(width: 8),
+        OutlinedButton(onPressed: () => s.changeFont(-2), child: const Text('A−')),
+        const SizedBox(width: 6),
+        OutlinedButton(onPressed: () => s.changeFont(2), child: const Text('A+')),
+      ]),
+      const SizedBox(height: 10),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: () => go(context, MushafScreen(page: startPageOf(number), focus: (number, 1))),
+          icon: const Icon(Icons.auto_stories),
+          label: Text(s.t('inMushaf')),
+        ),
+      ),
+      const SizedBox(height: 8),
+      if (ayahs != null) ListenBar(surah: number, from: 1, to: ayahs.length),
+      const SizedBox(height: 10),
+      if (_loading) Padding(padding: const EdgeInsets.all(24), child: Column(children: [const CircularProgressIndicator(), const SizedBox(height: 10), Text(s.t('loadingSurah'))])),
+      if (_failed && (ayahs == null || ayahs.length < su.ayahCount))
+        LabeledCard(
+          label: s.t('quran'),
+          tone: Tone.gold,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('surahOffline')),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(s.t('retry'))),
+          ]),
+        ),
+      if (ayahs != null)
+        Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(Brand.gold), width: 1.5)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: StreamBuilder<int?>(
+              stream: Recitation.instance.currentAyah,
+              builder: (context, snap) {
+                final playing = Recitation.instance.surah == number ? snap.data : null;
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (number != 1 && number != 9)
+                    Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: quranStyle(s.quranFont, context)),
+                  for (var i = 0; i < ayahs.length; i++)
+                    InkWell(
+                      onTap: () => go(context, AyahScreen(surah: number, ayah: i + 1)),
+                      child: Container(
+                        color: playing == i + 1 ? const Color(0x33C9A04A) : null,
+                        child: Text('${ayahs[i]} ﴿${digits(i + 1, true)}﴾', textDirection: TextDirection.rtl, style: quranStyle(s.quranFont, context)),
+                      ),
+                    ),
+                ]);
+              },
+            ),
+          ),
+        ),
+      Text(s.t('quranSrc'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+    ]);
+  }
+}
+
+/// شريط التلاوة: اختيار القارئ، وتشغيل/إيقاف، والآية التي تُتلى الآن.
+class ListenBar extends StatelessWidget {
+  final int surah, from, to;
+  const ListenBar({super.key, required this.surah, required this.from, required this.to});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final rec = reciterById(s.reciter);
+    final player = Recitation.instance.player;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(Brand.goldLight)),
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF16231B) : const Color(0xFFFFFBF1),
+      ),
+      child: Row(children: [
+        StreamBuilder<PlayerState>(
+          stream: player.playerStateStream,
+          builder: (context, snap) {
+            final on = (snap.data?.playing ?? false) && Recitation.instance.surah == surah && snap.data?.processingState != ProcessingState.completed;
+            final busy = snap.data?.processingState == ProcessingState.loading || snap.data?.processingState == ProcessingState.buffering;
+            return IconButton.filled(
+              tooltip: s.t(on ? 'stop' : 'listen'),
+              style: IconButton.styleFrom(backgroundColor: const Color(Brand.green)),
+              onPressed: () async {
+                if (on) {
+                  await Recitation.instance.stop();
+                } else {
+                  try {
+                    await Recitation.instance.play(rec, surah, from, to);
+                  } catch (_) {
+                    if (context.mounted) toast(context, s.t('audioFail'));
+                  }
+                }
+              },
+              icon: busy && on ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Icon(on ? Icons.stop : Icons.play_arrow, color: Colors.white),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+        Text(s.t(from == to ? 'listenAyah' : 'listen'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: rec.id,
+              items: [for (final r in reciters) DropdownMenuItem(value: r.id, child: Text(s.ar ? r.ar : r.en, overflow: TextOverflow.ellipsis))],
+              onChanged: (v) {
+                if (v != null) s.setReciter(v);
+              },
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// صفحة الآية بالترتيب المعتمد: النص، خلاصة التفسير، رسالة الآية، التطبيق العملي، ثم أزرار التنقل.
+class AyahScreen extends StatelessWidget {
+  final int surah, ayah;
+  const AyahScreen({super.key, required this.surah, required this.ayah});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final r = s.repo;
+    final text = r.ayahText(surah, ayah);
+    if (text == null) return AppPage(title: s.t('quran'), children: [Padding(padding: const EdgeInsets.all(24), child: Text(s.t('notHere'), textAlign: TextAlign.center))]);
+    s.markRead(surah, ayah);
+    final t = r.tafsirFor(surah, ayah);
+    final last = r.quran[surah]!.length;
+    final name = r.surah(surah);
+    String n(int i) => digits(i, s.ar);
+    void open(int a) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AyahScreen(surah: surah, ayah: a)));
+    return AppPage(title: '${name.name(s.ar)} – ${n(ayah)}', children: [
+      LabeledCard(
+        label: '${n(1)} – ${s.t('text')}',
+        child: Text('$text ﴿${digits(ayah, true)}﴾', textDirection: TextDirection.rtl, style: quranStyle(s.quranFont, context)),
+      ),
+      ListenBar(surah: surah, from: ayah, to: ayah),
+      const SizedBox(height: 8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: () => go(context, MushafScreen(page: startPageOf(surah), focus: (surah, ayah))),
+          icon: const Icon(Icons.auto_stories),
+          label: Text(s.t('inMushaf')),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (t == null)
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(s.t('pending'), textAlign: TextAlign.center)))
+      else ...[
+        LabeledCard(
+          label: '${n(2)} – ${s.t('tafsir')}${t.from != t.to ? ' (${n(t.from)}–${n(t.to)})' : ''}',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.tafsir, textDirection: TextDirection.rtl),
+            const SizedBox(height: 4),
+            Text('${s.t('src')}: ${t.source}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+          ]),
+        ),
+        LabeledCard(label: '${n(3)} – ${s.t('msg')}', tone: Tone.gold, child: Text(t.message, textDirection: TextDirection.rtl, style: const TextStyle(fontWeight: FontWeight.w700))),
+        LabeledCard(label: '${n(4)} – ${s.t('app')}', tone: Tone.green, child: Bullets(t.applications, numbered: true)),
+        const SampleNote(),
+      ],
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (ayah > 1) OutlinedButton(onPressed: () => open(ayah - 1), child: Text(s.t('prev'))),
+        if (ayah < last) OutlinedButton(onPressed: () => open(ayah + 1), child: Text(s.t('next'))),
+        FavButton('ayah:$surah:$ayah'),
+        LaterButton('ayah:$surah:$ayah'),
+        CopyButton('$text [${name.nameAr}: $ayah]'),
+        OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('back'))),
+      ]),
+    ]);
+  }
+}

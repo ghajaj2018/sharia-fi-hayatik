@@ -1,0 +1,37 @@
+[
+ {
+  "id": "heart",
+  "nameAr": "رسالة القلب",
+  "nameEn": "Message to the heart"
+ },
+ {
+  "id": "meaning",
+  "nameAr": "المعنى الإجمالي",
+  "nameEn": "Overall meaning"
+ },
+ {
+  "id": "words",
+  "nameAr": "غريب الألفاظ",
+  "nameEn": "Difficult words"
+ },
+ {
+  "id": "rulings",
+  "nameAr": "الأحكام والفوائد",
+  "nameEn": "Rulings and lessons"
+ },
+ {
+  "id": "apply",
+  "nameAr": "التطبيق العملي",
+  "nameEn": "Practical application"
+ },
+ {
+  "id": "warn",
+  "nameAr": "الموعظة",
+  "nameEn": "Admonition"
+ },
+ {
+  "id": "takhrij",
+  "nameAr": "التخريج والحكم",
+  "nameEn": "Sources and grading"
+ }
+]
