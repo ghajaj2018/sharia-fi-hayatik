@@ -17,7 +17,7 @@ TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = 
     ? GoogleFonts.amiri(fontSize: size, color: color, fontWeight: weight, height: height ?? 1.35)
     : GoogleFonts.cairo(fontSize: size, color: color, fontWeight: FontWeight.w800, height: height ?? 1.3);
 
-/// الرئيسية بتصميم «تطبيق الشريعة في حياتي»: صورة المسجد والإطار، ثم الأقسام الثلاثة،
+/// الرئيسية بتصميم «تطبيق الشريعة في حياتك»: صورة المسجد والإطار، ثم الأقسام الثلاثة،
 /// ثم الأدوات الستة، ثم آية اليوم.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

@@ -21,7 +21,7 @@ jobs:
       - name: الاسم العربي وإذن الإنترنت
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="[^"]*"/android:label="تطبيق الشريعة في حياتي"/' $M
+          sed -i 's/android:label="[^"]*"/android:label="تطبيق الشريعة في حياتك"/' $M
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           # الموقع لمواقيت الصلاة والقبلة فقط (يُطلب عند اختيار «موقعي الحالي»)
           # قراءة الأحاديث بالصوت الآلي تحتاج خدمة تحويل النص إلى كلام (أندرويد 11+)

@@ -2,8 +2,8 @@
 // تغيير الاسم من هنا فقط ينعكس على كل الشاشات.
 
 class AppConfig {
-  static const nameAr = 'تطبيق الشريعة في حياتي';
-  static const nameEn = 'Sharia in My Life App';
+  static const nameAr = 'تطبيق الشريعة في حياتك';
+  static const nameEn = 'Sharia in Your Life';
 
   /// معرّف الحزمة في المتاجر. فريد ولا يتغير بعد أول نشر.
   static const packageId = 'org.waqf.shariafihayatik';
@@ -30,7 +30,7 @@ class Server {
   static const mushafBase = String.fromEnvironment('MUSHAF_BASE', defaultValue: '');
 }
 
-/// ألوان «تطبيق الشريعة في حياتي»: عاجي، أخضر القرآن، بني السنة، عنابي التجارة، ذهبي.
+/// ألوان «تطبيق الشريعة في حياتك»: عاجي، أخضر القرآن، بني السنة، عنابي التجارة، ذهبي.
 class Brand {
   static const green = 0xFF0E5A32;
   static const green2 = 0xFF1B6B3F;
