@@ -22,6 +22,7 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
   String? book;
   List<SixHadith>? rows;
   bool loading = false, failed = false;
+  String err = '';
   Timer? _t;
   int _seq = 0;
 
@@ -47,8 +48,9 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
       try {
         final r = await SixBooksApi.search(q, book: book);
         if (my == _seq && mounted) setState(() => rows = r);
-      } catch (_) {
-        if (my == _seq && mounted) setState(() => failed = true);
+      } catch (e) {
+        debugPrint('SIX_BOOKS_ERROR: $e');
+        if (my == _seq && mounted) setState(() { failed = true; err = '$e'; });
       } finally {
         if (my == _seq && mounted) setState(() => loading = false);
       }
@@ -95,8 +97,16 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
         if (failed)
           Padding(
             padding: const EdgeInsets.all(20),
-            child: Text(s.ar ? 'البحث في الكتب الستة يحتاج اتصالاً بالإنترنت.' : 'Searching the Six Books needs an internet connection.',
-                textAlign: TextAlign.center),
+            child: Column(children: [
+              Text(
+                  err.contains('Socket') || err.contains('Failed host')
+                      ? (s.ar ? 'البحث في الكتب الستة يحتاج اتصالاً بالإنترنت.' : 'Searching the Six Books needs an internet connection.')
+                      : (s.ar ? 'تعذّر البحث الآن، حاول مرة أخرى.' : 'Search failed, please try again.'),
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 6),
+              Text(err.length > 160 ? err.substring(0, 160) : err,
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ]),
           ),
         if (!loading && !failed && rows != null) ...[
           Text(

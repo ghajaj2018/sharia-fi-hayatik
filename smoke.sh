@@ -74,8 +74,9 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c andr
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [٠-٩0-9]+|يحتاج اتصالاً" $OUT/14d-results.xml | head -1); k=$((k+1)); done
+until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [٠-٩0-9]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "النتائج" && ! echo "$RES" | grep -q -E ": [٠0]$" && log "البحث في الكتب الستة يعمل، $RES ✓" || { log "البحث في الكتب الستة لم يُظهر نتائج ($RES) ✗"; FAIL=1; }
+[ $FAIL = 1 ] && { adb logcat -d | grep -E "SIX_BOOKS_ERROR|flutter" | tail -20 | while read -r l; do log "  $l"; done; }
 need "صحيح البخاري – حديث رقم" 14d-results; sleep 4; shot 14e-hadith
 grep -q "تحقق في الدرر السنية" $OUT/14e-hadith.xml && log "صفحة الحديث تفتح بالمتن وزر التحقق ✓" || { log "صفحة الحديث لم تفتح ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; alive
