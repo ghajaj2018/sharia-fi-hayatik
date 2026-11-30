@@ -71,6 +71,14 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash smoke.sh
+      - name: حفظ صور الاختبار في فرع qa
+        if: always()
+        run: |
+          git config user.name "qa-bot"; git config user.email "qa-bot@users.noreply.github.com"
+          git checkout --orphan qa-${{ github.run_number }}
+          git rm -rq --cached . ; git add -f qa
+          git commit -qm "صور اختبار التشغيل ${{ github.run_number }}"
+          git push -q origin qa-${{ github.run_number }}
       - name: نشر في صفحة الإصدارات
         if: github.ref == 'refs/heads/main'
         env:
