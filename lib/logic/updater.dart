@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -10,7 +9,7 @@ import '../widgets.dart';
 /// رقم إصدار هذه النسخة، يضعه البناء التلقائي (--dart-define=APP_BUILD=رقم البناء).
 /// صفر يعني نسخة تطوير: لا فحص للتحديث.
 const appBuild = int.fromEnvironment('APP_BUILD');
-const _releases = 'https://api.github.com/repos/ghajaj2018/sharia-fi-hayatik/releases?per_page=1';
+const _latestPage = 'https://github.com/ghajaj2018/sharia-fi-hayatik/releases/latest';
 const _pkg = 'org.waqf.sharia_fi_hayatik';
 
 /// رابط ثابت يحمّل دائماً أحدث نسخة من التطبيق (يصلح للمشاركة).
@@ -36,23 +35,19 @@ class Updater {
     if (!manual && (_checked || appBuild == 0 || !Platform.isAndroid)) return;
     _checked = true;
     void say(String a, String e) {
-      if (manual && context.mounted) toast(context, ar ? a : e);
+      if (manual && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? a : e), duration: const Duration(seconds: 5)));
+      }
     }
     try {
-      final r = await http
-          .get(Uri.parse(_releases), headers: {'Accept': 'application/vnd.github+json'})
-          .timeout(const Duration(seconds: 10));
-      if (r.statusCode != 200) { say('تعذّر الفحص الآن، حاول لاحقاً.', 'Could not check now; try later.'); return; }
-      final list = jsonDecode(r.body) as List;
-      if (list.isEmpty) return;
-      final rel = list.first as Map<String, dynamic>;
-      final latest = buildOfTag(rel['tag_name'] as String? ?? '');
-      if (latest == null || latest <= appBuild) { say('لديك أحدث إصدار ✓', 'You have the latest version ✓'); return; }
-      final want = apkNameFor(Platform.version);
-      String url = rel['html_url'] as String;
-      for (final a in (rel['assets'] as List).cast<Map<String, dynamic>>()) {
-        if (a['name'] == want) url = a['browser_download_url'] as String;
-      }
+      // صفحة «أحدث إصدار» تحوّل إلى وسم الإصدار (…/releases/tag/v1.0.N)، بلا حدود استعمال كواجهة GitHub البرمجية
+      final req = http.Request('GET', Uri.parse(_latestPage))..followRedirects = false;
+      final r = await http.Client().send(req).timeout(const Duration(seconds: 10));
+      final loc = r.headers['location'] ?? '';
+      final latest = buildOfTag(loc.split('/').last);
+      if (latest == null) { say('تعذّر الفحص الآن، حاول لاحقاً.', 'Could not check now; try later.'); return; }
+      if (latest <= appBuild) { say('لديك أحدث إصدار ✓', 'You have the latest version ✓'); return; }
+      final url = downloadLink();
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
