@@ -194,7 +194,7 @@ class ListenBar extends StatelessWidget {
             child: DropdownButton<String>(
               isExpanded: true,
               value: rec.id,
-              items: [for (final r in reciters) DropdownMenuItem(value: r.id, child: Text(s.ar ? r.ar : r.en, overflow: TextOverflow.ellipsis))],
+              items: [for (final (id, name, header) in reciterMenu(s.ar)) DropdownMenuItem(value: id ?? 'h:$name', enabled: !header, child: Text(name, overflow: TextOverflow.ellipsis, style: header ? const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A6D1F)) : null))],
               onChanged: (v) {
                 if (v != null) s.setReciter(v);
               },

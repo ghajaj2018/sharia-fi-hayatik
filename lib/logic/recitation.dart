@@ -2,18 +2,67 @@ import 'dart:async';
 import 'package:just_audio/just_audio.dart';
 
 /// التلاوة: ملف صوتي لكل آية من EveryAyah (رواية حفص عن عاصم).
+enum RecStyle { murattal, mujawwad, hadr, muallim }
+
+/// اسم نوع التلاوة للعرض.
+String styleName(RecStyle st, bool ar) => switch (st) {
+      RecStyle.murattal => ar ? 'ترتيل' : 'Murattal',
+      RecStyle.mujawwad => ar ? 'تجويد' : 'Mujawwad',
+      RecStyle.hadr => ar ? 'حدر' : 'Hadr',
+      RecStyle.muallim => ar ? 'تعليم' : 'Teaching',
+    };
+
 class Reciter {
   final String id, ar, en, folder;
-  const Reciter(this.id, this.ar, this.en, this.folder);
+  final RecStyle style;
+  const Reciter(this.id, this.ar, this.en, this.folder, [this.style = RecStyle.murattal]);
 }
 
+/// كل قارئ هنا تأكدنا (tools/reciter_candidates.txt وفحص check-reciters) أن له تسجيلاً كاملاً آيةً آيةً.
 const reciters = <Reciter>[
+  // الترتيل
   Reciter('alafasy', 'مشاري العفاسي', 'Mishary Alafasy', 'Alafasy_128kbps'),
   Reciter('husary', 'محمود خليل الحصري', 'Mahmoud Khalil al-Husary', 'Husary_64kbps'),
   Reciter('minshawy', 'محمد صديق المنشاوي', 'Muhammad Siddiq al-Minshawi', 'Minshawy_Murattal_128kbps'),
   Reciter('abdulbasit', 'عبد الباسط عبد الصمد', 'Abdul Basit Abdul Samad', 'Abdul_Basit_Murattal_64kbps'),
   Reciter('shuraym', 'سعود الشريم', 'Saud al-Shuraim', 'Saood_ash-Shuraym_128kbps'),
+  Reciter('sudais', 'عبد الرحمن السديس', 'Abdurrahman as-Sudais', 'Abdurrahmaan_As-Sudais_192kbps'),
+  Reciter('maher', 'ماهر المعيقلي', 'Maher al-Muaiqly', 'Maher_AlMuaiqly_64kbps'),
+  Reciter('alijaber', 'علي عبدالله جابر', 'Ali Jaber', 'Ali_Jaber_64kbps'),
+  Reciter('hudhaify', 'علي الحذيفي', 'Ali al-Hudhaify', 'Hudhaify_128kbps'),
+  Reciter('ghamdi', 'سعد الغامدي', 'Saad al-Ghamdi', 'Ghamadi_40kbps'),
+  Reciter('shatri', 'أبو بكر الشاطري', 'Abu Bakr ash-Shatri', 'Abu_Bakr_Ash-Shaatree_128kbps'),
+  Reciter('dossary', 'ياسر الدوسري', 'Yasser ad-Dossary', 'Yasser_Ad-Dussary_128kbps'),
+  Reciter('basfar', 'عبدالله بصفر', 'Abdullah Basfar', 'Abdullah_Basfar_192kbps'),
+  Reciter('ayyoub', 'محمد أيوب', 'Muhammad Ayyoub', 'Muhammad_Ayyoub_128kbps'),
+  Reciter('juhany', 'عبدالله عواد الجهني', 'Abdullah Awad al-Juhany', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'),
+  Reciter('qasim', 'عبد المحسن القاسم', 'Abdul Muhsin al-Qasim', 'Muhsin_Al_Qasim_192kbps'),
+  Reciter('rifai', 'هاني الرفاعي', 'Hani ar-Rifai', 'Hani_Rifai_192kbps'),
+  Reciter('qatami', 'ناصر القطامي', 'Nasser al-Qatami', 'Nasser_Alqatami_128kbps'),
+  Reciter('abbad', 'فارس عباد', 'Fares Abbad', 'Fares_Abbad_64kbps'),
+  Reciter('ajamy', 'أحمد العجمي', 'Ahmed al-Ajamy', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
+  Reciter('tunaiji', 'خليفة الطنيجي', 'Khalifa at-Tunaiji', 'khalefa_al_tunaiji_64kbps'),
+  // التجويد
+  Reciter('abdulbasit_mj', 'عبد الباسط عبد الصمد (مجوّد)', 'Abdul Basit (Mujawwad)', 'Abdul_Basit_Mujawwad_128kbps', RecStyle.mujawwad),
+  Reciter('husary_mj', 'محمود خليل الحصري (مجوّد)', 'al-Husary (Mujawwad)', 'Husary_128kbps_Mujawwad', RecStyle.mujawwad),
+  Reciter('minshawy_mj', 'محمد صديق المنشاوي (مجوّد)', 'al-Minshawi (Mujawwad)', 'Minshawy_Mujawwad_192kbps', RecStyle.mujawwad),
+  Reciter('banna_mj', 'محمود علي البنا (مجوّد)', 'Mahmoud Ali al-Banna (Mujawwad)', 'mahmoud_ali_al_banna_32kbps', RecStyle.mujawwad),
+  Reciter('tablawi', 'محمد محمود الطبلاوي', 'Muhammad at-Tablawi', 'Mohammad_al_Tablaway_128kbps', RecStyle.mujawwad),
+  // التعليم
+  Reciter('husary_t', 'محمود خليل الحصري (المعلّم)', 'al-Husary (Teacher)', 'Husary_Muallim_128kbps', RecStyle.muallim),
+  Reciter('minshawy_t', 'محمد صديق المنشاوي (المعلّم)', 'al-Minshawi (Teacher)', 'Minshawy_Teacher_128kbps', RecStyle.muallim),
+  Reciter('sowaid_t', 'أيمن سويد', 'Ayman Suwaid', 'Ayman_Sowaid_64kbps', RecStyle.muallim),
+  // الحدر: يُضاف الشيخ د. أحمد ديبان بعد إذنه وتوفر أوقات الآيات
 ];
+
+/// عناصر قائمة اختيار القارئ مجمّعة حسب نوع التلاوة (عنوان النوع غير قابل للاختيار).
+List<(String?, String, bool)> reciterMenu(bool ar) => [
+      for (final st in RecStyle.values)
+        if (reciters.any((r) => r.style == st)) ...[
+          (null, '— ${styleName(st, ar)} —', true),
+          for (final r in reciters.where((r) => r.style == st)) (r.id, ar ? r.ar : r.en, false),
+        ],
+    ];
 
 Reciter reciterById(String? id) => reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
 

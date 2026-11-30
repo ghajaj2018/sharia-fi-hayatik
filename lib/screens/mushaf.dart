@@ -344,7 +344,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   iconEnabledColor: Colors.white,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   value: reciterById(s.reciter).id,
-                  items: [for (final r in reciters) DropdownMenuItem(value: r.id, child: Text(s.ar ? r.ar : r.en, overflow: TextOverflow.ellipsis))],
+                  items: [for (final (id, name, header) in reciterMenu(s.ar)) DropdownMenuItem(value: id ?? 'h:$name', enabled: !header, child: Text(name, overflow: TextOverflow.ellipsis, style: header ? const TextStyle(color: Color(0xFFE9C46A), fontWeight: FontWeight.w800) : null))],
                   onChanged: (v) {
                     if (v != null) s.setReciter(v);
                   },

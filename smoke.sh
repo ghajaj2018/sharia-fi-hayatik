@@ -47,7 +47,17 @@ sleep 35; shot 10-playing-later; differ 9-playing 10-playing-later
 APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت القارئ يعمل من التطبيق ✓"; else log "لا يخرج صوت من التطبيق ✗"; FAIL=1; fi
 need "إيقاف" 10-playing-later; sleep 2
-need "أقرأ بنفسي" 10-playing-later; sleep 2; shot 11-read
+# قارئ من نوع آخر (التجويد) من القائمة المجمّعة
+shot 10b-before-pick; need "مشاري العفاسي" 10b-before-pick; sleep 3; shot 10c-menu
+grep -q "— تجويد —" $OUT/10c-menu.xml && grep -q "— تعليم —" $OUT/10c-menu.xml && log "قائمة القرّاء مقسّمة: ترتيل وتجويد وتعليم ✓" || log "لم تظهر عناوين الأنواع في القائمة (قد تحتاج تمريراً)"
+k=0; until grep -q "عبد الباسط عبد الصمد (مجوّد)" $OUT/10c-menu.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 10c-menu; k=$((k+1)); done
+need "عبد الباسط عبد الصمد (مجوّد)" 10c-menu; sleep 2
+need "استمع من هنا" 10c-menu; sleep 3; shot 10d-mj
+[ -n "$(grep -o 'content-desc="إيقاف"' $OUT/10d-mj.xml)" ] || { sleep 2; shot 10d-mj; }
+sleep 30; APID=$(adb shell pidof $PKG | tr -d '\r')
+if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت عبد الباسط (مجوّد) يعمل ✓"; else log "صوت القارئ المجوّد لا يعمل ✗"; FAIL=1; fi
+shot 10e-mj-playing; need "إيقاف" 10e-mj-playing; sleep 2
+need "أقرأ بنفسي" 10e-mj-playing; sleep 2; shot 11-read
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse

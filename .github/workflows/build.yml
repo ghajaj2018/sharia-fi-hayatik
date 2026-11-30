@@ -5,6 +5,7 @@ name: build-trial
 # رابط الخادم والمفتاح العام مضمّنان في lib/config.dart، فلا حاجة لأسرار هنا.
 on:
   push:
+    paths-ignore: [tools/reciter_candidates.txt, .github/workflows/check-reciters.yml]
   workflow_dispatch:
 
 # للسماح بنشر ملف التطبيق في صفحة «الإصدارات» ليُحمَّل من الهاتف مباشرة
