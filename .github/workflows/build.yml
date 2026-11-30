@@ -29,6 +29,8 @@ jobs:
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           # الموقع لمواقيت الصلاة والقبلة فقط (يُطلب عند اختيار «موقعي الحالي»)
           # قراءة الأحاديث بالصوت الآلي تحتاج خدمة تحويل النص إلى كلام (أندرويد 11+)
+          # فتح رابط التحديث في المتصفح (أندرويد 11+)
+          grep -q 'android.intent.action.VIEW' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n    <application#' $M
           grep -q 'TTS_SERVICE' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' $M
           grep -q 'ACCESS_COARSE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
       - run: flutter pub get
@@ -36,7 +38,21 @@ jobs:
       # الاختبارات إلزامية: لا يُبنى التطبيق ولا يُنشر إن فشل اختبار
       - run: rm -f test/widget_test.dart
       - run: flutter test
-      - run: flutter build apk --release --split-per-abi
+      # مفتاح توقيع ثابت: حتى يُثبَّت كل إصدار جديد فوق القديم دون حذفه (يُحفظ سراً في إعدادات المستودع)
+      - name: مفتاح التوقيع الثابت
+        env:
+          KS: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore && echo "التوقيع بالمفتاح الثابت ✓"
+          else
+            echo "::warning::لا يوجد مفتاح توقيع ثابت (ANDROID_SIGNING_KEYSTORE): لن يُثبَّت هذا الإصدار فوق السابق"
+          fi
+      # رقم الإصدار = رقم البناء، ويعرفه التطبيق ليقارن به آخر إصدار منشور
+      - run: >-
+          flutter build apk --release --split-per-abi
+          --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
+          --dart-define=APP_BUILD=${{ github.run_number }}
       - name: تسمية الملفات
         run: |
           cd build/app/outputs/flutter-apk

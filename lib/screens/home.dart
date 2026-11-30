@@ -1,3 +1,4 @@
+import '../logic/updater.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -25,6 +26,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => Updater.check(context, ar: s.ar));
     final r = s.repo;
     final v = verseOfDay(s);
     final w = MediaQuery.sizeOf(context).width;
