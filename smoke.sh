@@ -53,6 +53,9 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
 adb shell input keyevent KEYCODE_BACK; sleep 3
 need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
+# صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
+grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "اسم التطبيق على الهاتف صحيح ✓" || { log "اسم التطبيق على الهاتف غير صحيح ✗"; FAIL=1; }
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL

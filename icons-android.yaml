@@ -2,6 +2,9 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/icon/icon.png
+  # أندرويد 8+: الأيقونة المتكيفة من صورة الواجهة نفسها (أوسع قليلاً حتى لا يقص القناع العنوان)
+  adaptive_icon_background: assets/icon/icon_adaptive_bg.png
+  adaptive_icon_foreground: assets/icon/icon_adaptive_fg.png
   web:
     generate: true
     image_path: assets/icon/icon.png
