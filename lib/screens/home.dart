@@ -33,6 +33,15 @@ class HomeScreen extends StatelessWidget {
         top: false,
         child: ListView(padding: EdgeInsets.zero, children: [
           _Hero(width: w),
+          // بالعربية: صورة التصميم المعتمد نفسها (الأقسام والأدوات وإطار آية اليوم) بلا تغيير، وعليها أزرار فعلية
+          if (s.ar) ...[
+            _DesignBody(width: w, verse: v),
+            if (s.lastRead != null && canOpen(r, s.lastRead!))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                child: ItemRow(badge: '↩', title: s.t('continue'), subtitle: refTitle(s, s.lastRead!), onTap: () => openRef(context, s.lastRead!)),
+              ),
+          ] else
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
@@ -353,6 +362,89 @@ class _VerseOfDay extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// جسم الرئيسية بالعربية: مقطع من صورة التصميم المعتمد (1169×684) يلي صورة الرأس مباشرة،
+/// فيه البطاقات الثلاث والأدوات الست وإطار «آية اليوم» كما رُسمت تماماً.
+/// الأزرار مناطق لمس شفافة فوق مواضعها في الصورة، ونص آية اليوم يُكتب داخل الإطار ويتغير كل يوم.
+class _DesignBody extends StatelessWidget {
+  final double width;
+  final (int, int)? verse;
+  const _DesignBody({required this.width, required this.verse});
+
+  static const _w = 1169.0, _h = 684.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final k = width / _w;
+    Widget zone(double l, double t, double r, double b, String label, VoidCallback onTap, {double radius = 22}) => Positioned(
+          left: l * k,
+          top: t * k,
+          width: (r - l) * k,
+          height: (b - t) * k,
+          child: Semantics(
+            button: true,
+            label: label,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(borderRadius: BorderRadius.circular(radius * k), onTap: onTap),
+            ),
+          ),
+        );
+    final v = verse;
+    final text = v == null ? null : s.repo.ayahText(v.$1, v.$2);
+    return SizedBox(
+      width: width,
+      height: _h * k,
+      child: Stack(children: [
+        Positioned.fill(child: Image.asset('assets/art/home_body.jpg', fit: BoxFit.fill, excludeFromSemantics: true)),
+        // البطاقات الثلاث (من اليمين): القرآن الكريم، السنة النبوية، فقه التجارة
+        zone(775, 4, 1130, 294, s.t('secQ'), () => go(context, const SurahIndexScreen())),
+        zone(425, 4, 765, 294, s.t('secS'), () => go(context, const BooksScreen())),
+        zone(42, 4, 415, 206, s.t('secT'), () => go(context, const TradeScreen())),
+        zone(42, 206, 88, 294, s.t('secT'), () => go(context, const TradeScreen()), radius: 4),
+        zone(378, 206, 415, 294, s.t('secT'), () => go(context, const TradeScreen()), radius: 4),
+        zone(88, 210, 378, 276, s.t('writeQ'), () => go(context, const AskScreen()), radius: 30),
+        // الأدوات الست
+        zone(952, 314, 1130, 472, s.t('q_hijri'), () => go(context, const HijriScreen()), radius: 18),
+        zone(770, 314, 942, 472, s.t('q_prayer'), () => go(context, const PrayerScreen()), radius: 18),
+        zone(590, 314, 760, 472, s.t('q_qibla'), () => go(context, const QiblaScreen()), radius: 18),
+        zone(410, 314, 580, 472, s.t('q_library'), () => go(context, const LibraryScreen()), radius: 18),
+        zone(228, 314, 400, 472, s.t('q_later'), () => go(context, const LaterScreen()), radius: 18),
+        zone(40, 314, 218, 472, s.t('q_fav'), () => go(context, const FavoritesScreen()), radius: 18),
+        // آية اليوم داخل الإطار المرسوم
+        if (v != null && text != null) ...[
+          Positioned(
+            left: 236 * k,
+            top: 546 * k,
+            width: 654 * k,
+            height: 72 * k,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('﴿ $text ﴾',
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: quranStyle(36 * k, context).copyWith(color: const Color(0xFF0F5A32), fontWeight: FontWeight.w700)),
+            ),
+          ),
+          Positioned(
+            left: 92 * k,
+            top: 616 * k,
+            width: 160 * k,
+            height: 38 * k,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text('سورة ${s.repo.surah(v.$1).name(true)} (${digits(v.$2, true)})', style: TextStyle(fontSize: 22 * k, fontWeight: FontWeight.w700, color: const Color(0xFF4A3420))),
+            ),
+          ),
+          zone(32, 490, 1138, 677, s.t('votd'), () => go(context, AyahScreen(surah: v.$1, ayah: v.$2)), radius: 26),
+        ],
+      ]),
     );
   }
 }

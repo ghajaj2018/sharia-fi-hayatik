@@ -49,6 +49,10 @@ if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started
 need "إيقاف" 10-playing-later; sleep 2
 need "أقرأ بنفسي" 10-playing-later; sleep 2; shot 11-read
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
+need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
+adb shell input keyevent KEYCODE_BACK; sleep 3
+need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL
