@@ -1,0 +1,24 @@
+# فحص توفر تسجيلات القرّاء آيةً آيةً (أول آية وآخر آية في المصحف وآية من الوسط)
+name: check-reciters
+on:
+  push:
+    paths: [tools/reciter_candidates.txt, .github/workflows/check-reciters.yml]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          while read id folders; do
+            ok=""
+            for f in $folders; do
+              good=1
+              for a in 001001 002286 018110 114006; do
+                c=$(curl -s -o /dev/null -w "%{http_code}" -I "https://everyayah.com/data/$f/$a.mp3")
+                [ "$c" = "200" ] || good=0
+              done
+              if [ $good = 1 ]; then ok=$f; break; fi
+            done
+            echo "RESULT $id ${ok:-MISSING}"
+          done < tools/reciter_candidates.txt
