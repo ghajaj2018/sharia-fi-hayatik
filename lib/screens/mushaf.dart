@@ -155,17 +155,17 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   /// تلاوة من آية إلى آخر الصفحة، ثم تكمل الصفحات التالية إن كانت التلاوة متصلة.
-  bool _loading = false; // التلاوة قيد التحميل: يظهر مؤشر انتظار حتى لا يضغط المستخدم مرة أخرى
+  bool _audioLoading = false; // التلاوة قيد التحميل: يظهر مؤشر انتظار حتى لا يضغط المستخدم مرة أخرى
   int _gen = 0; // يزيد عند الإيقاف فتُلغى أي تلاوة ما زالت تُحمَّل
 
   Future<void> _playFrom(int p, (int, int)? start) async {
     final s = AppScope.of(context);
     final g = ++_gen;
-    if (mounted) setState(() => _loading = true);
+    if (mounted) setState(() => _audioLoading = true);
     try {
       await _play(s, p, start, g);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() => _audioLoading = false);
     }
   }
 
@@ -328,10 +328,10 @@ class _MushafScreenState extends State<MushafScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Row(children: [
             IconButton.filled(
-              tooltip: s.t(on || _loading ? 'stop' : 'listenPage'),
+              tooltip: s.t(on || _audioLoading ? 'stop' : 'listenPage'),
               style: IconButton.styleFrom(backgroundColor: Colors.white),
-              onPressed: () => on || _loading ? _stop() : _playFrom(_page, _selected),
-              icon: _loading && !on
+              onPressed: () => on || _audioLoading ? _stop() : _playFrom(_page, _selected),
+              icon: _audioLoading && !on
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: MushafColors.blueDeep))
                   : Icon(on ? Icons.stop : Icons.play_arrow, color: MushafColors.blueDeep),
             ),
