@@ -8,6 +8,7 @@ import '../logic/recitation.dart';
 import '../logic/mushaf.dart';
 import 'mushaf.dart';
 import '../data/tafsir_videos.dart';
+import '../data/manar.dart';
 
 class SurahIndexScreen extends StatefulWidget {
   const SurahIndexScreen({super.key});
@@ -34,6 +35,24 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         icon: const Icon(Icons.auto_stories, color: Colors.white),
         label: Text('${s.t('openMushaf')} – ${s.t('page')} ${digits(s.lastPage, s.ar)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
       ),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => go(context, const ManarDocScreen(n: 0)),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: Text(s.ar ? 'مقدمة «منار العاملين»' : 'Tafsir introduction', overflow: TextOverflow.ellipsis),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => go(context, const ManarDocScreen(n: 114)),
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      ]),
       const SizedBox(height: 12),
       for (final x in list)
         ItemRow(
@@ -220,6 +239,18 @@ class AyahScreen extends StatelessWidget {
   const AyahScreen({super.key, required this.surah, required this.ayah});
   @override
   Widget build(BuildContext context) {
+    final r = AppScope.of(context).repo;
+    if (Manar.loaded(surah) && r.ayahText(surah, ayah) != null) return _body(context);
+    // تفسير «منار العاملين» يُقرأ من ملف السورة أول مرة، ونص السورة يُنزَّل إن لم يكن على الجهاز
+    return FutureBuilder<void>(
+      future: Future.wait([Manar.load(surah), if (r.ayahText(surah, ayah) == null) r.ensureSurah(surah).catchError((_) => false)]),
+      builder: (c, snap) => snap.connectionState == ConnectionState.done
+          ? _body(c)
+          : AppPage(title: AppScope.of(c).t('quran'), children: const [Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))]),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     final s = AppScope.of(context);
     final r = s.repo;
     final text = r.ayahText(surah, ayah);
@@ -254,12 +285,21 @@ class AyahScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.tafsir, textDirection: TextDirection.rtl),
             const SizedBox(height: 4),
-            Text('${s.t('src')}: ${t.source}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+            Text('${s.t('src')}: ${t.source == Manar.source && !s.ar ? Manar.sourceEn : t.source}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
           ]),
         ),
         LabeledCard(label: '${n(3)} – ${s.t('msg')}', tone: Tone.gold, child: Text(t.message, textDirection: TextDirection.rtl, style: const TextStyle(fontWeight: FontWeight.w700))),
         LabeledCard(label: '${n(4)} – ${s.t('app')}', tone: Tone.green, child: Bullets(t.applications, numbered: true)),
-        const SampleNote(),
+        if (t.source != Manar.source) const SampleNote(),
+        if (surah == 114 && ayah == last && Manar.doc(114).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: FilledButton.icon(
+              onPressed: () => go(context, const ManarDocScreen(n: 114)),
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(s.ar ? 'خاتمة التفسير' : 'Conclusion of the tafsir'),
+            ),
+          ),
       ],
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (ayah > 1) OutlinedButton(onPressed: () => open(ayah - 1), child: Text(s.t('prev'))),
@@ -270,5 +310,54 @@ class AyahScreen extends StatelessWidget {
         OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('back'))),
       ]),
     ]);
+  }
+}
+
+/// مقدمة تفسير «منار العاملين» (0) أو خاتمته (114).
+class ManarDocScreen extends StatelessWidget {
+  final int n;
+  const ManarDocScreen({super.key, required this.n});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return FutureBuilder<void>(
+      future: Manar.load(n),
+      builder: (context, snap) {
+        final blocks = Manar.doc(n);
+        final title = n == 0 ? 'مقدمة الكتاب' : 'خاتمة التفسير';
+        var item = 0;
+        return AppPage(
+          title: title,
+          subtitle: 'منار العاملين في تطبيق الكتاب المبين – التفسير الإيماني العملي للقرآن الكريم',
+          children: [
+            if (snap.connectionState != ConnectionState.done)
+              const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+            else
+              for (final (type, text) in blocks)
+                if (type == 'heading' && text != title)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 6),
+                    child: Text(text, textDirection: TextDirection.rtl, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(Brand.green))),
+                  )
+                else if (type == 'heading')
+                  const SizedBox.shrink()
+                else if (type == 'item')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text('(${digits(++item, true)}) $text', textDirection: TextDirection.rtl, style: const TextStyle(height: 1.8)),
+                  )
+                else if (type == 'box')
+                  LabeledCard(label: '❖', tone: Tone.gold, child: Text(text, textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.8)))
+                else if (type == 'sign')
+                  Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(text, textDirection: TextDirection.rtl, style: const TextStyle(height: 1.9, fontSize: 16)),
+                  ),
+          ],
+        );
+      },
+    );
   }
 }

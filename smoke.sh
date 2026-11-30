@@ -34,7 +34,11 @@ sleep 30; alive; shot 1-home
 need(){ tap_text "$1" "$2" || FAIL=1; }
 differ(){ cmp -s "$OUT/$1.png" "$OUT/$2.png" && { log "لم تتغير الشاشة بين $1 و$2 ✗"; FAIL=1; } || log "تغيّرت الشاشة ($2) ✓"; }
 need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
-need "اقرأ في المصحف" 2-quran; sleep 10; alive; shot 3-mushaf
+# تفسير «منار العاملين»: المقدمة
+need "مقدمة «منار العاملين»" 2-quran; sleep 4; alive; shot 2b-intro
+grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «منار العاملين» تفتح ✓" || { log "مقدمة «منار العاملين» لم تظهر ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 2c-quran
+need "اقرأ في المصحف" 2c-quran; sleep 10; alive; shot 3-mushaf
 adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
 need "فهرس السور" 5-prev; sleep 3; shot 6-index
@@ -75,6 +79,13 @@ tap_exact EDIT 11b-goto; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for
 grep -q '582' $OUT/11c-goto.xml && log "كتابة رقم الصفحة ✓" || log "لم تُكتب الصفحة 582 (تنبيه)"
 tap_exact "انتقل" 11c-goto; sleep 8; shot 11d-naba
 grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر تفسير الشيخ وحيد ظاهر في سورة النبأ ✓" || { log "زر تفسير الشيخ وحيد لم يظهر في سورة النبأ ✗"; FAIL=1; }
+# تفسير آية من «منار العاملين»: الضغط على آية في الصفحة ثم «التفسير والتطبيق»
+adb shell input tap 560 1150; sleep 3; shot 11e-menu
+need "التفسير والتطبيق" 11e-menu; k=0; RES=""
+until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "منار العاملين" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
+[ -n "$RES" ] && log "تفسير «منار العاملين» يظهر للآية ✓" || { log "تفسير «منار العاملين» لم يظهر للآية ✗"; FAIL=1; }
+grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse

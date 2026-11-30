@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../util/arabic.dart';
 import 'models.dart';
+import 'manar.dart';
 import 'sync.dart';
 import 'quran_remote.dart';
 
@@ -102,6 +103,8 @@ class Repository extends ChangeNotifier {
   }
 
   AyahTafsir? tafsirFor(int s, int a) {
+    final m = Manar.forAyah(s, a);
+    if (m != null) return m;
     for (final t in tafsir) {
       if (t.covers(s, a)) return t;
     }
