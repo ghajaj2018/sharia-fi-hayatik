@@ -8,6 +8,6 @@ jobs:
           K=sb_publishable_QxXNujSVrX1GZYJHaHmMag_rag_yu85
           U=https://ieklboewdmjdaimrjzrt.supabase.co/rest/v1
           H=(-H "apikey: $K" -H "Content-Type: application/json" -H "Content-Profile: rushd" -H "Accept-Profile: rushd")
-          echo "== rpc"; curl -s -w '\nHTTP %{http_code} %{time_total}s\n' "${H[@]}" -d '{"q":"إنما الأعمال بالنيات","lim":3}' $U/rpc/search_hadith | head -c 1500
-          echo "== rpc short"; curl -s -w '\nHTTP %{http_code} %{time_total}s\n' "${H[@]}" -d '{"q":"النصيحة","lim":2}' $U/rpc/search_hadith | head -c 1500
+          echo "== rpc"; curl -s -w '\nHTTP %{http_code} %{time_total}s\n' "${H[@]}" -d '{"q":"إنما الأعمال بالنيات","lim":3}' $U/rpc/search_hadith -o /dev/null
+          echo "== rpc short"; curl -s -w '\nHTTP %{http_code} %{time_total}s\n' "${H[@]}" -d '{"q":"الدين النصيحة","lim":2}' $U/rpc/search_hadith -o /dev/null
           echo "== count"; curl -s -I "${H[@]}" -H "Prefer: count=exact" "$U/hadiths?select=book&limit=1" | grep -i "content-range\|HTTP"
