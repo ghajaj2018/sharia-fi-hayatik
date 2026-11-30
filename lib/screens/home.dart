@@ -134,6 +134,8 @@ class _Hero extends StatelessWidget {
       child: Stack(children: [
         Positioned.fill(child: ColoredBox(color: const Color(0xFFF3E9D6))),
         Positioned(top: top, left: 0, right: 0, height: h, child: Image.asset('assets/art/hero.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}')),
+        // بالعربية تتصل صورة الرأس بصورة الجسم مباشرة كما في التصميم، فلا تدرّج بينهما
+        if (!s.ar)
         Positioned(
           left: 0,
           right: 0,
