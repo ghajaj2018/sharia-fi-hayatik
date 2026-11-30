@@ -30,10 +30,16 @@ need "اقرأ في المصحف" 2-quran; sleep 10; alive; shot 3-mushaf
 adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
 need "فهرس السور" 5-prev; sleep 3; shot 6-index
-need "الكهف" 6-index; sleep 8; alive; shot 7-kahf
-need "أستمع لقارئ" 7-kahf; sleep 3; shot 8-listen
-need "أقرأ بنفسي" 8-listen; sleep 2; shot 9-read
-adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 10-back
+need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
+grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
+need "أستمع لقارئ" 7-anfal; sleep 3; shot 8-listen
+need "استمع من هنا" 8-listen; sleep 15; alive; shot 9-playing
+if grep -q 'content-desc="إيقاف"' $OUT/9-playing.xml; then log "التلاوة تعمل (زر الإيقاف ظاهر) ✓"; else log "التلاوة لم تبدأ ✗"; FAIL=1; fi
+adb shell dumpsys audio | grep -E "state:started|AudioPlaybackConfiguration" | head -5 >> $R
+sleep 20; shot 10-playing-later; differ 9-playing 10-playing-later
+need "إيقاف" 10-playing-later; sleep 2
+need "أقرأ بنفسي" 10-playing-later; sleep 2; shot 11-read
+adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL
