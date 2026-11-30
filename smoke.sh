@@ -23,13 +23,17 @@ adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
-tap_text "المصحف" 1-home && sleep 10; alive; shot 2-mushaf
-adb shell input swipe 300 1200 800 1200 300; sleep 4; alive; shot 3-swipe-next
-adb shell input swipe 800 1200 300 1200 300; sleep 4; alive; shot 4-swipe-prev
-tap_text "فهرس" 4-swipe-prev && sleep 3; shot 5-index
-tap_text "الكهف" 5-index && sleep 6; alive; shot 6-kahf
-tap_text "أستمع" 6-kahf && sleep 3; shot 7-listen
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 8-back
+need(){ tap_text "$1" "$2" || FAIL=1; }
+differ(){ cmp -s "$OUT/$1.png" "$OUT/$2.png" && { log "لم تتغير الشاشة بين $1 و$2 ✗"; FAIL=1; } || log "تغيّرت الشاشة ($2) ✓"; }
+need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
+need "اقرأ في المصحف" 2-quran; sleep 10; alive; shot 3-mushaf
+adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
+adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
+need "فهرس السور" 5-prev; sleep 3; shot 6-index
+need "الكهف" 6-index; sleep 8; alive; shot 7-kahf
+need "أستمع لقارئ" 7-kahf; sleep 3; shot 8-listen
+need "أقرأ بنفسي" 8-listen; sleep 2; shot 9-read
+adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 10-back
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL
