@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import '../logic/recitation.dart';
 import '../logic/mushaf.dart';
 import 'mushaf.dart';
+import '../data/tafsir_videos.dart';
 
 class SurahIndexScreen extends StatefulWidget {
   const SurahIndexScreen({super.key});
@@ -86,6 +87,13 @@ class _SurahScreenState extends State<SurahScreen> {
     final su = s.repo.surah(number);
     final ayahs = s.repo.quran[number];
     return AppPage(title: '${s.ar ? 'سورة ' : ''}${su.name(s.ar)}', subtitle: '${digits(su.ayahCount, s.ar)} ${s.t('ayahs')}', children: [
+      FutureBuilder<Map<int, String>>(
+        future: TafsirVideos.load(),
+        builder: (_, snap) {
+          final v = snap.data?[number];
+          return v == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: 10), child: TafsirVideoButton(video: v, ar: s.ar));
+        },
+      ),
       Row(children: [
         Text(s.ar ? 'حجم الخط' : 'Font size', style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(width: 8),

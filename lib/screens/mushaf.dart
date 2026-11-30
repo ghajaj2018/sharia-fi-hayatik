@@ -12,6 +12,7 @@ import '../widgets.dart';
 import 'quran.dart';
 import 'mushaf_image.dart';
 import '../logic/ayah_boxes.dart';
+import '../data/tafsir_videos.dart';
 
 /// ألوان المصحف الأزرق
 class MushafColors {
@@ -261,6 +262,8 @@ class _MushafScreenState extends State<MushafScreen> {
         foregroundColor: Colors.white,
         title: Text(head == null ? s.t('mushaf') : '${s.ar ? 'سورة ' : ''}${s.repo.surah(head.surah).name(s.ar)}', style: GoogleFonts.amiri(fontWeight: FontWeight.w700, fontSize: 21)),
         actions: [
+          if (_videosHere.isNotEmpty)
+            IconButton(tooltip: s.ar ? 'تفسير الشيخ وحيد بالي' : 'Tafsir by Sheikh Waheed Bali', icon: const Icon(Icons.ondemand_video), onPressed: _tafsirVideo),
           IconButton(tooltip: s.t('surahIndex'), icon: const Icon(Icons.menu_book), onPressed: _surahIndex),
           IconButton(tooltip: s.t('goPage'), icon: const Icon(Icons.format_list_numbered), onPressed: _pickPage),
         ],
@@ -406,6 +409,42 @@ class _MushafScreenState extends State<MushafScreen> {
       },
     );
     if (p != null) _pc.jumpToPage(p - 1);
+  }
+
+  Map<int, String> _vids = {};
+  bool _vidsAsked = false;
+
+  /// مقاطع تفسير الشيخ وحيد للسور الظاهرة في الصفحة الحالية.
+  List<(int, String)> get _videosHere {
+    if (!_vidsAsked) {
+      _vidsAsked = true;
+      TafsirVideos.load().then((m) {
+        if (mounted) setState(() => _vids = m);
+      });
+    }
+    return [for (final su in TafsirVideos.surahsOnPage(_page)) if (_vids[su] != null) (su, _vids[su]!)];
+  }
+
+  Future<void> _tafsirVideo() async {
+    final s = AppScope.of(context);
+    final v = _videosHere;
+    if (v.length == 1) return TafsirVideos.open(v.first.$2);
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (su, url) in v)
+            ListTile(
+              leading: const Icon(Icons.ondemand_video),
+              title: Text('${s.ar ? 'تفسير سورة ' : 'Tafsir of '}${s.repo.surah(su).name(s.ar)}'),
+              onTap: () {
+                Navigator.pop(c);
+                TafsirVideos.open(url);
+              },
+            ),
+        ]),
+      ),
+    );
   }
 
   Future<void> _pickPage() async {

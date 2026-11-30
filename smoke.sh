@@ -59,6 +59,11 @@ sleep 30; APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت عبد الباسط (مجوّد) يعمل ✓"; else log "صوت القارئ المجوّد لا يعمل ✗"; FAIL=1; fi
 shot 10e-mj-playing; need "إيقاف" 10e-mj-playing; sleep 2
 need "أقرأ بنفسي" 10e-mj-playing; sleep 2; shot 11-read
+# تفسير الشيخ وحيد بالي (فيديو) في صفحات سورة النبأ
+need "انتقل إلى صفحة" 11-read; sleep 2; shot 11b-goto
+adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text 582; sleep 1; shot 11c-goto
+need "انتقل" 11c-goto; sleep 8; shot 11d-naba
+grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر تفسير الشيخ وحيد ظاهر في سورة النبأ ✓" || { log "زر تفسير الشيخ وحيد لم يظهر في سورة النبأ ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
