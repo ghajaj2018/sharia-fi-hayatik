@@ -1,0 +1,243 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../config.dart';
+import '../data/six_books.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+
+/// البحث في الكتب الستة (34,153 حديثاً على الخادم).
+class SixBooksScreen extends StatefulWidget {
+  final String initial;
+  const SixBooksScreen({super.key, this.initial = ''});
+  @override
+  State<SixBooksScreen> createState() => _SixBooksScreenState();
+}
+
+class _SixBooksScreenState extends State<SixBooksScreen> {
+  late final _q = TextEditingController(text: widget.initial);
+  String? book;
+  List<SixHadith>? rows;
+  bool loading = false, failed = false;
+  Timer? _t;
+  int _seq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initial.trim().isNotEmpty) _run();
+  }
+
+  void _run() {
+    _t?.cancel();
+    _t = Timer(const Duration(milliseconds: 400), () async {
+      final q = _q.text.trim();
+      if (q.length < 2) {
+        setState(() => rows = null);
+        return;
+      }
+      final my = ++_seq;
+      setState(() {
+        loading = true;
+        failed = false;
+      });
+      try {
+        final r = await SixBooksApi.search(q, book: book);
+        if (my == _seq && mounted) setState(() => rows = r);
+      } catch (_) {
+        if (my == _seq && mounted) setState(() => failed = true);
+      } finally {
+        if (my == _seq && mounted) setState(() => loading = false);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return AppPage(
+      title: s.ar ? 'الكتب الستة' : 'The Six Books',
+      subtitle: s.ar ? 'البخاري ومسلم وأبو داود والترمذي والنسائي وابن ماجه' : 'Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasai, Ibn Majah',
+      children: [
+        TextField(
+          controller: _q,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: s.ar ? 'ابحث في متون الأحاديث… مثل: إنما الأعمال' : 'Search the hadith texts…',
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (_) => _run(),
+          onSubmitted: (_) => _run(),
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          ChoiceChip(label: Text(s.ar ? 'الكل' : 'All'), selected: book == null, onSelected: (_) => setState(() { book = null; _run(); })),
+          for (final (id, ar, en) in sixBooks)
+            ChoiceChip(label: Text(s.ar ? ar : en), selected: book == id, onSelected: (_) => setState(() { book = id; _run(); })),
+        ]),
+        const SizedBox(height: 12),
+        if (rows == null && !loading) ...[
+          Text(s.ar ? 'أمثلة للبحث:' : 'Try:', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final ex in const ['إنما الأعمال بالنيات', 'الدين النصيحة', 'من حسن إسلام المرء', 'لا يؤمن أحدكم حتى يحب'])
+              ActionChip(label: Text(ex), onPressed: () {
+                _q.text = ex;
+                _run();
+              }),
+          ]),
+        ],
+        if (loading) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+        if (failed)
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(s.ar ? 'البحث في الكتب الستة يحتاج اتصالاً بالإنترنت.' : 'Searching the Six Books needs an internet connection.',
+                textAlign: TextAlign.center),
+          ),
+        if (!loading && !failed && rows != null) ...[
+          Text(
+              s.ar
+                  ? 'النتائج: ${digits(rows!.length, true)}${rows!.length >= 40 ? '+' : ''}'
+                  : 'Results: ${rows!.length}${rows!.length >= 40 ? '+' : ''}',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+          const SizedBox(height: 6),
+          if (rows!.isEmpty) Padding(padding: const EdgeInsets.all(20), child: Text(s.t('none'), textAlign: TextAlign.center)),
+          for (final h in rows!)
+            Card(
+              child: InkWell(
+                onTap: () => go(context, SixHadithScreen(h: h)),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('${h.bookAr} – ${s.ar ? 'حديث رقم' : 'No.'} ${digits(h.number, s.ar)}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+                    const SizedBox(height: 4),
+                    Text(h.matn, maxLines: 4, overflow: TextOverflow.ellipsis, textDirection: TextDirection.rtl, style: quranStyle(18, context)),
+                  ]),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// صفحة الحديث: المتن ثم شرح الشيخ وحيد بالي (مقروء، صوتي، مرئي — ما توفّر منها).
+class SixHadithScreen extends StatefulWidget {
+  final SixHadith h;
+  const SixHadithScreen({super.key, required this.h});
+  @override
+  State<SixHadithScreen> createState() => _SixHadithScreenState();
+}
+
+class _SixHadithScreenState extends State<SixHadithScreen> {
+  Sharh? sharh;
+  bool loaded = false;
+  final _player = AudioPlayer();
+  bool _audioOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharhStore.of(widget.h.key).then((v) {
+      if (mounted) setState(() {
+        sharh = v;
+        loaded = true;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleAudio() async {
+    if (_player.playing) {
+      await _player.pause();
+      return;
+    }
+    if (!_audioOpen) {
+      await _player.setUrl(sharh!.audio!);
+      _audioOpen = true;
+    }
+    await _player.play();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final h = widget.h;
+    final first = h.matn.split(RegExp(r'\s+')).where((w) => w.length > 1).take(8).join(' ');
+    return AppPage(title: '${h.bookAr} – ${digits(h.number, s.ar)}', children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(s.ar ? 'الحديث' : 'Hadith', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+            const SizedBox(height: 6),
+            SelectableText(h.matn, textDirection: TextDirection.rtl, style: quranStyle(21, context)),
+            if (h.grades.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text([for (final (sc, g) in h.grades) '$sc: $g'].join(' · '), style: const TextStyle(fontSize: 13)),
+            ],
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: '${h.matn}\n\n[${h.bookAr} – ${h.number}]'));
+                  toast(context, s.ar ? 'نُسخ الحديث' : 'Copied');
+                },
+                icon: const Icon(Icons.copy, size: 18),
+                label: Text(s.ar ? 'نسخ' : 'Copy'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(Uri.parse('https://dorar.net/hadith/search?q=${Uri.encodeComponent(first)}'),
+                    mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.verified_outlined, size: 18),
+                label: Text(s.ar ? 'تحقق في الدرر السنية' : 'Verify on Dorar'),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Text(s.ar ? 'النص من مصدر رقمي مفتوح، ويُراجَع على الطبعات المحققة.' : 'Text from an open digital source, checked against verified editions.',
+                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          ]),
+        ),
+      ),
+      if (!loaded) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
+      if (sharh != null)
+        LabeledCard(
+          label: s.ar ? 'شرح الشيخ وحيد بالي' : 'Explanation by Sheikh Waheed Bali',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if ((sharh!.video ?? '').isNotEmpty)
+              FilledButton.icon(
+                onPressed: () => launchUrl(Uri.parse(sharh!.video!), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.ondemand_video),
+                label: Text(s.ar ? 'شاهد الشرح' : 'Watch the explanation'),
+              ),
+            if ((sharh!.audio ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              StreamBuilder<bool>(
+                stream: _player.playingStream,
+                builder: (_, snap) => OutlinedButton.icon(
+                  onPressed: _toggleAudio,
+                  icon: Icon((snap.data ?? false) ? Icons.pause : Icons.headphones),
+                  label: Text((snap.data ?? false) ? (s.ar ? 'إيقاف مؤقت' : 'Pause') : (s.ar ? 'استمع للشرح' : 'Listen to the explanation')),
+                ),
+              ),
+            ],
+            if ((sharh!.text ?? '').isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SelectableText(sharh!.text!, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 17, height: 1.8)),
+            ],
+          ]),
+        ),
+    ]);
+  }
+}

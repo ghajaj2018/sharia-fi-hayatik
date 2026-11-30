@@ -8,6 +8,7 @@ import 'quran.dart';
 import 'sunnah.dart';
 import 'trade.dart';
 import 'ask.dart';
+import 'six_books.dart';
 
 /// هل المادة موجودة على الجهاز الآن؟ (قد يذكر المساعد مادة لم تصل حزمتها بعد)
 bool canOpen(Repository r, String ref) {
@@ -78,6 +79,13 @@ class _SearchScreenState extends State<SearchScreen> {
       ]),
       const SizedBox(height: 12),
       if (normalizeArabic(q).isNotEmpty && results.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('none'), textAlign: TextAlign.center)),
+      if (normalizeArabic(q).isNotEmpty && (only == null || only == Section.sunnah))
+        ItemRow(
+          badge: '٦',
+          title: s.ar ? 'ابحث عنه في الكتب الستة' : 'Search the Six Books',
+          subtitle: q,
+          onTap: () => go(context, SixBooksScreen(initial: q)),
+        ),
       if (normalizeArabic(q).isNotEmpty)
         ItemRow(badge: '؟', title: s.t('askThis'), subtitle: q, onTap: () => go(context, AskScreen(initial: q))),
       for (final e in results)

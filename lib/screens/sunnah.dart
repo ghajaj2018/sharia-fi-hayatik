@@ -5,6 +5,7 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import 'hadith_reader.dart';
+import 'six_books.dart';
 
 class BooksScreen extends StatelessWidget {
   const BooksScreen({super.key});
@@ -12,6 +13,13 @@ class BooksScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     return AppPage(title: s.t('sunnah'), subtitle: s.t('sunnahD'), children: [
+      ItemRow(
+        badge: '٦',
+        title: s.ar ? 'الكتب الستة: ابحث في ٣٤٬١٥٣ حديثاً' : 'The Six Books: search 34,153 hadiths',
+        subtitle: s.ar ? 'المتن، وشرح الشيخ وحيد بالي مقروءاً وصوتياً ومرئياً عند توفّره' : 'Text, with Sheikh Waheed Bali’s explanation when available',
+        onTap: () => go(context, const SixBooksScreen()),
+      ),
+      const SizedBox(height: 14),
       Text(s.t('books'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       for (final b in s.repo.books)
