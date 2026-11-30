@@ -46,17 +46,40 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sharia-fi-hayatik-android
-          path: build/app/outputs/flutter-apk/sharia-fi-hayatik*.apk
+          path: |
+            build/app/outputs/flutter-apk/sharia-fi-hayatik*.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
+
+  # اختبار التشغيل على هاتف أندرويد افتراضي قبل النشر
+  smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sharia-fi-hayatik-android, path: apk }
+      - name: تفعيل المحاكاة
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash smoke.sh
       - name: نشر في صفحة الإصدارات
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" \
-            build/app/outputs/flutter-apk/sharia-fi-hayatik.apk \
-            build/app/outputs/flutter-apk/sharia-fi-hayatik-old-phones.apk \
+          gh release create "v1.0.${{ github.run_number }}" -R "${{ github.repository }}" \
+            apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-old-phones.apk \
             --title "تطبيق الشريعة في حياتك — الإصدار التجريبي ${{ github.run_number }}" \
-            --notes "تطبيق وقفي مجاني. حمّل sharia-fi-hayatik.apk لأغلب الهواتف، والملف old-phones للهواتف القديمة." \
+            --notes "تطبيق وقفي مجاني، اجتاز الاختبارات الآلية واختبار التشغيل على هاتف أندرويد افتراضي. حمّل sharia-fi-hayatik.apk لأغلب الهواتف، والملف old-phones للهواتف القديمة." \
             --prerelease
 
   windows:
