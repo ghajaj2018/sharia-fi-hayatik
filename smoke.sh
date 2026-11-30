@@ -23,6 +23,10 @@ PY
   if [ -n "$xy" ]; then adb shell input tap $xy; log "ضغط «$1» عند $xy"; return 0; else log "لم يُعثر على «$1»"; return 1; fi; }
 alive(){ adb shell pidof $PKG >/dev/null && log "التطبيق يعمل ✓" || { log "التطبيق توقف ✗"; FAIL=1; }; }
 FAIL=0
+# تهدئة الهاتف الافتراضي: إخفاء رسائل النظام وإيقاف واجهة النظام الثقيلة (لا يحتاجها التطبيق)
+adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+sleep 20
 adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "التثبيت ✗"; exit 1; }
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
