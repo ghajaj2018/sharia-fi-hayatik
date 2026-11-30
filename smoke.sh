@@ -61,8 +61,19 @@ shot 10e-mj-playing; need "إيقاف" 10e-mj-playing; sleep 2
 need "أقرأ بنفسي" 10e-mj-playing; sleep 2; shot 11-read
 # تفسير الشيخ وحيد بالي (فيديو) في صفحات سورة النبأ
 need "انتقل إلى صفحة" 11-read; sleep 2; shot 11b-goto
-adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text 582; sleep 1; shot 11c-goto
-need "انتقل" 11c-goto; sleep 8; shot 11d-naba
+tap_exact(){ # يضغط العنصر الذي نصّه مطابق تماماً (أو أول حقل كتابة إذا كان النص EDIT)
+  local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+t=E.parse(sys.argv[1]); w=sys.argv[2]
+for n in t.iter('node'):
+    ok = n.get('class')=='android.widget.EditText' if w=='EDIT' else (n.get('text')==w or n.get('content-desc')==w)
+    if ok:
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+PY
+); [ -n "$xy" ] && adb shell input tap $xy; }
+tap_exact EDIT 11b-goto; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text 582; sleep 1; shot 11c-goto
+grep -q '582' $OUT/11c-goto.xml && log "كتابة رقم الصفحة ✓" || log "لم تُكتب الصفحة 582 (تنبيه)"
+tap_exact "انتقل" 11c-goto; sleep 8; shot 11d-naba
 grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر تفسير الشيخ وحيد ظاهر في سورة النبأ ✓" || { log "زر تفسير الشيخ وحيد لم يظهر في سورة النبأ ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
@@ -74,7 +85,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c andr
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [٠-٩0-9]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
+until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "النتائج" && ! echo "$RES" | grep -q -E ": [٠0]$" && log "البحث في الكتب الستة يعمل، $RES ✓" || { log "البحث في الكتب الستة لم يُظهر نتائج ($RES) ✗"; FAIL=1; }
 [ $FAIL = 1 ] && { adb logcat -d | grep -E "SIX_BOOKS_ERROR|flutter" | tail -20 | while read -r l; do log "  $l"; done; }
 need "صحيح البخاري – حديث رقم" 14d-results; sleep 4; shot 14e-hadith
