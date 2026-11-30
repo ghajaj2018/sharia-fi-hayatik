@@ -49,10 +49,11 @@ if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started
 need "إيقاف" 10-playing-later; sleep 2
 # قارئ من نوع آخر (التجويد) من القائمة المجمّعة
 shot 10b-before-pick; need "مشاري العفاسي" 10b-before-pick; sleep 3; shot 10c-menu
-grep -q "— تجويد —" $OUT/10c-menu.xml && grep -q "— تعليم —" $OUT/10c-menu.xml && log "قائمة القرّاء مقسّمة: ترتيل وتجويد وتعليم ✓" || log "لم تظهر عناوين الأنواع في القائمة (قد تحتاج تمريراً)"
 k=0; until grep -q "عبد الباسط عبد الصمد (مجوّد)" $OUT/10c-menu.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 10c-menu; k=$((k+1)); done
-need "عبد الباسط عبد الصمد (مجوّد)" 10c-menu; sleep 2
-need "استمع من هنا" 10c-menu; sleep 3; shot 10d-mj
+grep -q "— تجويد —" $OUT/10c-menu.xml && grep -q "— تعليم —" $OUT/10c-menu.xml && log "قائمة القرّاء مقسّمة: ترتيل وتجويد وتعليم ✓" || { log "عناوين أنواع التلاوة لم تظهر ✗"; FAIL=1; }
+need "عبد الباسط عبد الصمد (مجوّد)" 10c-menu; sleep 3; shot 10d-picked
+grep -q "عبد الباسط عبد الصمد (مجوّد)" $OUT/10d-picked.xml && log "اختيار القارئ المجوّد ✓" || { log "لم يُختر القارئ المجوّد ✗"; FAIL=1; }
+need "استمع من هنا" 10d-picked; sleep 3; shot 10d-mj
 [ -n "$(grep -o 'content-desc="إيقاف"' $OUT/10d-mj.xml)" ] || { sleep 2; shot 10d-mj; }
 sleep 30; APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت عبد الباسط (مجوّد) يعمل ✓"; else log "صوت القارئ المجوّد لا يعمل ✗"; FAIL=1; fi
