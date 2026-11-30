@@ -53,6 +53,19 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
 adb shell input keyevent KEYCODE_BACK; sleep 3
 need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
+# الإعدادات: التحميل والتحديث والإزالة
+adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
+need "المزيد" 16-home; sleep 3; shot 17-more
+need "الإعدادات" 17-more; sleep 4; shot 18-settings
+k=0; until grep -q "البحث عن تحديث" $OUT/18-settings.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
+grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
+need "البحث عن تحديث" 18-settings; sleep 8; shot 19-update-check
+grep -q -E "لديك أحدث إصدار|تحديث جديد متاح" $OUT/19-update-check.xml && log "البحث عن تحديث يعمل ويُظهر النتيجة ✓" || { log "البحث عن تحديث لم يُظهر نتيجة ✗"; FAIL=1; }
+grep -q "تحديث جديد متاح" $OUT/19-update-check.xml && { tap_text "لاحقاً" 19-update-check; sleep 2; }
+sleep 4; shot 20-settings2
+need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
+grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
+need "إلغاء" 21-uninstall-confirm; sleep 2; alive
 # صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
 grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "اسم التطبيق على الهاتف صحيح ✓" || { log "اسم التطبيق على الهاتف غير صحيح ✗"; FAIL=1; }

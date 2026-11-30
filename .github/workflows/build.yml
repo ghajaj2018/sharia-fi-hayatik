@@ -31,6 +31,8 @@ jobs:
           # قراءة الأحاديث بالصوت الآلي تحتاج خدمة تحويل النص إلى كلام (أندرويد 11+)
           # فتح رابط التحديث في المتصفح (أندرويد 11+)
           grep -q 'android.intent.action.VIEW' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n    <application#' $M
+          # زر «إزالة تثبيت التطبيق» في الإعدادات
+          grep -q 'REQUEST_DELETE_PACKAGES' $M || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>\n    <application#' $M
           grep -q 'TTS_SERVICE' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' $M
           grep -q 'ACCESS_COARSE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
       - run: flutter pub get
@@ -104,7 +106,7 @@ jobs:
             apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-old-phones.apk \
             --title "تطبيق الشريعة في حياتك — الإصدار التجريبي ${{ github.run_number }}" \
             --notes "تطبيق وقفي مجاني، اجتاز الاختبارات الآلية واختبار التشغيل على هاتف أندرويد افتراضي. حمّل sharia-fi-hayatik.apk لأغلب الهواتف، والملف old-phones للهواتف القديمة." \
-            --prerelease
+            --latest
 
   windows:
     runs-on: windows-latest

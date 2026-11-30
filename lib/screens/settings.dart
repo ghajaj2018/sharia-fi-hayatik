@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
 import '../config.dart';
+import '../logic/updater.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -80,6 +82,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: _syncing ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sync),
                   label: Text(s.t('syncNow')),
                 ),
+              ),
+            ]),
+          ),
+          if (Platform.isAndroid)
+          LabeledCard(
+            label: s.ar ? 'التطبيق: التحميل والتحديث والإزالة' : 'App: download, update, uninstall',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.ar ? 'رقم الإصدار المثبّت: ${digits(appBuild == 0 ? '—' : '$appBuild', s.ar)}' : 'Installed version: ${appBuild == 0 ? '—' : appBuild}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => Updater.check(context, ar: s.ar, manual: true),
+                icon: const Icon(Icons.system_update),
+                label: Text(s.ar ? 'البحث عن تحديث' : 'Check for update'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: Updater.download,
+                icon: const Icon(Icons.download),
+                label: Text(s.ar ? 'تحميل أحدث نسخة' : 'Download latest version'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Updater.copyLink(context, ar: s.ar),
+                icon: const Icon(Icons.link),
+                label: Text(s.ar ? 'نسخ رابط التحميل لمشاركته' : 'Copy download link to share'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                onPressed: () => Updater.uninstall(context, ar: s.ar),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(s.ar ? 'إزالة تثبيت التطبيق' : 'Uninstall the app'),
               ),
             ]),
           ),
