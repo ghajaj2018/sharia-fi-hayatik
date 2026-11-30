@@ -33,7 +33,7 @@ class _HadithReaderState extends State<HadithReader> {
     _tts.setLanguage('ar-SA');
     _tts.setSpeechRate(.42);
     _tts.setProgressHandler((text, start, end, word) {
-      if (mounted) setState(() => (_from, _to) = (start, end));
+      if (mounted) setState(() { _from = start; _to = end; });
     });
     _tts.setCompletionHandler(_reset);
     _tts.setCancelHandler(_reset);
@@ -44,7 +44,7 @@ class _HadithReaderState extends State<HadithReader> {
   }
 
   void _reset() {
-    if (mounted) setState(() => (_speaking, _from, _to) = (false, -1, -1));
+    if (mounted) setState(() { _speaking = false; _from = -1; _to = -1; });
   }
 
   @override
