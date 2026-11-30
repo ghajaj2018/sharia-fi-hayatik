@@ -17,7 +17,14 @@ void main() {
   test('لمس الدائرة يختار آيتها', () {
     for (var k = 0; k < p184.markers.length; k++) {
       final m = p184.markers[k];
-      expect(p184.hit(Offset(m.$1 - p184.r * 1.5, (p184.rows[m.$3].top + p184.rows[m.$3].bottom) / 2)), k);
+      expect(p184.hit(Offset(m.$1, (p184.rows[m.$3].top + p184.rows[m.$3].bottom) / 2)), k);
+    }
+  });
+  test('اللمس يسار الدائرة يختار الآية التالية (القراءة من اليمين إلى اليسار)', () {
+    for (var k = 0; k < p184.markers.length - 1; k++) {
+      final m = p184.markers[k];
+      if (p184.markers[k + 1].$4 != m.$3) continue;
+      expect(p184.hit(Offset(m.$1 - p184.r * 1.5, (p184.rows[m.$3].top + p184.rows[m.$3].bottom) / 2)), k + 1);
     }
   });
 }
