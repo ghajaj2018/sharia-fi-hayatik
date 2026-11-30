@@ -28,7 +28,7 @@ jobs:
           grep -q 'TTS_SERVICE' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' $M
           grep -q 'ACCESS_COARSE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
       - run: flutter pub get
-      - run: dart run flutter_launcher_icons
+      - run: dart run flutter_launcher_icons -f icons-android.yaml
       - run: flutter test
         continue-on-error: true
       - run: flutter build apk --release
@@ -46,7 +46,7 @@ jobs:
       - name: إنشاء ملفات المنصات
         run: flutter create . --org org.waqf --project-name sharia_fi_hayatik --platforms=windows
       - run: flutter pub get
-      - run: dart run flutter_launcher_icons
+      - run: dart run flutter_launcher_icons -f icons-windows.yaml
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
