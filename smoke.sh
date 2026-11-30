@@ -33,10 +33,11 @@ need "فهرس السور" 5-prev; sleep 3; shot 6-index
 need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
 grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
 need "أستمع لقارئ" 7-anfal; sleep 3; shot 8-listen
-need "استمع من هنا" 8-listen; sleep 15; alive; shot 9-playing
-if grep -q 'content-desc="إيقاف"' $OUT/9-playing.xml; then log "التلاوة تعمل (زر الإيقاف ظاهر) ✓"; else log "التلاوة لم تبدأ ✗"; FAIL=1; fi
-adb shell dumpsys audio | grep -E "state:started|AudioPlaybackConfiguration" | head -5 >> $R
-sleep 20; shot 10-playing-later; differ 9-playing 10-playing-later
+need "استمع من هنا" 8-listen; sleep 3; alive; shot 9-playing
+if grep -q 'content-desc="إيقاف"' $OUT/9-playing.xml; then log "بعد الضغط مباشرة يظهر الانتظار/الإيقاف ✓"; else log "لا يظهر أي تجاوب بعد الضغط ✗"; FAIL=1; fi
+sleep 35; shot 10-playing-later; differ 9-playing 10-playing-later
+APID=$(adb shell pidof $PKG | tr -d '\r')
+if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت القارئ يعمل من التطبيق ✓"; else log "لا يخرج صوت من التطبيق ✗"; FAIL=1; fi
 need "إيقاف" 10-playing-later; sleep 2
 need "أقرأ بنفسي" 10-playing-later; sleep 2; shot 11-read
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back

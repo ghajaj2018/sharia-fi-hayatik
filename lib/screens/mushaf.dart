@@ -155,9 +155,23 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   /// تلاوة من آية إلى آخر الصفحة، ثم تكمل الصفحات التالية إن كانت التلاوة متصلة.
+  bool _loading = false; // التلاوة قيد التحميل: يظهر مؤشر انتظار حتى لا يضغط المستخدم مرة أخرى
+  int _gen = 0; // يزيد عند الإيقاف فتُلغى أي تلاوة ما زالت تُحمَّل
+
   Future<void> _playFrom(int p, (int, int)? start) async {
     final s = AppScope.of(context);
+    final g = ++_gen;
+    if (mounted) setState(() => _loading = true);
+    try {
+      await _play(s, p, start, g);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _play(AppState s, int p, (int, int)? start, int g) async {
     await _ensure(p);
+    if (g != _gen) return; // أوقفها المستخدم أثناء التحميل
     final list = _pages[p];
     if (list == null) {
       if (mounted) toast(context, s.t('surahOffline'));
@@ -183,6 +197,7 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   Future<void> _stop() async {
+    _gen++;
     _continuous = false;
     await Recitation.instance.stop();
     if (mounted) setState(() => _playing = null);
@@ -313,10 +328,12 @@ class _MushafScreenState extends State<MushafScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Row(children: [
             IconButton.filled(
-              tooltip: s.t(on ? 'stop' : 'listenPage'),
+              tooltip: s.t(on || _loading ? 'stop' : 'listenPage'),
               style: IconButton.styleFrom(backgroundColor: Colors.white),
-              onPressed: () => on ? _stop() : _playFrom(_page, _selected),
-              icon: Icon(on ? Icons.stop : Icons.play_arrow, color: MushafColors.blueDeep),
+              onPressed: () => on || _loading ? _stop() : _playFrom(_page, _selected),
+              icon: _loading && !on
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: MushafColors.blueDeep))
+                  : Icon(on ? Icons.stop : Icons.play_arrow, color: MushafColors.blueDeep),
             ),
             const SizedBox(width: 8),
             Expanded(
