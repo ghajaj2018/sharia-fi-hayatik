@@ -4,7 +4,11 @@ set -u
 PKG=org.waqf.sharia_fi_hayatik
 OUT=qa; mkdir -p $OUT; R=$OUT/result.txt; : > $R
 log(){ echo "$*" | tee -a $R; }
-shot(){ adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
+grab(){ adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
+# رسائل النظام في الهاتف الافتراضي («... isn't responding») ليست من التطبيق: نغلقها ونعيد التطبيق إلى الواجهة
+shot(){ grab "$1"; local n=0; while grep -q "isn't responding" "$OUT/$1.xml" 2>/dev/null && [ $n -lt 4 ]; do
+  log "رسالة نظام من الهاتف الافتراضي أُغلقت"; tap_text "Wait" "$1" >/dev/null; sleep 3
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; grab "$1"; n=$((n+1)); done; }
 tap_text(){ # يضغط أول عنصر يحتوي النص المطلوب (من شجرة الواجهة)
   local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
 import sys,re,xml.etree.ElementTree as E
