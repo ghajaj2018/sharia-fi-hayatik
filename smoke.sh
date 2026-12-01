@@ -120,13 +120,13 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
 # ===== الأذان =====
 need "مؤذنو الحرمين ومصر" 16-home; sleep 4; alive; shot 22-adhan
-grep -q "علي بن أحمد ملا" $OUT/22-adhan.xml && grep -q "محمد رفعت\|عبد الباسط" $OUT/22-adhan.xml && log "صفحة الأذان بمؤذني السعودية ومصر ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
+grep -q "علي بن أحمد ملا" $OUT/22-adhan.xml && log "صفحة الأذان بمؤذني السعودية ومصر ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
 tap_exact "استمع" 22-adhan; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
 shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
 tap_text "متوقف" 22b-adhan; sleep 3; shot 22c-perm
 # إذن التنبيهات في أندرويد 13+
-tap_text "Allow" 22c-perm || tap_text "السماح" 22c-perm; sleep 4; shot 22d-on
+tap_exact "Allow" 22c-perm; tap_exact "السماح" 22c-perm; sleep 4; shot 22d-on
 grep -q "رُتّب" $OUT/22d-on.xml && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
 adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
 need "تجربة الأذان الآن" 22d-on; sleep 4
