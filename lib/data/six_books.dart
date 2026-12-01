@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../logic/downloads.dart';
 import '../util/arabic.dart';
 
 /// حديث من الكتب الستة كما يعيده الخادم (الدالة rushd.search_hadith).
@@ -37,9 +38,25 @@ class LocalSixBooks {
   static Future<void>? _loading;
 
   static Future<void> load() => _loading ??= () async {
-        final raw = await rootBundle.loadString('assets/data/six_books.json');
-        _all = await compute(_parse, raw);
+        try {
+          String raw;
+          if (Flavor.lite) {
+            // النسخة الخفيفة: الملف يُحمَّل مرة واحدة من «التحميل دون إنترنت»، وإلا فالبحث عبر الخادم
+            final b = await Downloads.readLocal(Downloads.sixRel);
+            if (b == null) throw StateError('six books not downloaded');
+            raw = utf8.decode(b);
+          } else {
+            raw = await rootBundle.loadString('assets/data/six_books.json');
+          }
+          _all = await compute(_parse, raw);
+        } catch (e) {
+          _loading = null;
+          rethrow;
+        }
       }();
+
+  /// بعد تحميل الملف في النسخة الخفيفة.
+  static void reset() => _loading = null;
 
   @visibleForTesting
   static List<(String, String, String, List<(String, String)>, String)> parse(String raw) => _parse(raw);

@@ -17,6 +17,7 @@ import 'trade.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'downloads.dart';
+import 'books.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {
@@ -54,6 +55,13 @@ class LibraryScreen extends StatelessWidget {
         sec('t', s.t('secT'), '${digits(r.activities.length, s.ar)} ${s.ar ? 'نشاطاً' : 'activities'}', const [Color(0xFF8E2E3A), Color(Brand.maroon), Color(Brand.maroonDeep)], const TradeScreen()),
       ]),
       const SizedBox(height: 12),
+      ItemRow(
+        badge: '١٤',
+        leading: const CircleAvatar(radius: 21, backgroundColor: Color(Brand.brown), child: Icon(Icons.menu_book_rounded, color: Colors.white)),
+        title: 'كتب الشيخ وحيد بالي',
+        subtitle: '١٤ كتاباً تُقرأ في التطبيق، وتعمل دون إنترنت بعد تحميلها',
+        onTap: () => go(context, const WaheedBooksScreen()),
+      ),
       ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
     ]);
   }
@@ -79,6 +87,7 @@ class MoreScreen extends StatelessWidget {
       ]),
       SectionTitle(s.ar ? 'مكتبتي' : 'My library'),
       FeatureGrid(items: [
+        Feature(Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
         Feature(Icons.favorite_rounded, 0xFFB3261E, s.t('q_fav'), () => open(const FavoritesScreen())),
         Feature(Icons.bookmark_rounded, 0xFF16457A, s.t('q_later'), () => open(const LaterScreen())),
         Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'التحميل دون إنترنت' : 'Offline downloads', () => open(const DownloadsScreen())),

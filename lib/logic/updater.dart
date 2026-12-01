@@ -1,3 +1,4 @@
+import '../config.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -37,7 +38,7 @@ int? buildOfTag(String tag) {
 
 /// اسم ملف التطبيق المناسب لمعالج الهاتف: الحديثة (arm64) أو القديمة (arm 32).
 String apkNameFor(String platformVersion) =>
-    platformVersion.contains('"android_arm"') ? 'sharia-fi-hayatik-old-phones.apk' : 'sharia-fi-hayatik.apk';
+    Flavor.lite || platformVersion.contains('"android_arm"') ? 'sharia-fi-hayatik-old-phones.apk' : 'sharia-fi-hayatik.apk';
 
 /// عند فتح التطبيق: إن صدر إصدار أحدث في صفحة الإصدارات، تظهر رسالة «تحديث جديد متاح»
 /// وزر «تحديث الآن» يحمّل الملف المناسب، فيثبّته المستخدم فوق النسخة الحالية وتبقى بياناته.

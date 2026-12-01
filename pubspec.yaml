@@ -26,6 +26,7 @@ dependencies:
   android_intent_plus: ^5.1.0
   flutter_local_notifications: ^19.4.0
   timezone: ^0.10.0
+  pdfrx: ^2.4.6
 
 dev_dependencies:
   flutter_test:
@@ -53,5 +54,6 @@ flutter:
     - assets/data/
     - assets/manar/
     - assets/art/
+    - assets/books/
     - assets/mushaf/
     - assets/mushaf/pages/

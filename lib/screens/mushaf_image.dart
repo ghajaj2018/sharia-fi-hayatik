@@ -1,5 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import '../config.dart';
 import '../logic/ayah_boxes.dart';
+import '../logic/downloads.dart';
 
 /// صفحة المصحف الحقيقية: صورة الصفحة من طبعة مصحف المدينة النبوية (المجمع) كما هي بايتاً ببايت،
 /// مضمّنة في التطبيق (تعمل بلا إنترنت)،
@@ -27,7 +31,10 @@ class MushafImagePage extends StatelessWidget {
               if (k != null) onTapAyah(k);
             },
             child: Stack(fit: StackFit.expand, children: [
-              Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
+              if (Flavor.lite)
+                _LitePage(page: page, ext: boxes.ext, fallback: fallback)
+              else
+                Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
               if (highlight != null) CustomPaint(painter: _Pointer(boxes.rectsFor(highlight!))),
             ]),
           );
@@ -53,4 +60,84 @@ class _Pointer extends CustomPainter {
 
   @override
   bool shouldRepaint(_Pointer old) => old.rects != rects;
+}
+
+/// النسخة الخفيفة: صورة الصفحة من الجهاز إن حُمّلت، وإلا من الإنترنت ثم تُحفظ فتعمل بعدها دون اتصال.
+class _LitePage extends StatefulWidget {
+  final int page;
+  final String ext;
+  final Widget fallback;
+  const _LitePage({required this.page, required this.ext, required this.fallback});
+  @override
+  State<_LitePage> createState() => _LitePageState();
+}
+
+class _LitePageState extends State<_LitePage> {
+  static final _mem = <int, Uint8List>{}; // آخر الصفحات المفتوحة في الذاكرة
+  static final _client = http.Client();
+  Uint8List? _b;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_LitePage old) {
+    super.didUpdateWidget(old);
+    if (old.page != widget.page) {
+      _b = null;
+      _failed = false;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final p = widget.page;
+    var b = _mem[p];
+    if (b == null) {
+      final rel = Downloads.mushafRel(p, widget.ext);
+      final local = await Downloads.readLocal(rel);
+      if (local != null) {
+        b = Uint8List.fromList(local);
+      } else {
+        try {
+          final r = await _client.get(Uri.parse(Downloads.mushafUrl(p, widget.ext))).timeout(const Duration(seconds: 25));
+          if (r.statusCode == 200 && r.bodyBytes.length > 1000) {
+            b = r.bodyBytes;
+            Downloads.saveLocal(rel, b);
+          }
+        } catch (_) {}
+      }
+      if (b != null) {
+        _mem[p] = b;
+        if (_mem.length > 12) _mem.remove(_mem.keys.first);
+      }
+    }
+    if (!mounted || widget.page != p) return;
+    setState(() => (_b = b, _failed = b == null));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_b != null) return Image.memory(_b!, fit: BoxFit.fill, gaplessPlayback: true);
+    if (_failed) {
+      return Stack(fit: StackFit.expand, children: [
+        widget.fallback,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            margin: const EdgeInsets.all(10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: const Color(0xEE0E5A32), borderRadius: BorderRadius.circular(10)),
+            child: const Text('صورة الصفحة تحتاج اتصالاً أول مرة، أو حمّل صفحات المصحف من «التحميل دون إنترنت»',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 12.5)),
+          ),
+        ),
+      ]);
+    }
+    return const Center(child: CircularProgressIndicator());
+  }
 }

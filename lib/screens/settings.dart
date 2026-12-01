@@ -100,6 +100,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 10),
               Text(appBuild == 0 ? (s.ar ? 'نسخة تطوير' : 'Development build') : s.ar ? 'النسخة المثبّتة: الإصدار ${digits(appRelease, true)} (البناء ${digits(appBuild, true)})' : 'Installed: Release $appRelease (build $appBuild)',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(s.ar ? Flavor.nameAr : (Flavor.lite ? 'Old-phones (lite) edition' : 'Modern-phones (full) edition'),
+                  style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
               const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: () => Updater.check(context, ar: s.ar, manual: true),

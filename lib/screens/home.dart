@@ -19,6 +19,7 @@ import 'tools.dart';
 import '../nav.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
+import 'books.dart';
 import 'trade.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -62,6 +63,8 @@ class HomeScreen extends StatelessWidget {
                     _It(Icons.library_books_rounded, 0xFF6A3FA0, s.ar ? 'الكتب الستة' : 'Six Books', () => go(context, const SixBooksScreen())),
                     _It(Icons.storefront_rounded, 0xFF1565C0, s.ar ? 'فقه المعاملات' : 'Transactions', () => go(context, const TradeScreen())),
                   ]),
+                  const SizedBox(height: 12),
+                  const _BooksBanner(),
                   const SizedBox(height: 14),
                   _Head(s.ar ? 'الصلاة' : 'Prayer'),
                   _Grid(items: [
@@ -418,6 +421,57 @@ class _PrayerCardState extends State<_PrayerCard> {
                   ),
                 ),
             ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// بطاقة «كتب الشيخ وحيد بالي» في الرئيسية: أغلفة الكتب، والضغط يفتح المكتبة.
+class _BooksBanner extends StatelessWidget {
+  const _BooksBanner();
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => go(context, const WaheedBooksScreen()),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [Color(Brand.brown), Color(Brand.brownDeep)], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+                Text('كتب الشيخ وحيد بالي', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                SizedBox(height: 4),
+                Text('١٤ كتاباً: بداية المتفقه، طريق الصالحين، صحيح الأذكار…', style: TextStyle(color: Color(0xFFFCEFD0), fontSize: 12.5, height: 1.4)),
+              ]),
+            ),
+            SizedBox(
+              width: 118,
+              height: 64,
+              child: Stack(children: [
+                for (var i = 0; i < 3; i++)
+                  PositionedDirectional(
+                    end: i * 34.0,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: const Color(Brand.goldLight)),
+                        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 4)],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset('assets/books/${['07', '06', '01'][i]}.jpg', width: 46, fit: BoxFit.cover),
+                    ),
+                  ),
+              ]),
+            ),
           ]),
         ),
       ),

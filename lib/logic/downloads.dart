@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../data/audio_store_stub.dart' if (dart.library.io) '../data/audio_store_io.dart' as audio;
 import 'recitation.dart';
+import '../config.dart';
 
 /// اسم ملف الآية في EveryAyah وعلى الجهاز: 001007.mp3
 String ayahFile(int s, int a) => '${s.toString().padLeft(3, '0')}${a.toString().padLeft(3, '0')}.mp3';
@@ -34,6 +35,8 @@ class Downloads extends ChangeNotifier {
   String? lastError;
 
   bool get busy => key != null;
+  /// التقدّم بالبايت (للملف الكبير الواحد) بدلاً من عدد الملفات.
+  bool bytes = false;
   double get progress => total == 0 ? 0 : done / total;
 
   void cancel() => _cancel = true;
@@ -42,6 +45,7 @@ class Downloads extends ChangeNotifier {
     if (busy) return false;
     key = k;
     task = title;
+    bytes = false;
     done = 0;
     failed = 0;
     total = files.length;
@@ -94,6 +98,59 @@ class Downloads extends ChangeNotifier {
       ]);
 
   Future<bool> adhkar(List<String> urls) => _run('adhkar', 'صوت الأذكار والأدعية', [for (final u in urls) (u, adhkarRel(u))]);
+
+  /// ملف كبير واحد (كتاب، أو الكتب الستة) بالتقدّم بالبايت.
+  Future<bool> bigFile(String k, String title, String url, String rel) async {
+    if (busy) return false;
+    key = k;
+    task = title;
+    bytes = true;
+    done = 0;
+    total = 0;
+    failed = 0;
+    _cancel = false;
+    lastError = null;
+    notifyListeners();
+    var last = DateTime.now();
+    var ok = false;
+    for (var attempt = 0; attempt < 3 && !ok && !_cancel; attempt++) {
+      ok = await audio.fetchTo(url, rel, (g, t) {
+        done = g;
+        total = t;
+        if (DateTime.now().difference(last).inMilliseconds > 250) {
+          last = DateTime.now();
+          notifyListeners();
+        }
+      }, () => _cancel);
+    }
+    if (!ok) failed = 1;
+    key = null;
+    task = null;
+    bytes = false;
+    notifyListeners();
+    return ok && !_cancel;
+  }
+
+  /// صفحات مصحف المدينة (للنسخة الخفيفة): 604 صورة.
+  static String mushafRel(int p, String ext) => 'mushaf/page${p.toString().padLeft(3, '0')}.$ext';
+  static String mushafUrl(int p, String ext) => '${Flavor.raw}assets/mushaf/pages/page${p.toString().padLeft(3, '0')}.$ext';
+  Future<bool> mushafPages([String ext = 'jpg']) =>
+      _run('mushaf', 'صفحات المصحف', [for (var p = 1; p <= 604; p++) (mushafUrl(p, ext), mushafRel(p, ext))]);
+  static Future<int> mushafCount() => audio.countFiles('mushaf');
+
+  /// الكتب الستة (للنسخة الخفيفة): ملف واحد للبحث دون إنترنت.
+  static const sixRel = 'data/six_books.json';
+  Future<bool> sixBooks() => bigFile('six', 'الكتب الستة', '${Flavor.raw}assets/data/six_books.json', sixRel);
+  static Future<bool> hasSix() async => await audio.localAudio(sixRel) != null;
+
+  /// كتب الشيخ وحيد بالي (PDF).
+  static String bookRel(String id) => 'books/$id.pdf';
+  static String bookUrl(String id) => '${Flavor.raw}books/waheed/$id.pdf';
+  Future<bool> book(String id, String title) => bigFile('book:$id', title, bookUrl(id), bookRel(id));
+  static Future<String?> bookPath(String id) => audio.localAudio(bookRel(id));
+
+  static Future<List<int>?> readLocal(String rel) => audio.readLocal(rel);
+  static Future<void> saveLocal(String rel, List<int> b) => audio.saveAudio(rel, b);
 
   /// عدد آيات كل سورة المحمّلة لقارئ.
   static Future<Map<int, int>> reciterStatus(Reciter r) async {

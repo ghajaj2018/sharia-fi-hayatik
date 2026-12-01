@@ -5,6 +5,9 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import 'adhan_adhkar.dart' show Adhkar;
+import 'books.dart';
+import '../config.dart';
+import '../data/six_books.dart' show LocalSixBooks;
 
 /// «التحميل للعمل دون إنترنت»: تلاوات القرّاء سورةً سورة أو المصحف كاملاً، وصوت الأذكار.
 /// والمصحف والتفسير والكتب الستة والأذكار (نصاً) وأصوات المؤذنين مدمجة في التطبيق أصلاً.
@@ -18,7 +21,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   final d = Downloads.instance;
   late Reciter _r;
   Map<int, int> _have = {};
-  int _adhkarHave = 0, _adhkarTotal = 0, _bytes = 0;
+  int _adhkarHave = 0, _adhkarTotal = 0, _bytes = 0, _mushaf = 0;
+  bool _six = false;
+  List<WaheedBook> _books = [];
+  Set<String> _haveBooks = {};
   List<String> _adhkarUrls = [];
   bool _init = false;
 
@@ -52,7 +58,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final urls = [for (final c in cats) ...[c.audio, for (final x in c.items) x.audio]];
     final ah = await Downloads.adhkarCount();
     final bytes = await Downloads.sizeOf();
-    if (mounted) setState(() => (_have = have, _adhkarUrls = urls, _adhkarTotal = urls.toSet().length, _adhkarHave = ah, _bytes = bytes));
+    final mushaf = await Downloads.mushafCount();
+    final six = await Downloads.hasSix();
+    final books = await WaheedBook.all();
+    final hb = <String>{};
+    for (final b in books) {
+      if (await Downloads.bookPath(b.id) != null) hb.add(b.id);
+    }
+    if (mounted) {
+      setState(() => (_have = have, _adhkarUrls = urls, _adhkarTotal = urls.toSet().length, _adhkarHave = ah, _bytes = bytes, _mushaf = mushaf, _six = six, _books = books, _haveBooks = hb));
+    }
   }
 
   String _mb(int b) => digits((b / 1048576).toStringAsFixed(b > 100 * 1048576 ? 0 : 1), true);
@@ -85,9 +100,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         accent: SectionColors.tafsir,
         tone: Tone.green,
         label: 'يعمل دون إنترنت من غير تحميل',
-        child: const Text(
-            '✓ المصحف (الصفحات والنص)\n✓ «التفسير الإيماني العملي للقرآن» كاملاً\n✓ الكتب الستة والبحث فيها\n✓ الأذكار والأدعية (النص)\n✓ أصوات المؤذنين الـ19 والأذان في وقته\n✓ مواقيت الصلاة والقبلة',
-            style: TextStyle(height: 1.9, fontWeight: FontWeight.w600)),
+        child: Text(
+            Flavor.lite
+                ? '${Flavor.nameAr}\n✓ نص المصحف\n✓ «التفسير الإيماني العملي للقرآن» كاملاً\n✓ الأذكار والأدعية (النص)\n✓ أصوات المؤذنين الـ19 والأذان في وقته\n✓ مواقيت الصلاة والقبلة\nوصفحات المصحف المصوّرة والكتب الستة تُحمَّل مرة واحدة من هنا.'
+                : '${Flavor.nameAr}\n✓ المصحف (الصفحات والنص)\n✓ «التفسير الإيماني العملي للقرآن» كاملاً\n✓ الكتب الستة والبحث فيها\n✓ الأذكار والأدعية (النص)\n✓ أصوات المؤذنين الـ19 والأذان في وقته\n✓ مواقيت الصلاة والقبلة',
+            style: const TextStyle(height: 1.9, fontWeight: FontWeight.w600)),
       ),
       if (!Downloads.supported)
         const LabeledCard(label: 'ملاحظة', tone: Tone.gold, child: Text('التحميل متاح في تطبيق الهاتف.'))
@@ -100,10 +117,75 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               LinearProgressIndicator(value: d.progress, minHeight: 8),
               const SizedBox(height: 6),
-              Text('${digits(d.done, true)} من ${digits(d.total, true)} ملفاً'),
+              Text(d.bytes
+                  ? '${_mb(d.done)} من ${_mb(d.total)} ميجابايت'
+                  : '${digits(d.done, true)} من ${digits(d.total, true)} ملفاً'),
               Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: d.cancel, icon: const Icon(Icons.stop_circle_outlined), label: const Text('إيقاف التحميل'))),
             ]),
           ),
+        if (Flavor.lite)
+          LabeledCard(
+            icon: Icons.auto_stories_rounded,
+            accent: SectionColors.tafsir,
+            label: 'صفحات المصحف (مصحف المدينة)',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('المحمّل: ${digits(_mushaf, true)} من ${digits(604, true)} صفحة', style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              FilledButton.icon(
+                onPressed: _mushaf >= 604 ? null : () => _go(() => d.mushafPages()),
+                icon: const Icon(Icons.download_rounded),
+                label: Text(_mushaf >= 604 ? 'صفحات المصحف محمّلة ✓' : 'تحميل صفحات المصحف (نحو ٩٣ ميجابايت)'),
+              ),
+            ]),
+          ),
+        if (Flavor.lite)
+          LabeledCard(
+            icon: Icons.library_books_rounded,
+            accent: SectionColors.message,
+            label: 'الكتب الستة (للبحث دون إنترنت)',
+            child: FilledButton.icon(
+              onPressed: _six
+                  ? null
+                  : () => _go(() async {
+                        final ok = await d.sixBooks();
+                        LocalSixBooks.reset();
+                        return ok;
+                      }),
+              icon: const Icon(Icons.download_rounded),
+              label: Text(_six ? 'الكتب الستة محمّلة ✓' : 'تحميل الكتب الستة (نحو ٣٧ ميجابايت)'),
+            ),
+          ),
+        LabeledCard(
+          icon: Icons.menu_book_rounded,
+          accent: SectionColors.message,
+          label: 'كتب الشيخ وحيد بالي',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('المحمّل: ${digits(_haveBooks.length, true)} من ${digits(_books.length, true)} كتاباً', style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              onPressed: _books.isNotEmpty && _haveBooks.length >= _books.length
+                  ? null
+                  : () => _go(() async {
+                        var ok = true;
+                        for (final b in _books) {
+                          if (_haveBooks.contains(b.id)) continue;
+                          if (!await d.book(b.id, b.title)) {
+                            ok = false;
+                            break;
+                          }
+                          await _refresh();
+                        }
+                        return ok;
+                      }),
+              icon: const Icon(Icons.download_rounded),
+              label: Text(_books.isNotEmpty && _haveBooks.length >= _books.length
+                  ? 'الكتب كلها محمّلة ✓'
+                  : 'تحميل الكتب كلها (نحو ${digits((_books.fold<int>(0, (a, b) => a + b.size) / 1048576).round(), true)} ميجابايت)'),
+            ),
+            const SizedBox(height: 4),
+            Text('أو افتح أي كتاب من «المكتبة» فيُحمَّل وحده.', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+          ]),
+        ),
         LabeledCard(
           icon: Icons.headphones_rounded,
           accent: SectionColors.apply,

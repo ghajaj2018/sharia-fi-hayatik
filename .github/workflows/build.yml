@@ -45,6 +45,7 @@ jobs:
           python3 tools/patch_gradle_desugar.py
           grep -n "receiver\|POST_NOTIFICATIONS" $M
       - run: flutter pub get
+      - run: dart run pdfrx:remove_wasm_modules || true
       - run: dart run flutter_launcher_icons -f icons-android.yaml
       # الاختبارات إلزامية: لا يُبنى التطبيق ولا يُنشر إن فشل اختبار
       - run: rm -f test/widget_test.dart
@@ -65,18 +66,27 @@ jobs:
           flutter build apk --release --split-per-abi
           --build-name=$(cat release.txt).0.${{ github.run_number }} --build-number=${{ github.run_number }}
           --dart-define=APP_BUILD=${{ github.run_number }} --dart-define=APP_RELEASE=$(cat release.txt)
-      - name: تسمية الملفات
+      - name: تسمية ملفات النسخة الكاملة (الهواتف الحديثة)
         run: |
-          cd build/app/outputs/flutter-apk
-          cp app-arm64-v8a-release.apk sharia-fi-hayatik.apk
-          cp app-armeabi-v7a-release.apk sharia-fi-hayatik-old-phones.apk
-          ls -la *.apk
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/sharia-fi-hayatik.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/app-x86_64-release.apk
+      - name: النسخة الخفيفة (الهواتف القديمة) دون صفحات المصحف والكتب الستة، تُحمَّل بعد التثبيت
+        run: |
+          rm -f assets/data/six_books.json
+          rm -rf assets/mushaf/pages
+          sed -i '/assets\/mushaf\/pages\//d' pubspec.yaml
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-x64 \
+            --build-name=$(cat release.txt).0.${{ github.run_number }} --build-number=${{ github.run_number }} \
+            --dart-define=APP_BUILD=${{ github.run_number }} --dart-define=APP_RELEASE=$(cat release.txt) --dart-define=LITE=true
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/sharia-fi-hayatik-old-phones.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/lite-x86_64.apk
+          ls -la out
+          echo "الحجم: الكاملة $(du -m out/sharia-fi-hayatik.apk | cut -f1) ميجابايت، الخفيفة $(du -m out/sharia-fi-hayatik-old-phones.apk | cut -f1) ميجابايت"
       - uses: actions/upload-artifact@v4
         with:
           name: sharia-fi-hayatik-android
-          path: |
-            build/app/outputs/flutter-apk/sharia-fi-hayatik*.apk
-            build/app/outputs/flutter-apk/app-x86_64-release.apk
+          path: out/*.apk
 
   # اختبار التشغيل على هاتف أندرويد افتراضي قبل النشر
   smoke:
@@ -116,7 +126,12 @@ jobs:
           gh release create "v$REL.${{ github.run_number }}" -R "${{ github.repository }}" \
             apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-old-phones.apk \
             --title "تطبيق الشريعة في حياتك — الإصدار $REL (البناء ${{ github.run_number }})" \
-            --notes "تطبيق وقفي مجاني، اجتاز الاختبارات الآلية واختبار التشغيل على هاتف أندرويد افتراضي. حمّل sharia-fi-hayatik.apk لأغلب الهواتف، والملف old-phones للهواتف القديمة." \
+            --notes "تطبيق وقفي مجاني، اجتاز الاختبارات الآلية واختبار التشغيل على هاتف أندرويد افتراضي.
+
+نسختان:
+• sharia-fi-hayatik.apk — نسخة الهواتف الحديثة (الكاملة): كل شيء داخلها ويعمل دون إنترنت من أول لحظة (المصحف المصوّر، التفسير، الكتب الستة، الأذكار، الأذان). أندرويد 7 فأحدث، وهاتف 64-بت.
+• sharia-fi-hayatik-old-phones.apk — نسخة الهواتف القديمة (الخفيفة): حجمها أصغر بكثير، وتعمل على الهواتف القديمة 32-بت و64-بت (أندرويد 7 فأحدث). صفحات المصحف المصوّرة والكتب الستة تُحمَّل مرة واحدة بعد التثبيت ثم تعمل دون إنترنت.
+وفي النسختين: كتب الشيخ وحيد بالي تُحمَّل عند فتح الكتاب أول مرة." \
             --latest
 
   windows:

@@ -204,6 +204,17 @@ adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi
 # صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
 grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "اسم التطبيق على الهاتف صحيح ✓" || { log "اسم التطبيق على الهاتف غير صحيح ✗"; FAIL=1; }
+# ===== كتب الشيخ وحيد بالي =====
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 50-home
+need "المكتبة" 50-home; sleep 3; shot 50b-library
+need "كتب الشيخ وحيد بالي" 50b-library; sleep 4; alive; shot 51-books
+grep -q "بداية المتفقه" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
+need "صحيح الأذكار" 51-books; k=0; RES=""
+until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [٠-٩]* من [٠-٩]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
+[ -n "$RES" ] && log "كتاب «صحيح الأذكار» حُمّل وفُتح: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
+sleep 3; shot 52-book
+adb shell input swipe 540 1700 540 500 300; sleep 3; shot 52b-book-scroll
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 53-books-after
 # ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
 gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
 tab(){ gshot; tap_text "$1" g0 >/dev/null && { sleep 4; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
@@ -213,6 +224,22 @@ more(){ gshot; tap_text "المزيد" g0 >/dev/null; sleep 3; shot g1; tap_text
 more "مواقيت الصلاة" 43-prayer; more "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
 gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
+# ===== نسخة الهواتف القديمة (الخفيفة) =====
+adb logcat -d > $OUT/logcat-full.txt
+if [ -f apk/lite-x86_64.apk ]; then
+  log "حجم الملفين: الكاملة $(du -m apk/sharia-fi-hayatik.apk | cut -f1) ميجابايت · الخفيفة $(du -m apk/sharia-fi-hayatik-old-phones.apk | cut -f1) ميجابايت"
+  adb uninstall $PKG >/dev/null
+  adb install apk/lite-x86_64.apk >/dev/null && log "تثبيت نسخة الهواتف القديمة ✓" || { log "تثبيت النسخة الخفيفة ✗"; FAIL=1; }
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 25; alive; shot 60-lite-home
+  need "القرآن الكريم" 60-lite-home; sleep 3; shot 61-lite-quran
+  need "اقرأ في المصحف" 61-lite-quran; sleep 15; alive; shot 62-lite-mushaf
+  grep -q "تحتاج اتصالاً" $OUT/62-lite-mushaf.xml && { log "صفحة المصحف لم تُحمَّل من الإنترنت في النسخة الخفيفة ✗"; FAIL=1; } || log "صفحة المصحف تُعرض في النسخة الخفيفة (من الإنترنت ثم تُحفظ) ✓"
+  adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 63-lite-home
+  need "التحميل دون إنترنت" 63-lite-home; sleep 4; shot 64-lite-downloads
+  grep -q "نسخة الهواتف القديمة" $OUT/64-lite-downloads.xml && log "صفحة التحميل تعرض «نسخة الهواتف القديمة» وأزرار المصحف والكتب الستة ✓" || { log "صفحة التحميل في النسخة الخفيفة لم تظهر كما يجب ✗"; FAIL=1; }
+  adb shell input swipe 540 1600 540 700 400; sleep 2; shot 64b-lite-downloads
+fi
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL

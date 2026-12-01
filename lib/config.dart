@@ -30,6 +30,14 @@ class Server {
   static const mushafBase = String.fromEnvironment('MUSHAF_BASE', defaultValue: '');
 }
 
+/// نسختا التطبيق: الكاملة للهواتف الحديثة (كل شيء داخلها)، والخفيفة للهواتف القديمة
+/// (صفحات المصحف والكتب الستة تُحمَّل مرة واحدة بعد التثبيت). تُبنى الخفيفة بـ --dart-define=LITE=true.
+class Flavor {
+  static const lite = bool.fromEnvironment('LITE');
+  static const raw = 'https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/main/';
+  static String get nameAr => lite ? 'نسخة الهواتف القديمة (الخفيفة)' : 'نسخة الهواتف الحديثة (الكاملة)';
+}
+
 /// ألوان «تطبيق الشريعة في حياتك»: عاجي، أخضر القرآن، بني السنة، عنابي التجارة، ذهبي.
 class Brand {
   static const green = 0xFF0E5A32;
