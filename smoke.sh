@@ -119,7 +119,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE
 # الإعدادات: التحميل والتحديث والإزالة
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
 # ===== الأذان =====
-tap_exact "الأذان" 16-home; sleep 4; alive; shot 22-adhan
+need "مؤذنو الحرمين ومصر" 16-home; sleep 4; alive; shot 22-adhan
 grep -q "علي بن أحمد ملا" $OUT/22-adhan.xml && grep -q "محمد رفعت\|عبد الباسط" $OUT/22-adhan.xml && log "صفحة الأذان بمؤذني السعودية ومصر ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
 tap_exact "استمع" 22-adhan; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
@@ -134,7 +134,7 @@ adb shell dumpsys notification --noredact | grep -q "adhan_v1_makkah" && log "ت
 shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
 # ===== الأذكار والأدعية =====
-tap_exact "الأذكار والأدعية" 23-home; sleep 4; alive; shot 24-adhkar
+need "حصن المسلم نصاً وصوتاً" 23-home; sleep 4; alive; shot 24-adhkar
 grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
 need "أذكار الصباح والمساء" 24-adhkar; sleep 3; shot 24b-morning
 grep -q "أَعُوذُ بِاللَّهِ" $OUT/24b-morning.xml && log "نص أذكار الصباح والمساء ✓" || { log "نص الأذكار لم يظهر ✗"; FAIL=1; }

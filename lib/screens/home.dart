@@ -43,6 +43,15 @@ class HomeScreen extends StatelessWidget {
           // بالعربية: صورة التصميم المعتمد نفسها (الأقسام والأدوات وإطار آية اليوم) بلا تغيير، وعليها أزرار فعلية
           if (s.ar) ...[
             _DesignBody(width: w, verse: v),
+            // الأذان والأذكار: بطاقتان تحت صورة التصميم
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+              child: Row(children: [
+                Expanded(child: _BigTile(icon: 'assets/art/q_adhan.svg', label: s.t('q_adhan'), sub: 'مؤذنو الحرمين ومصر، وتنبيه الأذان', onTap: () => go(context, const AdhanScreen()))),
+                const SizedBox(width: 8),
+                Expanded(child: _BigTile(icon: 'assets/art/q_adhkar.svg', label: s.t('q_adhkar'), sub: 'حصن المسلم نصاً وصوتاً', onTap: () => go(context, const AdhkarScreen()))),
+              ]),
+            ),
             if (s.lastRead != null && canOpen(r, s.lastRead!))
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
@@ -270,6 +279,40 @@ class _Pill extends StatelessWidget {
             Text(text, style: display(s.ar, size: (w * .024).clamp(10.0, 20.0), color: const Color(Brand.brownDeep), height: 1.2)),
             const SizedBox(width: 4),
             SvgPicture.asset('assets/art/scales.svg', width: 18),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _BigTile extends StatelessWidget {
+  final String icon, label, sub;
+  final VoidCallback onTap;
+  const _BigTile({required this.icon, required this.label, required this.sub, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? const Color(0xFF16231B) : const Color(Brand.card),
+      borderRadius: BorderRadius.circular(16),
+      elevation: 1,
+      shadowColor: const Color(0x247A4A1E),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: dark ? const Color(0xFF2E4436) : const Color(0xFFE6D7B4))),
+          child: Row(children: [
+            SvgPicture.asset(icon, width: 40),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: dark ? const Color(0xFFECD9B0) : const Color(Brand.brownDeep))),
+                Text(sub, maxLines: 2, style: TextStyle(fontSize: 11.5, height: 1.3, color: Theme.of(context).hintColor)),
+              ]),
+            ),
           ]),
         ),
       ),

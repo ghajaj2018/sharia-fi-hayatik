@@ -39,10 +39,21 @@ class SixBooksApi {
 
   /// البحث في متون الكتب الستة. يرمي خطأ عند انقطاع الاتصال.
   static Future<List<SixHadith>> search(String q, {String? book, int limit = 40}) async {
-    final r = await _client
+    // الخادم قد يتأخر أول مرة (خطأ 500 أو انتهاء المهلة): نعيد المحاولة مرتين
+    late http.Response r;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(Duration(milliseconds: 700 * attempt));
+      try {
+        r = await _client
         .post(Uri.parse('${Server.url}/rest/v1/rpc/search_hadith'),
             headers: _headers, body: jsonEncode({'q': q, if (book != null) 'p_book': book, 'lim': limit}))
         .timeout(const Duration(seconds: 15));
+      } catch (e) {
+        if (attempt == 2) rethrow;
+        continue;
+      }
+      if (r.statusCode < 500) break;
+    }
     if (r.statusCode != 200) throw Exception('server ${r.statusCode}');
     return [for (final j in jsonDecode(utf8.decode(r.bodyBytes)) as List) SixHadith.fromJson(j as Map<String, dynamic>)];
   }
