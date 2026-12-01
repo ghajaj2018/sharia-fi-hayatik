@@ -27,7 +27,8 @@ class AppPage extends StatelessWidget {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 30), children: [
+          // الصفحة تبدأ تحت شريط الساعة والبطارية حتى لا يغطي السهمين والعنوان
+          child: ListView(padding: EdgeInsets.fromLTRB(16, 18 + MediaQuery.paddingOf(context).top, 16, 30), children: [
             Row(children: [
               const NavArrows(),
               const SizedBox(width: 6),
