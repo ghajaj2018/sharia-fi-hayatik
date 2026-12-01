@@ -34,7 +34,8 @@ ThemeData buildTheme(Brightness b) {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? const Color(0xFF0E1712) : const Color(Brand.paper),
-    textTheme: GoogleFonts.cairoTextTheme(ThemeData(brightness: b).textTheme),
+    // خط النسخ العربي: نفس خط الكتابة في الهاتف، والتشكيل فيه واضح
+    textTheme: GoogleFonts.notoNaskhArabicTextTheme(ThemeData(brightness: b).textTheme),
     cardTheme: CardThemeData(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),

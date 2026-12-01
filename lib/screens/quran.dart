@@ -277,19 +277,40 @@ class AyahScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
+      FutureBuilder<Map<int, String>>(
+        future: TafsirVideos.load(),
+        builder: (c, snap) {
+          final v = snap.data?[surah];
+          return v == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: 10), child: TafsirVideoButton(video: v, ar: s.ar));
+        },
+      ),
       if (t == null)
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(s.t('pending'), textAlign: TextAlign.center)))
       else ...[
         LabeledCard(
-          label: '${n(2)} – ${s.t('tafsir')}${t.from != t.to ? ' (${n(t.from)}–${n(t.to)})' : ''}',
+          icon: Icons.menu_book_rounded,
+          accent: SectionColors.tafsir,
+          label: '${t.source == Manar.source && s.ar ? 'خلاصة التفسير' : s.t('tafsir')}${t.from != t.to ? ' (${n(t.from)}–${n(t.to)})' : ''}',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.tafsir, textDirection: TextDirection.rtl),
-            const SizedBox(height: 4),
+            Text(t.tafsir, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 17, height: 1.95, color: SectionColors.text(context, const Color(0xFF14301F)))),
+            const SizedBox(height: 6),
             Text('${s.t('src')}: ${t.source == Manar.source && !s.ar ? Manar.sourceEn : t.source}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
           ]),
         ),
-        LabeledCard(label: '${n(3)} – ${s.t('msg')}', tone: Tone.gold, child: Text(t.message, textDirection: TextDirection.rtl, style: const TextStyle(fontWeight: FontWeight.w700))),
-        LabeledCard(label: '${n(4)} – ${s.t('app')}', tone: Tone.green, child: Bullets(t.applications, numbered: true)),
+        LabeledCard(
+          icon: Icons.favorite_rounded,
+          accent: SectionColors.message,
+          tone: Tone.gold,
+          label: t.source == Manar.source && s.ar ? 'رسالة الآية إليك' : s.t('msg'),
+          child: Text(t.message, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 17, height: 1.95, fontWeight: FontWeight.w700, color: SectionColors.text(context, SectionColors.message))),
+        ),
+        LabeledCard(
+          icon: Icons.task_alt_rounded,
+          accent: SectionColors.apply,
+          label: t.source == Manar.source && s.ar ? 'كيف نطبّق هذه الآية في حياتنا العملية؟' : s.t('app'),
+          child: Bullets(t.applications, numbered: true, marker: SectionColors.text(context, SectionColors.apply),
+              style: TextStyle(fontSize: 16.5, height: 1.9, color: SectionColors.text(context, SectionColors.apply))),
+        ),
         if (t.source != Manar.source) const SampleNote(),
         if (surah == 114 && ayah == last && Manar.doc(114).isNotEmpty)
           Padding(

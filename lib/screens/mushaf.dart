@@ -9,6 +9,7 @@ import '../logic/recitation.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import '../config.dart';
 import 'quran.dart';
 import 'mushaf_image.dart';
 import '../logic/ayah_boxes.dart';
@@ -204,6 +205,22 @@ class _MushafScreenState extends State<MushafScreen> {
     if (mounted) setState(() => _playing = null);
   }
 
+  Widget _menuTile(IconData icon, Color color, String title, String? sub, VoidCallback onTap) => ListTile(
+        leading: CircleAvatar(radius: 21, backgroundColor: color, child: Icon(icon, color: Colors.white, size: 23)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5)),
+        subtitle: sub == null ? null : Text(sub),
+        onTap: onTap,
+      );
+
+  /// زر «التفسير» في أسفل المصحف: يفتح تفسير الآية المحددة، أو أول آية في الصفحة.
+  void _openTafsir() {
+    final f = _selected;
+    final list = _pages[_page];
+    final ref = f ?? (list == null || list.isEmpty ? null : (list.first.surah, list.first.ayah));
+    if (ref == null) return;
+    go(context, AyahScreen(surah: ref.$1, ayah: ref.$2));
+  }
+
   void _ayahMenu(PageAyah a) {
     final s = AppScope.of(context);
     setState(() => _selected = (a.surah, a.ayah));
@@ -219,30 +236,24 @@ class _MushafScreenState extends State<MushafScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text('${s.repo.surah(a.surah).name(s.ar)} – ${digits(a.ayah, s.ar)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
             ),
-            ListTile(
-              leading: const Icon(Icons.menu_book, color: MushafColors.blue),
-              title: Text(s.t('tafsirApply')),
-              onTap: () {
+            _menuTile(Icons.menu_book_rounded, SectionColors.tafsir, s.t('tafsirApply'), s.ar ? 'خلاصة التفسير، ورسالة الآية، وكيف نطبّقها' : 'Summary, message and practice', () {
+              Navigator.pop(c);
+              go(context, AyahScreen(surah: a.surah, ayah: a.ayah));
+            }),
+            if (_vids[a.surah] != null)
+              _menuTile(Icons.ondemand_video_rounded, SectionColors.video, s.ar ? 'تفسير الشيخ وحيد بالي (فيديو)' : 'Video tafsir', null, () {
                 Navigator.pop(c);
-                go(context, AyahScreen(surah: a.surah, ayah: a.ayah));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.play_circle_outline, color: MushafColors.blue),
-              title: Text(s.t('listenFrom')),
-              onTap: () {
-                Navigator.pop(c);
-                _playFrom(_page, (a.surah, a.ayah));
-              },
-            ),
-            ListTile(
-              leading: Icon(s.isFav('ayah:${a.surah}:${a.ayah}') ? Icons.star : Icons.star_border, color: MushafColors.blue),
-              title: Text(s.t('q_fav')),
-              onTap: () {
-                Navigator.pop(c);
-                s.toggleFav('ayah:${a.surah}:${a.ayah}');
-              },
-            ),
+                TafsirVideos.open(_vids[a.surah]!);
+              }),
+            _menuTile(Icons.headphones_rounded, MushafColors.blue, s.t('listenFrom'), null, () {
+              Navigator.pop(c);
+              _playFrom(_page, (a.surah, a.ayah));
+            }),
+            _menuTile(s.isFav('ayah:${a.surah}:${a.ayah}') ? Icons.star_rounded : Icons.star_border_rounded, const Color(0xFFB8860B), s.t('q_fav'), null, () {
+              Navigator.pop(c);
+              s.toggleFav('ayah:${a.surah}:${a.ayah}');
+            }),
+            const SizedBox(height: 8),
           ]),
         ),
       ),
@@ -308,7 +319,8 @@ class _MushafScreenState extends State<MushafScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-            child: SegmentedButton<String>(
+            child: Row(children: [
+              Expanded(child: SegmentedButton<String>(
               style: SegmentedButton.styleFrom(
                 foregroundColor: Colors.white,
                 selectedForegroundColor: MushafColors.blueDeep,
@@ -324,7 +336,15 @@ class _MushafScreenState extends State<MushafScreen> {
                 if (v.first == 'read' && on) _stop();
                 s.setMushafMode(v.first);
               },
-            ),
+              )),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(Brand.gold), foregroundColor: MushafColors.blueDeep, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                onPressed: _openTafsir,
+                icon: const Icon(Icons.menu_book_rounded),
+                label: Text(s.ar ? 'التفسير' : 'Tafsir', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ]),
           ),
           if (s.mushafMode == 'listen')
           Padding(

@@ -85,7 +85,12 @@ need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "منار العاملين" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «منار العاملين» يظهر للآية ✓" || { log "تفسير «منار العاملين» لم يظهر للآية ✗"; FAIL=1; }
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
+grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back
+# زر «التفسير» الجديد أسفل المصحف
+tap_exact "التفسير" 11g-back; sleep 5; shot 11h-tafsirbtn
+grep -q "منار العاملين" $OUT/11h-tafsirbtn.xml && log "زر «التفسير» أسفل المصحف يفتح التفسير ✓" || { log "زر «التفسير» أسفل المصحف لم يفتح التفسير ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11i-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'config.dart';
 import 'state.dart';
+import 'util/arabic.dart';
 
 TextStyle quranStyle(double size, BuildContext c) =>
     GoogleFonts.amiri(fontSize: size, height: 2.0, color: Theme.of(c).colorScheme.onSurface);
@@ -53,7 +54,9 @@ class LabeledCard extends StatelessWidget {
   final String label;
   final Widget child;
   final Tone tone;
-  const LabeledCard({super.key, required this.label, required this.child, this.tone = Tone.plain});
+  final IconData? icon;
+  final Color? accent;
+  const LabeledCard({super.key, required this.label, required this.child, this.tone = Tone.plain, this.icon, this.accent});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -62,18 +65,36 @@ class LabeledCard extends StatelessWidget {
       Tone.green => dark ? const Color(0xFF122E1E) : const Color(Brand.soft),
       Tone.plain => null,
     };
+    final c = accent ?? (tone == Tone.green ? const Color(Brand.green2) : const Color(Brand.goldText));
+    final title = Text(label, style: TextStyle(fontSize: icon == null ? 13 : 15.5, fontWeight: FontWeight.w800, color: dark ? Color.lerp(c, Colors.white, .45) : c));
     return Card(
       color: bg,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: tone == Tone.green ? const Color(Brand.green2) : const Color(Brand.goldText))),
-          const SizedBox(height: 6),
+          if (icon == null)
+            title
+          else
+            Row(children: [
+              CircleAvatar(radius: 17, backgroundColor: c, child: Icon(icon, size: 19, color: Colors.white)),
+              const SizedBox(width: 10),
+              Expanded(child: title),
+            ]),
+          SizedBox(height: icon == null ? 6 : 10),
           child,
         ]),
       ),
     );
   }
+}
+
+/// ألوان أقسام التفسير: لكل قسم لونه ليتميّز بنظرة.
+class SectionColors {
+  static const tafsir = Color(0xFF0E5A32); // أخضر
+  static const message = Color(0xFF8A4B0F); // بني ذهبي
+  static const apply = Color(0xFF16457A); // أزرق
+  static const video = Color(0xFFB3261E); // أحمر يوتيوب
+  static Color text(BuildContext c, Color x) => Theme.of(c).brightness == Brightness.dark ? Color.lerp(x, Colors.white, .62)! : x;
 }
 
 class ItemRow extends StatelessWidget {
@@ -168,7 +189,8 @@ class Bullets extends StatelessWidget {
   final List<String> items;
   final bool numbered;
   final Color? marker;
-  const Bullets(this.items, {super.key, this.numbered = false, this.marker});
+  final TextStyle? style;
+  const Bullets(this.items, {super.key, this.numbered = false, this.marker, this.style});
   @override
   Widget build(BuildContext context) {
     final ar = AppScope.of(context).ar;
@@ -178,11 +200,11 @@ class Bullets extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
-              width: 26,
-              child: Text(numbered ? '${ar ? '١٢٣٤٥٦٧٨٩'[i] : i + 1}.' : '•',
+              width: 30,
+              child: Text(numbered ? '${digits(i + 1, ar)}.' : '•',
                   style: TextStyle(fontWeight: FontWeight.w800, color: marker ?? const Color(Brand.green2))),
             ),
-            Expanded(child: Text(items[i], textDirection: TextDirection.rtl)),
+            Expanded(child: Text(items[i], textDirection: TextDirection.rtl, style: style)),
           ]),
         ),
     ]);
