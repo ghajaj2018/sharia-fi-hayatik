@@ -23,28 +23,22 @@ assert max(r[2] for r in rows) == 604
 json.dump(rows, open('assets/data/quran.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('quran.json', len(rows), os.path.getsize('assets/data/quran.json'))
 
-# 2) الكتب الستة: عبر دالة البحث العامة (القراءة المباشرة للجدول غير مسموحة)
-URL = 'https://ieklboewdmjdaimrjzrt.supabase.co/rest/v1/rpc/search_hadith'
-K = 'sb_publishable_QxXNujSVrX1GZYJHaHmMag_rag_yu85'
-H = {'apikey': K, 'Accept-Profile': 'rushd', 'Content-Profile': 'rushd', 'Content-Type': 'application/json', 'User-Agent': 'x'}
-def rpc(q, book, lim):
-    req = urllib.request.Request(URL, data=json.dumps({'q': q, 'p_book': book, 'lim': lim}).encode(), headers=H, method='POST')
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return json.loads(r.read())
-books = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah']
-allh = {}
-for b in books:
-    for q in ('', ' ', 'ا'):
-        try:
-            res = rpc(q, b, 20000)
-        except Exception as e:
-            print(b, repr(q), 'X', e); continue
-        print(b, repr(q), len(res))
-        for x in res: allh[(x['book'], str(x['number']))] = x
-        if len(res) > 500: break
-print('hadiths total', len(allh))
-if len(allh) > 30000:
-    out = [[x['book'], str(x['number']), x['matn'], x.get('grades') or []] for x in allh.values()]
-    json.dump({'books': {b: next((x['book_ar'] for x in allh.values() if x['book'] == b), b) for b in books}, 'h': out},
-              open('assets/data/six_books.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    print('six_books.json', os.path.getsize('assets/data/six_books.json'))
+# 2) الكتب الستة: متون عربية من مشروع hadith-api المفتوح (fawazahmed0) لأن قاعدة التطبيق لا تسمح بالتنزيل الكامل
+if not os.path.exists('assets/data/quran.json') or '--hadith' in sys.argv or True:
+    names = {'bukhari': 'صحيح البخاري', 'muslim': 'صحيح مسلم', 'abudawud': 'سنن أبي داود', 'tirmidhi': 'جامع الترمذي', 'nasai': 'سنن النسائي', 'ibnmajah': 'سنن ابن ماجه'}
+    out = []
+    for b in names:
+        body, _ = get(f'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{b}.min.json')
+        d = json.loads(body)
+        hs = d['hadiths']
+        n0 = len(out)
+        for h in hs:
+            t = (h.get('text') or '').strip()
+            if not t: continue
+            g = [f"{x.get('name','')}: {x.get('grade','')}" for x in (h.get('grades') or [])]
+            num = h.get('hadithnumber')
+            num = int(num) if isinstance(num, (int, float)) and float(num).is_integer() else num
+            out.append([b, str(num), t, g])
+        print(b, len(out) - n0, 'sample:', out[n0][2][:80], out[n0][3][:2])
+    json.dump({'books': names, 'h': out}, open('assets/data/six_books.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('six_books.json', len(out), os.path.getsize('assets/data/six_books.json'))
