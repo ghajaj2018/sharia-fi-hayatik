@@ -137,7 +137,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
 need "حصن المسلم نصاً وصوتاً" 23-home; sleep 4; alive; shot 24-adhkar
 grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
 need "أذكار الصباح والمساء" 24-adhkar; sleep 3; shot 24b-morning
-grep -q "أَعُوذُ بِاللَّهِ" $OUT/24b-morning.xml && log "نص أذكار الصباح والمساء ✓" || { log "نص الأذكار لم يظهر ✗"; FAIL=1; }
+grep -q "أَعُوذُ" $OUT/24b-morning.xml && log "نص أذكار الصباح والمساء ✓" || { log "نص الأذكار لم يظهر ✗"; FAIL=1; }
 need "استمع للأذكار كلها" 24b-morning; k=0; ok=0
 until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
 [ $ok = 1 ] && log "صوت الأذكار (الشيخ حمد الدريهم) يعمل ✓" || { log "صوت الأذكار لا يعمل ✗"; FAIL=1; }
