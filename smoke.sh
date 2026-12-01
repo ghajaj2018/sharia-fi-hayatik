@@ -155,7 +155,7 @@ shot 24c-playing
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
-k=0; until grep -q "البحث عن تحديث" $OUT/18-settings.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
+k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
 grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings
@@ -171,7 +171,7 @@ for i in 1 2 3; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; sh
 need "التحميل للعمل دون إنترنت" 30-settings-top; sleep 4; alive; shot 31-downloads
 grep -q "يعمل دون إنترنت من غير تحميل" $OUT/31-downloads.xml && log "صفحة التحميل للعمل دون إنترنت ✓" || { log "صفحة التحميل لم تظهر ✗"; FAIL=1; }
 k=0; until tap_exact "تحميل سورة الفاتحة" 31-downloads || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 300; sleep 2; shot 31-downloads; k=$((k+1)); done
-k=0; ok=0; until [ $ok = 1 ] || [ $k -ge 30 ]; do sleep 2; shot 32-dl; grep -q 'content-desc="محمّلة"' $OUT/32-dl.xml && ok=1; k=$((k+1)); done
+k=0; ok=0; until [ $ok = 1 ] || [ $k -ge 30 ]; do sleep 2; shot 32-dl; grep -q "سورة الفاتحة&#10;٧ / ٧ آية" $OUT/32-dl.xml && ok=1; k=$((k+1)); done
 [ $ok = 1 ] && log "تحميل تلاوة سورة الفاتحة ✓" || { log "تحميل الفاتحة لم يكتمل ✗"; FAIL=1; }
 adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable 2>/dev/null; sleep 4
 adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && log "تنبيه: الاتصال لم ينقطع" || log "قُطع الإنترنت عن الهاتف ✓"
