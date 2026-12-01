@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'package:hijri/hijri_calendar.dart';
+import '../logic/prayer.dart';
 import '../logic/updater.dart';
+import 'downloads.dart';
+import 'six_books.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -41,64 +46,47 @@ class HomeScreen extends StatelessWidget {
         top: false,
         child: ListView(padding: EdgeInsets.zero, children: [
           _Hero(width: w),
-          // بالعربية: صورة التصميم المعتمد نفسها (الأقسام والأدوات وإطار آية اليوم) بلا تغيير، وعليها أزرار فعلية
-          if (s.ar) ...[
-            _DesignBody(width: w, verse: v),
-            // الأذان والأذكار: بطاقتان تحت صورة التصميم
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-              child: Row(children: [
-                Expanded(child: _BigTile(icon: 'assets/art/q_adhan.svg', label: s.t('q_adhan'), sub: 'مؤذنو الحرمين ومصر، وتنبيه الأذان', onTap: () => go(context, const AdhanScreen()))),
-                const SizedBox(width: 8),
-                Expanded(child: _BigTile(icon: 'assets/art/q_adhkar.svg', label: s.t('q_adhkar'), sub: 'حصن المسلم نصاً وصوتاً', onTap: () => go(context, const AdhkarScreen()))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: _BigTile(icon: 'assets/art/q_tasbih.svg', label: 'المسبحة الإلكترونية', sub: 'سبّح واحمد وكبّر، وأضف أذكارك بالعدد الذي تريد أو مفتوحاً', onTap: () => go(context, const TasbihScreen())),
-            ),
-            if (s.lastRead != null && canOpen(r, s.lastRead!))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                child: ItemRow(badge: '↩', title: s.t('continue'), subtitle: refTitle(s, s.lastRead!), onTap: () => openRef(context, s.lastRead!)),
-              ),
-          ] else
+          // الرئيسية بترتيب مثل «إسلام بوك»: بطاقة الصلاة القادمة والتاريخ، ثم شبكة الأقسام بأيقونات ملوّنة، ثم آية اليوم
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 90),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  IntrinsicHeight(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: _SectionCard(kind: 'q', title: s.t('secQ'), sub: s.t('secQd'), onTap: () => go(context, const SurahIndexScreen()))),
-                      SizedBox(width: w * .024),
-                      Expanded(child: _SectionCard(kind: 's', title: s.t('secS'), sub: s.t('secSd'), onTap: () => go(context, const BooksScreen()))),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _SectionCard(
-                          kind: 't',
-                          title: s.t('secT'),
-                          onTap: () => go(context, const TradeScreen()),
-                          pill: _Pill(text: s.t('writeQ'), onTap: () => go(context, const AskScreen())),
-                        ),
-                      ),
-                    ]),
-                  ),
+                  const _PrayerCard(),
+                  const SizedBox(height: 16),
+                  _Head(s.ar ? 'الأقسام' : 'Sections'),
+                  _Grid(items: [
+                    _It(Icons.menu_book_rounded, 0xFF0E7A45, s.t('secQ'), () => go(context, const SurahIndexScreen())),
+                    _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.t('secS'), () => go(context, const BooksScreen())),
+                    _It(Icons.library_books_rounded, 0xFF6A3FA0, s.ar ? 'الكتب الستة' : 'Six Books', () => go(context, const SixBooksScreen())),
+                    _It(Icons.storefront_rounded, 0xFF1565C0, s.ar ? 'فقه المعاملات' : 'Transactions', () => go(context, const TradeScreen())),
+                  ]),
                   const SizedBox(height: 14),
-                  for (final row in <List<(String, Widget)>>[
-                    [('prayer', const PrayerScreen()), ('adhan', const AdhanScreen()), ('adhkar', const AdhkarScreen()), ('qibla', const QiblaScreen())],
-                    [('hijri', const HijriScreen()), ('library', const LibraryScreen()), ('later', const LaterScreen()), ('fav', const FavoritesScreen())],
-                  ]) ...[
-                    Row(children: [
-                      for (final (k, page) in row) ...[
-                        Expanded(child: _QuickTile(icon: 'assets/art/q_$k.svg', label: s.t('q_$k'), onTap: () => go(context, page))),
-                        if (k != row.last.$1) const SizedBox(width: 6),
-                      ],
-                    ]),
-                    const SizedBox(height: 6),
-                  ],
+                  _Head(s.ar ? 'الصلاة' : 'Prayer'),
+                  _Grid(items: [
+                    _It(Icons.campaign_rounded, 0xFF00897B, s.t('q_adhan'), () => go(context, const AdhanScreen())),
+                    _It(Icons.access_time_filled_rounded, 0xFF2E7D32, s.t('q_prayer'), () => go(context, const PrayerScreen())),
+                    _It(Icons.explore_rounded, 0xFFD84315, s.t('q_qibla'), () => go(context, const QiblaScreen())),
+                    _It(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => go(context, const HijriScreen())),
+                  ]),
                   const SizedBox(height: 14),
+                  _Head(s.ar ? 'الذكر والدعاء' : 'Remembrance'),
+                  _Grid(items: [
+                    _It(Icons.wb_twilight_rounded, 0xFFEF6C00, s.t('q_adhkar'), () => go(context, const AdhkarScreen())),
+                    _It(Icons.radio_button_checked_rounded, 0xFF00838F, s.ar ? 'المسبحة الإلكترونية' : 'Tasbih', () => go(context, const TasbihScreen())),
+                    _It(Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => go(context, const ZakatScreen())),
+                    _It(Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => go(context, const AskScreen())),
+                  ]),
+                  const SizedBox(height: 14),
+                  _Head(s.ar ? 'مكتبتي' : 'My library'),
+                  _Grid(items: [
+                    _It(Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => go(context, const LibraryScreen())),
+                    _It(Icons.star_rounded, 0xFFF9A825, s.t('q_fav'), () => go(context, const FavoritesScreen())),
+                    _It(Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => go(context, const LaterScreen())),
+                    _It(Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => go(context, const DownloadsScreen())),
+                  ]),
+                  const SizedBox(height: 16),
                   if (v != null) _VerseOfDay(surah: v.$1, ayah: v.$2),
                   if (s.lastRead != null && canOpen(r, s.lastRead!))
                     ItemRow(badge: '↩', title: s.t('continue'), subtitle: refTitle(s, s.lastRead!), onTap: () => openRef(context, s.lastRead!)),
@@ -154,8 +142,6 @@ class _Hero extends StatelessWidget {
       child: Stack(children: [
         Positioned.fill(child: ColoredBox(color: const Color(0xFFF3E9D6))),
         Positioned(top: top, left: 0, right: 0, height: h, child: Image.asset('assets/art/hero.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}')),
-        // بالعربية تتصل صورة الرأس بصورة الجسم مباشرة كما في التصميم، فلا تدرّج بينهما
-        if (!s.ar)
         Positioned(
           left: 0,
           right: 0,
@@ -201,158 +187,6 @@ class _Hero extends StatelessWidget {
             ]),
           ),
       ]),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final String kind, title;
-  final String? sub;
-  final Widget? pill;
-  final VoidCallback onTap;
-  const _SectionCard({required this.kind, required this.title, this.sub, this.pill, required this.onTap});
-
-  static const _colors = {
-    'q': [Color(0xFF1E7A47), Color(Brand.green), Color(Brand.greenDeep)],
-    's': [Color(0xFF9A6430), Color(Brand.brown), Color(Brand.brownDeep)],
-    't': [Color(0xFF8E2E3A), Color(Brand.maroon), Color(Brand.maroonDeep)],
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final w = MediaQuery.sizeOf(context).width;
-    final titleSize = (w * (kind == 't' ? .0315 : .036)).clamp(12.5, 30.0);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          constraints: BoxConstraints(minHeight: (w * .25).clamp(100.0, 250.0)),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(Brand.goldLight), width: 2),
-            gradient: RadialGradient(center: Alignment.topCenter, radius: 1.3, colors: _colors[kind]!, stops: const [0, .55, 1]),
-            boxShadow: const [BoxShadow(color: Color(0x2A000000), blurRadius: 12, offset: Offset(0, 5))],
-          ),
-          child: Stack(children: [
-            PositionedDirectional(top: 0, start: 0, width: 56, child: Opacity(opacity: .35, child: SvgPicture.asset('assets/art/corner_gold.svg'))),
-            PositionedDirectional(top: 0, end: 0, width: 56, child: Opacity(opacity: .35, child: Transform.flip(flipX: true, child: SvgPicture.asset('assets/art/corner_gold.svg')))),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                SvgPicture.asset('assets/art/sec_$kind.svg', width: (w * .086).clamp(34.0, 92.0)),
-                Text(title, textAlign: TextAlign.center, style: display(s.ar, size: titleSize, color: Colors.white).copyWith(shadows: const [Shadow(color: Color(0x55000000), blurRadius: 2, offset: Offset(0, 1))])),
-                if (sub != null)
-                  Container(
-                    padding: const EdgeInsets.only(top: 6),
-                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x88E2C072)))),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(sub!, maxLines: 1, style: display(s.ar, size: (w * .021).clamp(9.5, 18.0), color: const Color(0xFFFCEFD0)))),
-                  ),
-                if (pill != null) pill!,
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String text;
-  final VoidCallback onTap;
-  const _Pill({required this.text, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final w = MediaQuery.sizeOf(context).width;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFBEBC4), Color(0xFFE9C77D)]),
-          boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 2))],
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('${s.ar ? '‹' : '›'} ', style: display(s.ar, size: (w * .03).clamp(12.0, 22.0), color: const Color(Brand.brownDeep), height: 1)),
-            Text(text, style: display(s.ar, size: (w * .024).clamp(10.0, 20.0), color: const Color(Brand.brownDeep), height: 1.2)),
-            const SizedBox(width: 4),
-            SvgPicture.asset('assets/art/scales.svg', width: 18),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _BigTile extends StatelessWidget {
-  final String icon, label, sub;
-  final VoidCallback onTap;
-  const _BigTile({required this.icon, required this.label, required this.sub, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: dark ? const Color(0xFF16231B) : const Color(Brand.card),
-      borderRadius: BorderRadius.circular(16),
-      elevation: 1,
-      shadowColor: const Color(0x247A4A1E),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: dark ? const Color(0xFF2E4436) : const Color(0xFFE6D7B4))),
-          child: Row(children: [
-            SvgPicture.asset(icon, width: 40),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: dark ? const Color(0xFFECD9B0) : const Color(Brand.brownDeep))),
-                Text(sub, maxLines: 2, style: TextStyle(fontSize: 11.5, height: 1.3, color: Theme.of(context).hintColor)),
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickTile extends StatelessWidget {
-  final String icon, label;
-  final VoidCallback onTap;
-  const _QuickTile({required this.icon, required this.label, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final w = MediaQuery.sizeOf(context).width;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: dark ? const Color(0xFF16231B) : const Color(Brand.card),
-      borderRadius: BorderRadius.circular(16),
-      elevation: 1,
-      shadowColor: const Color(0x247A4A1E),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          constraints: BoxConstraints(minHeight: (w * .134).clamp(60.0, 150.0)),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: dark ? const Color(0xFF2E4436) : const Color(0xFFE6D7B4))),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SvgPicture.asset(icon, width: (w * .048).clamp(22.0, 52.0)),
-            const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, maxLines: 2, style: display(s.ar, size: (w * .023).clamp(10.5, 21.0), color: dark ? const Color(0xFFECD9B0) : const Color(Brand.brownDeep), height: 1.2)),
-          ]),
-        ),
-      ),
     );
   }
 }
@@ -423,84 +257,170 @@ class _VerseOfDay extends StatelessWidget {
 }
 
 
-/// جسم الرئيسية بالعربية: مقطع من صورة التصميم المعتمد (1169×684) يلي صورة الرأس مباشرة،
-/// فيه البطاقات الثلاث والأدوات الست وإطار «آية اليوم» كما رُسمت تماماً.
-/// الأزرار مناطق لمس شفافة فوق مواضعها في الصورة، ونص آية اليوم يُكتب داخل الإطار ويتغير كل يوم.
-class _DesignBody extends StatelessWidget {
-  final double width;
-  final (int, int)? verse;
-  const _DesignBody({required this.width, required this.verse});
+/// عنوان قسم صغير في الرئيسية.
+class _Head extends StatelessWidget {
+  final String text;
+  const _Head(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Row(children: [
+          Container(width: 4, height: 18, decoration: BoxDecoration(color: const Color(Brand.gold), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ]),
+      );
+}
 
-  static const _w = 1169.0, _h = 684.0;
+class _It {
+  final IconData icon;
+  final int color;
+  final String label;
+  final VoidCallback onTap;
+  const _It(this.icon, this.color, this.label, this.onTap);
+}
+
+/// شبكة أيقونات ملوّنة (أربع في الصف) داخل بطاقة بيضاء، مثل «إسلام بوك».
+class _Grid extends StatelessWidget {
+  final List<_It> items;
+  const _Grid({required this.items});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1B2620) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final it in items)
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: it.label,
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: it.onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  child: Column(children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(it.color).withValues(alpha: .85), Color(it.color)]),
+                        borderRadius: BorderRadius.circular(17),
+                        boxShadow: [BoxShadow(color: Color(it.color).withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3))],
+                      ),
+                      child: Icon(it.icon, color: Colors.white, size: 30),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(it.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.25)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// بطاقة الصلاة القادمة: اسمها ووقتها والعدّ التنازلي، والتاريخ الهجري والميلادي، ومواقيت اليوم، والموقع.
+class _PrayerCard extends StatefulWidget {
+  const _PrayerCard();
+  @override
+  State<_PrayerCard> createState() => _PrayerCardState();
+}
+
+class _PrayerCardState extends State<_PrayerCard> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final k = width / _w;
-    Widget zone(double l, double t, double r, double b, String label, VoidCallback onTap, {double radius = 22}) => Positioned(
-          left: l * k,
-          top: t * k,
-          width: (r - l) * k,
-          height: (b - t) * k,
-          child: Semantics(
-            button: true,
-            label: label,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(borderRadius: BorderRadius.circular(radius * k), onTap: onTap),
-            ),
+    final ar = s.ar;
+    final p = currentPlace(s);
+    final now = DateTime.now();
+    final h = HijriCalendar.now();
+    final t = prayerTimes(now, p.lat, p.lng, p.tz, p.method, ramadan: h.hMonth == 9);
+    final local = (now.toUtc().hour + now.toUtc().minute / 60 + p.tz + 24) % 24;
+    const five = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    final next = five.firstWhere((k) => t[k]! > local, orElse: () => 'fajr');
+    final left = ((t[next]! - local) % 24 + 24) % 24;
+    final lh = left.floor(), lm = ((left - lh) * 60).round().clamp(0, 59);
+    final wd = ar ? ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final hijri = '${digits(h.hDay, ar)} ${hijriMonths(ar)[h.hMonth - 1]} ${digits(h.hYear, ar)}${ar ? 'هـ' : ' AH'}';
+    final greg = '${wd[now.weekday - 1]}، ${digits(now.day, ar)} ${gregMonths(ar)[now.month - 1]} ${digits(now.year, ar)}${ar ? 'م' : ''}';
+    final leftTxt = ar
+        ? 'بعد ${lh > 0 ? '${digits(lh, true)} ساعة و' : ''}${digits(lm, true)} دقيقة'
+        : 'in ${lh > 0 ? '${lh}h ' : ''}${lm}m';
+    const white = Colors.white;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => go(context, const PrayerScreen()),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0E5A32), Color(0xFF13804A), Color(0xFF0B4A2A)]),
+            boxShadow: const [BoxShadow(color: Color(0x330E5A32), blurRadius: 14, offset: Offset(0, 5))],
           ),
-        );
-    final v = verse;
-    final text = v == null ? null : s.repo.ayahText(v.$1, v.$2);
-    return SizedBox(
-      width: width,
-      height: _h * k,
-      child: Stack(children: [
-        Positioned.fill(child: Image.asset('assets/art/home_body.jpg', fit: BoxFit.fill, excludeFromSemantics: true)),
-        // البطاقات الثلاث (من اليمين): القرآن الكريم، السنة النبوية، فقه التجارة
-        zone(775, 4, 1130, 294, s.t('secQ'), () => go(context, const SurahIndexScreen())),
-        zone(425, 4, 765, 294, s.t('secS'), () => go(context, const BooksScreen())),
-        zone(42, 4, 415, 206, s.t('secT'), () => go(context, const TradeScreen())),
-        zone(42, 206, 88, 294, s.t('secT'), () => go(context, const TradeScreen()), radius: 4),
-        zone(378, 206, 415, 294, s.t('secT'), () => go(context, const TradeScreen()), radius: 4),
-        zone(88, 210, 378, 276, s.t('writeQ'), () => go(context, const AskScreen()), radius: 30),
-        // الأدوات الست
-        zone(952, 314, 1130, 472, s.t('q_hijri'), () => go(context, const HijriScreen()), radius: 18),
-        zone(770, 314, 942, 472, s.t('q_prayer'), () => go(context, const PrayerScreen()), radius: 18),
-        zone(590, 314, 760, 472, s.t('q_qibla'), () => go(context, const QiblaScreen()), radius: 18),
-        zone(410, 314, 580, 472, s.t('q_library'), () => go(context, const LibraryScreen()), radius: 18),
-        zone(228, 314, 400, 472, s.t('q_later'), () => go(context, const LaterScreen()), radius: 18),
-        zone(40, 314, 218, 472, s.t('q_fav'), () => go(context, const FavoritesScreen()), radius: 18),
-        // آية اليوم داخل الإطار المرسوم
-        if (v != null && text != null) ...[
-          Positioned(
-            left: 236 * k,
-            top: 546 * k,
-            width: 654 * k,
-            height: 72 * k,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('﴿ $text ﴾',
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: quranStyle(36 * k, context).copyWith(color: const Color(0xFF0F5A32), fontWeight: FontWeight.w700)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const Icon(Icons.location_on_rounded, color: Color(Brand.goldLight), size: 18),
+              const SizedBox(width: 4),
+              Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontSize: 13.5, fontWeight: FontWeight.w700))),
+              Text(hijri, style: const TextStyle(color: Color(Brand.goldLight), fontSize: 13.5, fontWeight: FontWeight.w800)),
+            ]),
+            Align(alignment: AlignmentDirectional.centerEnd, child: Text(greg, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12))),
+            const SizedBox(height: 6),
+            Text(ar ? 'الصلاة القادمة' : 'Next prayer', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 13)),
+            Text('${s.t('p_$next')}  ${fmtHour(t[next]!, ar)}', textAlign: TextAlign.center, style: display(ar, size: 30, color: white, height: 1.3)),
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 2, bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
+                child: Text(leftTxt, style: const TextStyle(color: white, fontSize: 13, fontWeight: FontWeight.w700)),
+              ),
             ),
-          ),
-          Positioned(
-            left: 92 * k,
-            top: 616 * k,
-            width: 160 * k,
-            height: 38 * k,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text('سورة ${s.repo.surah(v.$1).name(true)} (${digits(v.$2, true)})', style: TextStyle(fontSize: 22 * k, fontWeight: FontWeight.w700, color: const Color(0xFF4A3420))),
-            ),
-          ),
-          zone(32, 490, 1138, 677, s.t('votd'), () => go(context, AyahScreen(surah: v.$1, ayah: v.$2)), radius: 26),
-        ],
-      ]),
+            Row(children: [
+              for (final k in five)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: k == next ? const Color(Brand.goldLight) : const Color(0x1FFFFFFF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(children: [
+                      Text(s.t('p_$k'), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      FittedBox(child: Text(fmtHour(t[k]!, ar), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : white, fontSize: 12.5, fontWeight: FontWeight.w800))),
+                    ]),
+                  ),
+                ),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 }

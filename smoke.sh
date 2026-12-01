@@ -31,6 +31,9 @@ adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
+grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
+grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقسام بالأيقونات ظاهرة ✓" || log "شبكة الأقسام لم تظهر كاملة في أول الشاشة (تنبيه)"
+adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
 need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
   tap_text "$1" "$2" && return 0
   for k in 1 2 3; do adb shell input swipe 540 1500 540 900 300; sleep 2; shot "$2"; tap_text "$1" "$2" && return 0; done
@@ -103,7 +106,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11i-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
-adb shell input keyevent KEYCODE_BACK; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell input swipe 540 700 540 1900 300; sleep 1; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 13-home-again
 need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
 # الكتب الستة وشرح الشيخ
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
@@ -121,7 +124,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE
 # الإعدادات: التحميل والتحديث والإزالة
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
 # ===== الأذان =====
-need "مؤذنو الحرمين ومصر" 16-home; sleep 4; alive; shot 22-adhan
+need "الأذان" 16-home; sleep 4; alive; shot 22-adhan
 grep -q "الأذان عند دخول وقت الصلاة" $OUT/22-adhan.xml && log "صفحة الأذان تفتح ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
 tap_text "متوقف" 22-adhan; sleep 3; shot 22c-perm
 # إذن التنبيهات في أندرويد 13+
@@ -144,7 +147,7 @@ if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started
 shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
 # ===== الأذكار والأدعية =====
-need "حصن المسلم نصاً وصوتاً" 23-home; sleep 4; alive; shot 24-adhkar
+need "الأذكار والأدعية" 23-home; sleep 4; alive; shot 24-adhkar
 grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
 need "أذكار الصباح والمساء" 24-adhkar; sleep 3; shot 24b-morning
 grep -q "أَعُوذُ" $OUT/24b-morning.xml && log "نص أذكار الصباح والمساء ✓" || { log "نص الأذكار لم يظهر ✗"; FAIL=1; }

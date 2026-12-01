@@ -113,6 +113,9 @@ class LaterScreen extends StatelessWidget {
 const _hmAr = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
 const _hmEn = ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'];
 const _gmAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+/// أسماء الشهور الهجرية والميلادية (تُستعمل في الرئيسية أيضاً).
+List<String> hijriMonths(bool ar) => ar ? _hmAr : _hmEn;
+List<String> gregMonths(bool ar) => ar ? _gmAr : _gmEn;
 const _gmEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const _occ = {
   '1-1': ['رأس السنة الهجرية', 'Islamic New Year'],
