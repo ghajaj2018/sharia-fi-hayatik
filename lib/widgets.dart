@@ -35,9 +35,10 @@ class AppPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                ...children,
+                // لكل جزء عقدة وصول مستقلة، حتى لا تندمج النصوص في حقل البحث (لقارئ الشاشة والاختبار)
+                for (final c in children) Semantics(container: true, child: c),
                 const Divider(height: 40),
-                Center(
+                Semantics(container: true, child: Center(
                   child: Column(children: [
                     Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
                     Text(s.t('waqf'), textAlign: TextAlign.center),
@@ -47,7 +48,7 @@ class AppPage extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(s.t('rights')),
                   ]),
-                ),
+                )),
               ]),
             ),
           ),
