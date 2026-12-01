@@ -48,7 +48,7 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
           child: OutlinedButton.icon(
             onPressed: () => go(context, const ManarDocScreen(n: 0)),
             icon: const Icon(Icons.menu_book_outlined),
-            label: Text(s.ar ? 'مقدمة «منار العاملين»' : 'Tafsir introduction', overflow: TextOverflow.ellipsis),
+            label: Text(s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', overflow: TextOverflow.ellipsis),
           ),
         ),
         const SizedBox(width: 8),
@@ -356,7 +356,7 @@ class ManarDocScreen extends StatelessWidget {
         var item = 0;
         return AppPage(
           title: title,
-          subtitle: 'منار العاملين في تطبيق الكتاب المبين – التفسير الإيماني العملي للقرآن الكريم',
+          subtitle: 'التفسير الإيماني العملي للقرآن – الشيخ وحيد بالي ود. إبراهيم متولي',
           children: [
             if (snap.connectionState != ConnectionState.done)
               const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))

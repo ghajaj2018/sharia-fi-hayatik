@@ -13,8 +13,8 @@ import 'pack_store_stub.dart' if (dart.library.io) 'pack_store_io.dart' as store
 /// وظهرت في المرة التالية دون تحديث التطبيق.
 /// الملف 000 مقدمة الكتاب، وفي ملف 114 خاتمة التفسير.
 class Manar {
-  static const source = 'منار العاملين في تطبيق الكتاب المبين – الشيخ وحيد بالي ود. إبراهيم متولي';
-  static const sourceEn = 'Manar al-Amilin – Sheikh Waheed Bali & Dr. Ibrahim Metwally';
+  static const source = 'التفسير الإيماني العملي للقرآن – الشيخ وحيد بالي ود. إبراهيم متولي';
+  static const sourceEn = 'The Practical Faith-Based Tafsir of the Quran – Sheikh Waheed Bali & Dr. Ibrahim Metwally';
   static const remote = 'https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/main/assets/manar/';
 
   static final Map<int, List<AyahTafsir>> _units = {};

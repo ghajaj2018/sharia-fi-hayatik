@@ -47,9 +47,9 @@ for n in t.iter('node'):
 PY
 ); [ -n "$xy" ] && adb shell input tap $xy; }
 need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
-# تفسير «منار العاملين»: المقدمة
-need "مقدمة «منار العاملين»" 2-quran; sleep 4; alive; shot 2b-intro
-grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «منار العاملين» تفتح ✓" || { log "مقدمة «منار العاملين» لم تظهر ✗"; FAIL=1; }
+# تفسير «التفسير الإيماني العملي»: المقدمة
+need "مقدمة «التفسير الإيماني العملي»" 2-quran; sleep 4; alive; shot 2b-intro
+grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «التفسير الإيماني العملي» تفتح ✓" || { log "مقدمة «التفسير الإيماني العملي» لم تظهر ✗"; FAIL=1; }
 # سهما الرجوع والتقدّم في الشاشات
 grep -q 'content-desc="رجوع"' $OUT/2b-intro.xml && grep -q 'content-desc="تقدّم"' $OUT/2b-intro.xml && log "سهما الرجوع والتقدّم ظاهران ✓" || { log "سهما الرجوع والتقدّم لم يظهرا ✗"; FAIL=1; }
 tap_exact "رجوع" 2b-intro; sleep 3; shot 2c-quran
@@ -88,17 +88,17 @@ tap_exact EDIT 11b-goto; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for
 grep -q '582' $OUT/11c-goto.xml && log "كتابة رقم الصفحة ✓" || log "لم تُكتب الصفحة 582 (تنبيه)"
 tap_exact "انتقل" 11c-goto; sleep 8; shot 11d-naba
 grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر تفسير الشيخ وحيد ظاهر في سورة النبأ ✓" || { log "زر تفسير الشيخ وحيد لم يظهر في سورة النبأ ✗"; FAIL=1; }
-# تفسير آية من «منار العاملين»: الضغط على آية في الصفحة ثم «التفسير والتطبيق»
+# تفسير آية من «التفسير الإيماني العملي»: الضغط على آية في الصفحة ثم «التفسير والتطبيق»
 adb shell input tap 560 1150; sleep 3; shot 11e-menu
 need "التفسير والتطبيق" 11e-menu; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "منار العاملين" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
-[ -n "$RES" ] && log "تفسير «منار العاملين» يظهر للآية ✓" || { log "تفسير «منار العاملين» لم يظهر للآية ✗"; FAIL=1; }
+until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
+[ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
 grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back
 # زر «التفسير» الجديد أسفل المصحف
 tap_exact "التفسير" 11g-back; sleep 5; shot 11h-tafsirbtn
-grep -q "منار العاملين" $OUT/11h-tafsirbtn.xml && log "زر «التفسير» أسفل المصحف يفتح التفسير ✓" || { log "زر «التفسير» أسفل المصحف لم يفتح التفسير ✗"; FAIL=1; }
+grep -q "التفسير الإيماني العملي" $OUT/11h-tafsirbtn.xml && log "زر «التفسير» أسفل المصحف يفتح التفسير ✓" || { log "زر «التفسير» أسفل المصحف لم يفتح التفسير ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11i-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
@@ -188,7 +188,7 @@ until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr
 shot 37-offline-play
 # التفسير دون إنترنت: آية من الصفحة
 tap_exact "التفسير" 37-offline-play; sleep 4; shot 38-offline-tafsir
-grep -q "منار العاملين" $OUT/38-offline-tafsir.xml && log "التفسير يعمل دون إنترنت ✓" || { log "التفسير لم يعمل دون إنترنت ✗"; FAIL=1; }
+grep -q "التفسير الإيماني العملي" $OUT/38-offline-tafsir.xml && log "التفسير يعمل دون إنترنت ✓" || { log "التفسير لم يعمل دون إنترنت ✗"; FAIL=1; }
 adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable; sleep 3
 # صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
