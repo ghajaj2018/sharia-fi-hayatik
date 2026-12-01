@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../logic/adhan.dart';
+import '../logic/downloads.dart';
+import 'downloads.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -283,6 +285,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                       ),
                 ],
               ),
+            const SizedBox(height: 10),
+            if (Downloads.supported)
+              OutlinedButton.icon(
+                onPressed: () => go(context, const DownloadsScreen()),
+                icon: const Icon(Icons.download_for_offline_rounded),
+                label: const Text('تحميل الصوت للاستماع دون إنترنت'),
+              ),
             const SizedBox(height: 12),
             TextField(
               decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث في الأذكار والأدعية…', border: OutlineInputBorder()),
@@ -341,7 +350,7 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
     }
     setState(() => (_playing = url, _loading = true));
     try {
-      await _player.setUrl(url);
+      await _player.setAudioSource(AudioSource.uri(await adhkarSource(url)));
       if (mounted) setState(() => _loading = false);
       await _player.play();
     } catch (_) {

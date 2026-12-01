@@ -56,6 +56,16 @@ class Repository extends ChangeNotifier {
     hadiths = (await _asset('hadiths_sample.json')).map((e) => Hadith.fromJson(e)).toList();
     activities = (await _asset('activities_sample.json')).map((e) => Activity.fromJson(e)).toList();
 
+    // نص المصحف كاملاً من التطبيق نفسه، فيعمل البحث والتفسير دون إنترنت
+    final all = await QuranRemote.bundled();
+    if (all != null) {
+      final m = <int, List<String>>{};
+      for (final x in all) {
+        (m[x[0] as int] ??= []).add('${x[4]}');
+      }
+      quran = m;
+    }
+
     final cached = await _sync.readCached();
     if (cached != null) {
       try {
@@ -87,7 +97,7 @@ class Repository extends ChangeNotifier {
     List l(String k) => (p[k] as List?) ?? const [];
     if (l('surahs').isNotEmpty) surahs = l('surahs').map((e) => Surah.fromJson(e)).toList();
     if (l('quran').isNotEmpty) {
-      quran = {for (final e in l('quran')) e['surah'] as int: List<String>.from(e['ayahs'])};
+      quran = {...quran, for (final e in l('quran')) e['surah'] as int: List<String>.from(e['ayahs'])};
     }
     if (l('tafsir').isNotEmpty) tafsir = l('tafsir').map((e) => AyahTafsir.fromJson(e)).toList();
     if (l('books').isNotEmpty) books = l('books').map((e) => HadithBook.fromJson(e)).toList();

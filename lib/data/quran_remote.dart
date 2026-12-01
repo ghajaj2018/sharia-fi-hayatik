@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import '../logic/mushaf.dart';
 import 'package:http/http.dart' as http;
 import 'pack_store_stub.dart' if (dart.library.io) 'pack_store_io.dart' as store;
@@ -7,6 +8,17 @@ import 'pack_store_stub.dart' if (dart.library.io) 'pack_store_io.dart' as store
 /// فيعمل بعدها دون إنترنت. المصدر: Al-Quran Cloud (نسخة quran-uthmani، وأصلها مشروع تنزيل).
 /// حين يُربط خادم التطبيق تأتي السور كلها مع «حزمة المحتوى» فلا يُحتاج إلى هذا.
 class QuranRemote {
+  /// نص المصحف كاملاً مدمج في التطبيق (assets/data/quran.json): [سورة، آية، صفحة، جزء، نص].
+  static List<List<dynamic>>? _bundled;
+  static Future<List<List<dynamic>>?> bundled() async {
+    if (_bundled != null) return _bundled;
+    try {
+      final raw = await rootBundle.loadString('assets/data/quran.json');
+      _bundled = [for (final x in jsonDecode(raw) as List) x as List<dynamic>];
+    } catch (_) {}
+    return _bundled;
+  }
+
   final http.Client _client;
   QuranRemote({http.Client? client}) : _client = client ?? http.Client();
 
@@ -24,6 +36,8 @@ class QuranRemote {
   }
 
   Future<List<String>?> surah(int n) async {
+    final b = await bundled();
+    if (b != null) return [for (final x in b) if (x[0] == n) '${x[4]}'];
     final key = 'quran_$n';
     final cached = await store.readKey(key);
     if (cached != null) {
@@ -47,6 +61,10 @@ class QuranRemote {
 
   /// آيات صفحة من مصحف المدينة (1..604)، مع حفظها على الجهاز.
   Future<List<PageAyah>?> page(int n) async {
+    final b = await bundled();
+    if (b != null) {
+      return [for (final x in b) if (x[2] == n) PageAyah(x[0] as int, x[1] as int, x[3] as int, '${x[4]}')];
+    }
     final key = 'page_$n';
     final cached = await store.readKey(key);
     if (cached != null) {

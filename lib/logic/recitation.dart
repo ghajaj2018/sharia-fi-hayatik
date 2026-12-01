@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'downloads.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// التلاوة: ملف صوتي لكل آية من EveryAyah (رواية حفص عن عاصم).
@@ -93,7 +94,9 @@ class Recitation {
     _queue = refs;
     _onDone = onDone;
     await player.stop();
-    await player.setAudioSource(ConcatenatingAudioSource(children: [for (final x in refs) AudioSource.uri(ayahAudio(r, x.$1, x.$2))]));
+    // الآيات المحمّلة تُشغَّل من الجهاز دون إنترنت
+    final uris = [for (final x in refs) await ayahSource(r, x.$1, x.$2)];
+    await player.setAudioSource(ConcatenatingAudioSource(children: [for (final u in uris) AudioSource.uri(u)]));
     await player.play();
   }
 

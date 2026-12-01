@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../util/arabic.dart';
 
 /// حديث من الكتب الستة كما يعيده الخادم (الدالة rushd.search_hadith).
 class SixHadith {
@@ -27,6 +30,63 @@ const sixBooks = <(String, String, String)>[
   ('ibnmajah', 'سنن ابن ماجه', 'Sunan Ibn Majah'),
 ];
 
+/// الكتب الستة على الجهاز (assets/data/six_books.json، 34٬153 حديثاً من مشروع hadith-api المفتوح،
+/// وهو مصدر قاعدة التطبيق نفسه)، فيعمل البحث دون إنترنت.
+class LocalSixBooks {
+  static List<(String, String, String, List<(String, String)>, String)>? _all;
+  static Future<void>? _loading;
+
+  static Future<void> load() => _loading ??= () async {
+        final raw = await rootBundle.loadString('assets/data/six_books.json');
+        _all = await compute(_parse, raw);
+      }();
+
+  @visibleForTesting
+  static List<(String, String, String, List<(String, String)>, String)> parse(String raw) => _parse(raw);
+  @visibleForTesting
+  static void useForTest(String raw) => _all = _parse(raw);
+
+  static List<(String, String, String, List<(String, String)>, String)> _parse(String raw) {
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    return [
+      for (final x in j['h'] as List)
+        (
+          '${x[0]}',
+          '${x[1]}',
+          '${x[2]}',
+          [
+            for (final g in x[3] as List)
+              () {
+                final t = '$g', i = t.indexOf(': ');
+                return i < 0 ? (t, '') : (t.substring(0, i), t.substring(i + 2));
+              }()
+          ],
+          normalizeArabic('${x[2]}'),
+        )
+    ];
+  }
+
+  static String _bookAr(String b) => sixBooks.firstWhere((x) => x.$1 == b, orElse: () => (b, b, b)).$2;
+
+  /// كل كلمات البحث موجودة في المتن؛ والمطابقة الحرفية للعبارة أولاً.
+  static Future<List<SixHadith>> search(String q, {String? book, int limit = 40}) async {
+    if (_all == null) await load();
+    final all = _all!;
+    final nq = normalizeArabic(q);
+    final words = nq.split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return [];
+    final exact = <SixHadith>[], partial = <SixHadith>[];
+    for (final x in all) {
+      if (book != null && x.$1 != book) continue;
+      if (!words.every(x.$5.contains)) continue;
+      final h = SixHadith(x.$1, _bookAr(x.$1), x.$2, x.$3, x.$4);
+      (x.$5.contains(nq) ? exact : partial).add(h);
+      if (exact.length >= limit) break;
+    }
+    return [...exact, ...partial].take(limit).toList();
+  }
+}
+
 class SixBooksApi {
   static final _client = http.Client();
   static Map<String, String> get _headers => {
@@ -39,6 +99,10 @@ class SixBooksApi {
 
   /// البحث في متون الكتب الستة. يرمي خطأ عند انقطاع الاتصال.
   static Future<List<SixHadith>> search(String q, {String? book, int limit = 40}) async {
+    // البحث على الجهاز أولاً (يعمل دون إنترنت)، والخادم احتياط إن تعذّر
+    try {
+      return await LocalSixBooks.search(q, book: book, limit: limit);
+    } catch (_) {}
     // الخادم قد يتأخر أول مرة (خطأ 500 أو انتهاء المهلة): نعيد المحاولة مرتين
     late http.Response r;
     for (var attempt = 0; attempt < 3; attempt++) {

@@ -166,6 +166,30 @@ sleep 4; shot 20-settings2
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
 need "إلغاء" 21-uninstall-confirm; sleep 2; alive
+# ===== العمل دون إنترنت: تحميل الفاتحة ثم قطع الاتصال والاستماع منها =====
+for i in 1 2 3; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; shot 30-settings-top
+need "التحميل للعمل دون إنترنت" 30-settings-top; sleep 4; alive; shot 31-downloads
+grep -q "يعمل دون إنترنت من غير تحميل" $OUT/31-downloads.xml && log "صفحة التحميل للعمل دون إنترنت ✓" || { log "صفحة التحميل لم تظهر ✗"; FAIL=1; }
+k=0; until tap_exact "تحميل سورة الفاتحة" 31-downloads || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 300; sleep 2; shot 31-downloads; k=$((k+1)); done
+k=0; ok=0; until [ $ok = 1 ] || [ $k -ge 30 ]; do sleep 2; shot 32-dl; grep -q 'content-desc="محمّلة"' $OUT/32-dl.xml && ok=1; k=$((k+1)); done
+[ $ok = 1 ] && log "تحميل تلاوة سورة الفاتحة ✓" || { log "تحميل الفاتحة لم يكتمل ✗"; FAIL=1; }
+adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable 2>/dev/null; sleep 4
+adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && log "تنبيه: الاتصال لم ينقطع" || log "قُطع الإنترنت عن الهاتف ✓"
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 8; alive; shot 33-offline-home
+need "القرآن الكريم" 33-offline-home; sleep 3; shot 34-quran
+need "اقرأ في المصحف" 34-quran; sleep 8; alive; shot 35-mushaf
+need "انتقل إلى صفحة" 35-mushaf; sleep 2; shot 35b-goto
+tap_exact EDIT 35b-goto; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text 1; sleep 1; shot 35c-goto
+tap_exact "انتقل" 35c-goto; sleep 6; shot 36-fatiha
+need "أستمع لقارئ" 36-fatiha; sleep 3; shot 36b-listen
+need "استمع من هنا" 36b-listen; k=0; ok=0
+until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
+[ $ok = 1 ] && log "تلاوة الفاتحة تعمل دون إنترنت (من الملفات المحمّلة) ✓" || { log "التلاوة لم تعمل دون إنترنت ✗"; FAIL=1; }
+shot 37-offline-play
+# التفسير دون إنترنت: آية من الصفحة
+tap_exact "التفسير" 37-offline-play; sleep 4; shot 38-offline-tafsir
+grep -q "منار العاملين" $OUT/38-offline-tafsir.xml && log "التفسير يعمل دون إنترنت ✓" || { log "التفسير لم يعمل دون إنترنت ✗"; FAIL=1; }
+adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable; sleep 3
 # صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
 grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "اسم التطبيق على الهاتف صحيح ✓" || { log "اسم التطبيق على الهاتف غير صحيح ✗"; FAIL=1; }

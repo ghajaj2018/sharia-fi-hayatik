@@ -8,6 +8,7 @@ import '../logic/recitation.dart';
 import '../logic/mushaf.dart';
 import 'mushaf.dart';
 import '../data/tafsir_videos.dart';
+import 'downloads.dart';
 import '../data/manar.dart';
 
 class SurahIndexScreen extends StatefulWidget {
@@ -34,6 +35,12 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
         icon: const Icon(Icons.auto_stories, color: Colors.white),
         label: Text('${s.t('openMushaf')} – ${s.t('page')} ${digits(s.lastPage, s.ar)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => go(context, const DownloadsScreen()),
+        icon: const Icon(Icons.download_for_offline_rounded),
+        label: Text(s.ar ? 'تحميل التلاوات للاستماع دون إنترنت' : 'Download recitations for offline'),
       ),
       const SizedBox(height: 8),
       Row(children: [

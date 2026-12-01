@@ -5,6 +5,7 @@ import '../logic/updater.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../nav.dart';
+import 'downloads.dart';
 import '../widgets.dart';
 
 /// الإعدادات و«عن التطبيق»: اللغة، السمة، خط المصحف، تحديث المادة، الإسناد والحقوق.
@@ -90,6 +91,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           LabeledCard(
             label: s.ar ? 'التطبيق: التحميل والتحديث والإزالة' : 'App: download, update, uninstall',
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              FilledButton.tonalIcon(
+                onPressed: () => go(context, const DownloadsScreen()),
+                icon: const Icon(Icons.download_for_offline_rounded),
+                label: Text(s.ar ? 'التحميل للعمل دون إنترنت (التلاوات وصوت الأذكار)' : 'Downloads for offline use'),
+              ),
+              const SizedBox(height: 10),
               Text(appBuild == 0 ? (s.ar ? 'نسخة تطوير' : 'Development build') : s.ar ? 'النسخة المثبّتة: الإصدار ${digits(appRelease, true)} (البناء ${digits(appBuild, true)})' : 'Installed: Release $appRelease (build $appBuild)',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
