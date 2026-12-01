@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'config.dart';
 import 'state.dart';
+import 'nav.dart';
 import 'util/arabic.dart';
 
 TextStyle quranStyle(double size, BuildContext c) =>
@@ -27,7 +28,11 @@ class AppPage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 30), children: [
-            Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Row(children: [
+              const NavArrows(),
+              const SizedBox(width: 6),
+              Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
+            ]),
             if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 8), child: Text(subtitle!, style: TextStyle(color: Theme.of(context).hintColor))),
             const SizedBox(height: 10),
             ...children,

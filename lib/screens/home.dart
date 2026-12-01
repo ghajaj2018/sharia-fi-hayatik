@@ -11,6 +11,7 @@ import 'quran.dart';
 import 'search.dart';
 import 'sunnah.dart';
 import 'tools.dart';
+import '../nav.dart';
 import 'trade.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -31,6 +32,9 @@ class HomeScreen extends StatelessWidget {
     final v = verseOfDay(s);
     final w = MediaQuery.sizeOf(context).width;
     return Scaffold(
+      // سهم «تقدّم» يظهر هنا إذا رجعت إلى الرئيسية من شاشة
+      floatingActionButtonLocation: FloatingActionButtonLocation.startTop,
+      floatingActionButton: const Padding(padding: EdgeInsets.only(top: 6), child: Material(color: Color(0xCCFFFFFF), shape: StadiumBorder(), child: NavArrows())),
       body: SafeArea(
         top: false,
         child: ListView(padding: EdgeInsets.zero, children: [

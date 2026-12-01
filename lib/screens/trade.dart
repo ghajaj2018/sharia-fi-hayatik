@@ -4,6 +4,7 @@ import '../config.dart';
 import '../logic/zakat.dart';
 import '../state.dart';
 import '../util/arabic.dart';
+import '../nav.dart';
 import '../widgets.dart';
 
 class TradeScreen extends StatelessWidget {
@@ -55,6 +56,8 @@ class ActivityScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          leadingWidth: 116,
+          leading: const NavArrows(always: true),
           title: Text(a.name(s.ar), style: const TextStyle(fontWeight: FontWeight.w800)),
           bottom: TabBar(
             indicatorColor: const Color(Brand.gold),

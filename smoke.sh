@@ -37,7 +37,13 @@ need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
 # تفسير «منار العاملين»: المقدمة
 need "مقدمة «منار العاملين»" 2-quran; sleep 4; alive; shot 2b-intro
 grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «منار العاملين» تفتح ✓" || { log "مقدمة «منار العاملين» لم تظهر ✗"; FAIL=1; }
-adb shell input keyevent KEYCODE_BACK; sleep 3; shot 2c-quran
+# سهما الرجوع والتقدّم في الشاشات
+grep -q 'content-desc="رجوع"' $OUT/2b-intro.xml && grep -q 'content-desc="تقدّم"' $OUT/2b-intro.xml && log "سهما الرجوع والتقدّم ظاهران ✓" || { log "سهما الرجوع والتقدّم لم يظهرا ✗"; FAIL=1; }
+tap_exact "رجوع" 2b-intro; sleep 3; shot 2c-quran
+grep -q "اقرأ في المصحف" $OUT/2c-quran.xml && log "سهم الرجوع يعيد إلى الشاشة السابقة ✓" || { log "سهم الرجوع لم يرجع ✗"; FAIL=1; }
+tap_exact "تقدّم" 2c-quran; sleep 4; shot 2d-forward
+grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2d-forward.xml && log "سهم التقدّم يعيد فتح الشاشة ✓" || { log "سهم التقدّم لم يعمل ✗"; FAIL=1; }
+tap_exact "رجوع" 2d-forward; sleep 3; shot 2c-quran
 need "اقرأ في المصحف" 2c-quran; sleep 10; alive; shot 3-mushaf
 adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev

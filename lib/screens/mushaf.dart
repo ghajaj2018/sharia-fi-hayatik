@@ -13,6 +13,7 @@ import '../config.dart';
 import 'quran.dart';
 import 'mushaf_image.dart';
 import '../logic/ayah_boxes.dart';
+import '../nav.dart';
 import '../data/tafsir_videos.dart';
 
 /// ألوان المصحف الأزرق
@@ -271,6 +272,8 @@ class _MushafScreenState extends State<MushafScreen> {
       appBar: AppBar(
         backgroundColor: MushafColors.blueDeep,
         foregroundColor: Colors.white,
+        leadingWidth: 116,
+        leading: const NavArrows(light: true, always: true),
         title: Text(head == null ? s.t('mushaf') : '${s.ar ? 'سورة ' : ''}${s.repo.surah(head.surah).name(s.ar)}', style: GoogleFonts.amiri(fontWeight: FontWeight.w700, fontSize: 21)),
         actions: [
           if (_videosHere.isNotEmpty)

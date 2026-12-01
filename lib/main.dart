@@ -9,6 +9,7 @@ import 'state.dart';
 import 'screens/home.dart';
 import 'screens/search.dart';
 import 'screens/settings.dart';
+import 'nav.dart';
 import 'screens/tools.dart';
 
 Future<void> main() async {
@@ -61,10 +62,13 @@ class HudaApp extends StatelessWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
+      navigatorObservers: [_rootObserver],
       home: const Shell(),
     );
   }
 }
+
+final _rootObserver = NavHistory.observer();
 
 /// الهيكل: شريط سفلي على الهاتف، وشريط جانبي على الحاسوب والشاشات العريضة.
 class Shell extends StatefulWidget {
@@ -76,6 +80,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int index = 0;
   final _navKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
+  final _observers = List.generate(5, (_) => NavHistory.observer());
 
   // الشريط السفلي كما في التصميم: الرئيسية، اكتشف، دروس ومسارات، المكتبة، المزيد
   static const _icons = [Icons.home_outlined, Icons.explore_outlined, Icons.school_outlined, Icons.local_library_outlined, Icons.more_horiz];
@@ -99,7 +104,7 @@ class _ShellState extends State<Shell> {
       index: index,
       children: [
         for (var i = 0; i < 5; i++)
-          Navigator(key: _navKeys[i], onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _roots[i])),
+          Navigator(key: _navKeys[i], observers: [_observers[i]], onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _roots[i])),
       ],
     );
     return PopScope(

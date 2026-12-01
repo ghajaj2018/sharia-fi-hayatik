@@ -4,6 +4,7 @@ import '../config.dart';
 import '../logic/updater.dart';
 import '../state.dart';
 import '../util/arabic.dart';
+import '../nav.dart';
 import '../widgets.dart';
 
 /// الإعدادات و«عن التطبيق»: اللغة، السمة، خط المصحف، تحديث المادة، الإسناد والحقوق.
@@ -31,7 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final v = s.repo.contentVersion;
     final content = v == 'bundled' ? s.t('bundled') : '${s.t('packV')} ${digits(v, s.ar)}';
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('settings'))),
+      appBar: AppBar(leadingWidth: 116, leading: const NavArrows(always: true), title: Text(s.t('settings'))),
       body: Directionality(
         textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
         child: ListView(padding: const EdgeInsets.all(16), children: [
