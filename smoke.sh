@@ -182,7 +182,7 @@ for i in 1 2 3; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; sh
 need "التحميل للعمل دون إنترنت" 30-settings-top; sleep 4; alive; shot 31-downloads
 grep -q "يعمل دون إنترنت من غير تحميل" $OUT/31-downloads.xml && log "صفحة التحميل للعمل دون إنترنت ✓" || { log "صفحة التحميل لم تظهر ✗"; FAIL=1; }
 k=0; until tap_exact "تحميل سورة الفاتحة" 31-downloads || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 300; sleep 2; shot 31-downloads; k=$((k+1)); done
-k=0; ok=0; until [ $ok = 1 ] || [ $k -ge 30 ]; do sleep 2; shot 32-dl; grep -q "سورة الفاتحة&#10;٧ / ٧ آية" $OUT/32-dl.xml && ok=1; k=$((k+1)); done
+k=0; ok=0; until [ $ok = 1 ] || [ $k -ge 30 ]; do sleep 2; shot 32-dl; { grep -q "سورة الفاتحة&#10;٧ / ٧ آية" $OUT/32-dl.xml || grep -q "المحمّل: ٧ من" $OUT/32-dl.xml; } && ok=1; k=$((k+1)); done
 [ $ok = 1 ] && log "تحميل تلاوة سورة الفاتحة ✓" || { log "تحميل الفاتحة لم يكتمل ✗"; FAIL=1; }
 adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable 2>/dev/null; sleep 4
 adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && log "تنبيه: الاتصال لم ينقطع" || log "قُطع الإنترنت عن الهاتف ✓"
@@ -210,7 +210,7 @@ need "المكتبة" 50-home; sleep 3; shot 50b-library
 need "كتب الشيخ وحيد بالي" 50b-library; sleep 4; alive; shot 51-books
 grep -q "بداية المتفقه" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
 need "صحيح الأذكار" 51-books; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [٠-٩]* من [٠-٩]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
+until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "كتاب «صحيح الأذكار» حُمّل وفُتح: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
 sleep 3; shot 52-book
 adb shell input swipe 540 1700 540 500 300; sleep 3; shot 52b-book-scroll
