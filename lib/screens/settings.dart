@@ -90,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           LabeledCard(
             label: s.ar ? 'التطبيق: التحميل والتحديث والإزالة' : 'App: download, update, uninstall',
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(s.ar ? 'رقم الإصدار المثبّت: ${digits(appBuild == 0 ? '—' : '$appBuild', s.ar)}' : 'Installed version: ${appBuild == 0 ? '—' : appBuild}',
+              Text(appBuild == 0 ? (s.ar ? 'نسخة تطوير' : 'Development build') : s.ar ? 'النسخة المثبّتة: الإصدار ${digits(appRelease, true)} (البناء ${digits(appBuild, true)})' : 'Installed: Release $appRelease (build $appBuild)',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               FilledButton.icon(

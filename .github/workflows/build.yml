@@ -60,10 +60,11 @@ jobs:
             echo "::warning::لا يوجد مفتاح توقيع ثابت (ANDROID_SIGNING_KEYSTORE): لن يُثبَّت هذا الإصدار فوق السابق"
           fi
       # رقم الإصدار = رقم البناء، ويعرفه التطبيق ليقارن به آخر إصدار منشور
+      # رقم الإصدار للمستخدم (الإصدار 5، 6، …) من release.txt، ورقم البناء لمقارنة التحديثات
       - run: >-
           flutter build apk --release --split-per-abi
-          --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
-          --dart-define=APP_BUILD=${{ github.run_number }}
+          --build-name=$(cat release.txt).0.${{ github.run_number }} --build-number=${{ github.run_number }}
+          --dart-define=APP_BUILD=${{ github.run_number }} --dart-define=APP_RELEASE=$(cat release.txt)
       - name: تسمية الملفات
         run: |
           cd build/app/outputs/flutter-apk
@@ -111,9 +112,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" -R "${{ github.repository }}" \
+          REL=$(cat release.txt)
+          gh release create "v$REL.${{ github.run_number }}" -R "${{ github.repository }}" \
             apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-old-phones.apk \
-            --title "تطبيق الشريعة في حياتك — الإصدار التجريبي ${{ github.run_number }}" \
+            --title "تطبيق الشريعة في حياتك — الإصدار $REL (البناء ${{ github.run_number }})" \
             --notes "تطبيق وقفي مجاني، اجتاز الاختبارات الآلية واختبار التشغيل على هاتف أندرويد افتراضي. حمّل sharia-fi-hayatik.apk لأغلب الهواتف، والملف old-phones للهواتف القديمة." \
             --latest
 

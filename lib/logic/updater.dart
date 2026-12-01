@@ -9,6 +9,20 @@ import '../widgets.dart';
 /// رقم إصدار هذه النسخة، يضعه البناء التلقائي (--dart-define=APP_BUILD=رقم البناء).
 /// صفر يعني نسخة تطوير: لا فحص للتحديث.
 const appBuild = int.fromEnvironment('APP_BUILD');
+
+/// رقم الإصدار الذي يعرفه المستخدم (الإصدار 5، 6، …) من ملف release.txt عند البناء.
+const appRelease = int.fromEnvironment('APP_RELEASE');
+
+/// رقم الإصدار من وسم مثل v5.40 (الإصدار 5، البناء 40). الوسوم القديمة v1.0.N ليس فيها رقم إصدار.
+int? releaseOfTag(String tag) {
+  final m = RegExp(r'^v(\d+)\.(\d+)$').firstMatch(tag.trim());
+  return m == null ? null : int.parse(m.group(1)!);
+}
+
+/// «الإصدار 5» أو رقم البناء للنسخ القديمة.
+String releaseLabel(int? release, int? build, bool ar) => release != null && release > 0
+    ? (ar ? 'الإصدار $release' : 'Release $release')
+    : (ar ? 'رقم $build' : '#$build');
 const _latestPage = 'https://github.com/ghajaj2018/sharia-fi-hayatik/releases/latest';
 const _pkg = 'org.waqf.sharia_fi_hayatik';
 
@@ -44,7 +58,9 @@ class Updater {
       final req = http.Request('GET', Uri.parse(_latestPage))..followRedirects = false;
       final r = await http.Client().send(req).timeout(const Duration(seconds: 10));
       final loc = r.headers['location'] ?? '';
-      final latest = buildOfTag(loc.split('/').last);
+      final tag = loc.split('/').last;
+      final latest = buildOfTag(tag);
+      final latestRel = releaseOfTag(tag);
       if (latest == null) { say('تعذّر الفحص الآن، حاول لاحقاً.', 'Could not check now; try later.'); return; }
       if (latest <= appBuild) { say('لديك أحدث إصدار ✓', 'You have the latest version ✓'); return; }
       final url = downloadLink();
@@ -54,8 +70,8 @@ class Updater {
         builder: (c) => AlertDialog(
           title: Text(ar ? 'تحديث جديد متاح' : 'Update available'),
           content: Text(ar
-              ? 'صدر إصدار جديد من التطبيق (رقم $latest)، ونسختك رقم $appBuild.\nاضغط «تحديث الآن» ليُحمَّل الملف، ثم افتحه واضغط «تحديث». تبقى إعداداتك ومحفوظاتك كما هي.'
-              : 'A new version ($latest) is available; you have $appBuild.\nTap “Update now” to download it, then open it and tap “Update”. Your settings and saved items stay.'),
+              ? 'صدر ${releaseLabel(latestRel, latest, true)} الجديد من التطبيق، ونسختك ${releaseLabel(appRelease, appBuild, true)}.\nاضغط «تحديث الآن» ليُحمَّل الملف، ثم افتحه واضغط «تحديث». تبقى إعداداتك ومحفوظاتك كما هي.'
+              : 'A new version (${releaseLabel(latestRel, latest, false)}) is available; you have ${releaseLabel(appRelease, appBuild, false)}.\nTap “Update now” to download it, then open it and tap “Update”. Your settings and saved items stay.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'لاحقاً' : 'Later')),
             FilledButton(
