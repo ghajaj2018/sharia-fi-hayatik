@@ -33,6 +33,16 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
 need(){ tap_text "$1" "$2" || FAIL=1; }
 differ(){ cmp -s "$OUT/$1.png" "$OUT/$2.png" && { log "لم تتغير الشاشة بين $1 و$2 ✗"; FAIL=1; } || log "تغيّرت الشاشة ($2) ✓"; }
+tap_exact(){ # يضغط العنصر الذي نصّه مطابق تماماً (أو أول حقل كتابة إذا كان النص EDIT)
+  local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+t=E.parse(sys.argv[1]); w=sys.argv[2]
+for n in t.iter('node'):
+    ok = n.get('class')=='android.widget.EditText' if w=='EDIT' else (n.get('text')==w or n.get('content-desc')==w)
+    if ok:
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+PY
+); [ -n "$xy" ] && adb shell input tap $xy; }
 need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
 # تفسير «منار العاملين»: المقدمة
 need "مقدمة «منار العاملين»" 2-quran; sleep 4; alive; shot 2b-intro
@@ -71,16 +81,6 @@ shot 10e-mj-playing; need "إيقاف" 10e-mj-playing; sleep 2
 need "أقرأ بنفسي" 10e-mj-playing; sleep 2; shot 11-read
 # تفسير الشيخ وحيد بالي (فيديو) في صفحات سورة النبأ
 need "انتقل إلى صفحة" 11-read; sleep 2; shot 11b-goto
-tap_exact(){ # يضغط العنصر الذي نصّه مطابق تماماً (أو أول حقل كتابة إذا كان النص EDIT)
-  local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
-import sys,re,xml.etree.ElementTree as E
-t=E.parse(sys.argv[1]); w=sys.argv[2]
-for n in t.iter('node'):
-    ok = n.get('class')=='android.widget.EditText' if w=='EDIT' else (n.get('text')==w or n.get('content-desc')==w)
-    if ok:
-        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
-PY
-); [ -n "$xy" ] && adb shell input tap $xy; }
 tap_exact EDIT 11b-goto; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text 582; sleep 1; shot 11c-goto
 grep -q '582' $OUT/11c-goto.xml && log "كتابة رقم الصفحة ✓" || log "لم تُكتب الصفحة 582 (تنبيه)"
 tap_exact "انتقل" 11c-goto; sleep 8; shot 11d-naba
