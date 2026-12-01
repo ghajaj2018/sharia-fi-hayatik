@@ -286,6 +286,12 @@ class _TasbihScreenState extends State<TasbihScreen> {
         const SizedBox(width: 8),
         OutlinedButton.icon(onPressed: () => _edit(item: it), icon: const Icon(Icons.flag_rounded), label: const Text('العدد')),
       ]),
+      const SizedBox(height: 10),
+      // زر ظاهر دائماً لإضافة ذكر جديد (زرّ آخر شريط الأذكار قد يكون خارج الشاشة)
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(onPressed: () => _edit(), icon: const Icon(Icons.add_circle_outline_rounded), label: const Text('إضافة ذكر جديد')),
+      ),
       const SizedBox(height: 12),
       Card(
         child: Padding(
