@@ -33,8 +33,8 @@ class HomeScreen extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     return Scaffold(
       // سهم «تقدّم» يظهر هنا إذا رجعت إلى الرئيسية من شاشة
-      floatingActionButtonLocation: FloatingActionButtonLocation.startTop,
-      floatingActionButton: const Padding(padding: EdgeInsets.only(top: 6), child: Material(color: Color(0xCCFFFFFF), shape: StadiumBorder(), child: NavArrows())),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: const Material(color: Color(0xEEFFFFFF), elevation: 3, shape: StadiumBorder(), child: NavArrows()),
       body: SafeArea(
         top: false,
         child: ListView(padding: EdgeInsets.zero, children: [

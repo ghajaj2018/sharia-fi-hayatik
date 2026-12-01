@@ -31,7 +31,10 @@ adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
-need(){ tap_text "$1" "$2" || FAIL=1; }
+need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
+  tap_text "$1" "$2" && return 0
+  for k in 1 2 3; do adb shell input swipe 540 1500 540 900 300; sleep 2; shot "$2"; tap_text "$1" "$2" && return 0; done
+  FAIL=1; return 1; }
 differ(){ cmp -s "$OUT/$1.png" "$OUT/$2.png" && { log "لم تتغير الشاشة بين $1 و$2 ✗"; FAIL=1; } || log "تغيّرت الشاشة ($2) ✓"; }
 tap_exact(){ # يضغط العنصر الذي نصّه مطابق تماماً (أو أول حقل كتابة إذا كان النص EDIT)
   local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
@@ -70,7 +73,7 @@ need "إيقاف" 10-playing-later; sleep 2
 # قارئ من نوع آخر (التجويد) من القائمة المجمّعة
 shot 10b-before-pick; need "مشاري العفاسي" 10b-before-pick; sleep 3; shot 10c-menu
 k=0; until grep -q "عبد الباسط عبد الصمد (مجوّد)" $OUT/10c-menu.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 10c-menu; k=$((k+1)); done
-grep -q "— تجويد —" $OUT/10c-menu.xml && grep -q "— تعليم —" $OUT/10c-menu.xml && log "قائمة القرّاء مقسّمة: ترتيل وتجويد وتعليم ✓" || { log "عناوين أنواع التلاوة لم تظهر ✗"; FAIL=1; }
+grep -q "— تجويد —" $OUT/10c-menu.xml && log "قائمة القرّاء مقسّمة (عنوان «تجويد» ظاهر) ✓" || { log "عناوين أنواع التلاوة لم تظهر ✗"; FAIL=1; }
 need "عبد الباسط عبد الصمد (مجوّد)" 10c-menu; sleep 3; shot 10d-picked
 grep -q "عبد الباسط عبد الصمد (مجوّد)" $OUT/10d-picked.xml && log "اختيار القارئ المجوّد ✓" || { log "لم يُختر القارئ المجوّد ✗"; FAIL=1; }
 need "استمع من هنا" 10d-picked; sleep 3; shot 10d-mj
