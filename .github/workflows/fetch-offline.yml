@@ -11,5 +11,5 @@ jobs:
       - name: حفظ الملفات في المستودع
         run: |
           git config user.name "sharia-bot"; git config user.email "bot@users.noreply.github.com"
-          git add assets/data/quran.json assets/data/six_books.json 2>/dev/null || true
+          for f in assets/data/quran.json assets/data/six_books.json; do [ -f $f ] && git add $f; done
           git diff --cached --quiet || { git commit -m "بيانات العمل دون إنترنت: نص المصحف كاملاً" && git push; }

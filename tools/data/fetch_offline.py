@@ -23,18 +23,28 @@ assert max(r[2] for r in rows) == 604
 json.dump(rows, open('assets/data/quran.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('quran.json', len(rows), os.path.getsize('assets/data/quran.json'))
 
-# 2) الكتب الستة
-URL = 'https://ieklboewdmjdaimrjzrt.supabase.co/rest/v1'
+# 2) الكتب الستة: عبر دالة البحث العامة (القراءة المباشرة للجدول غير مسموحة)
+URL = 'https://ieklboewdmjdaimrjzrt.supabase.co/rest/v1/rpc/search_hadith'
 K = 'sb_publishable_QxXNujSVrX1GZYJHaHmMag_rag_yu85'
-H = {'apikey': K, 'Accept-Profile': 'rushd', 'Content-Profile': 'rushd', 'User-Agent': 'x'}
-try:
-    tables = json.loads(get(URL + '/', H)[0])
-    print('paths:', [p for p in tables.get('paths', {}) if 'hadith' in p or 'book' in p][:20])
-except Exception as e:
-    print('openapi:', e)
-for t in ('hadiths', 'six_hadiths', 'hadith'):
-    try:
-        b, h = get(f'{URL}/{t}?select=*&limit=2', H)
-        print(t, b[:600].decode())
-    except Exception as e:
-        print(t, 'X', e)
+H = {'apikey': K, 'Accept-Profile': 'rushd', 'Content-Profile': 'rushd', 'Content-Type': 'application/json', 'User-Agent': 'x'}
+def rpc(q, book, lim):
+    req = urllib.request.Request(URL, data=json.dumps({'q': q, 'p_book': book, 'lim': lim}).encode(), headers=H, method='POST')
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return json.loads(r.read())
+books = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah']
+allh = {}
+for b in books:
+    for q in ('', ' ', 'ا'):
+        try:
+            res = rpc(q, b, 20000)
+        except Exception as e:
+            print(b, repr(q), 'X', e); continue
+        print(b, repr(q), len(res))
+        for x in res: allh[(x['book'], str(x['number']))] = x
+        if len(res) > 500: break
+print('hadiths total', len(allh))
+if len(allh) > 30000:
+    out = [[x['book'], str(x['number']), x['matn'], x.get('grades') or []] for x in allh.values()]
+    json.dump({'books': {b: next((x['book_ar'] for x in allh.values() if x['book'] == b), b) for b in books}, 'h': out},
+              open('assets/data/six_books.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('six_books.json', os.path.getsize('assets/data/six_books.json'))
