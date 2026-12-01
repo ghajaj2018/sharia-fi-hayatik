@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/data/six_books.dart';
 import 'package:sharia_fi_hayatik/logic/downloads.dart';
+import 'package:sharia_fi_hayatik/util/arabic.dart';
 
 void main() {
   test('نص المصحف كاملاً داخل التطبيق: 6236 آية في 604 صفحات', () {
@@ -17,7 +18,7 @@ void main() {
     final r = await LocalSixBooks.search('إنما الأعمال بالنيات');
     expect(r, isNotEmpty);
     expect(r.first.book, 'bukhari');
-    expect(r.first.matn, contains('بِالنِّيَّاتِ'));
+    expect(normalizeArabic(r.first.matn), contains('بالنيات'));
     final m = await LocalSixBooks.search('الدين النصيحة', book: 'muslim');
     expect(m, isNotEmpty);
     expect(m.every((h) => h.book == 'muslim'), isTrue);

@@ -17,7 +17,7 @@ def strip(s, a, t):
     if s in (1, 9) or a != 1: return t
     w = t.split()
     return ' '.join(w[BASM:]) if len(w) > BASM and re.sub('[^بسم]', '', w[0]).startswith('بسم') else t
-rows = [[s['number'], a['numberInSurah'], a['page'], a['juz'], strip(s['number'], a['numberInSurah'], a['text'])] for s in data for a in s['ayahs']]
+rows = [[s['number'], a['numberInSurah'], a['page'], a['juz'], strip(s['number'], a['numberInSurah'], a['text'].replace('\ufeff', '').strip())] for s in data for a in s['ayahs']]
 assert len(rows) == 6236, len(rows)
 assert max(r[2] for r in rows) == 604
 json.dump(rows, open('assets/data/quran.json', 'w'), ensure_ascii=False, separators=(',', ':'))
