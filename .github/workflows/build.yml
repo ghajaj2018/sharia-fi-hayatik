@@ -36,6 +36,14 @@ jobs:
           grep -q 'REQUEST_DELETE_PACKAGES' $M || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>\n    <application#' $M
           grep -q 'TTS_SERVICE' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' $M
           grep -q 'ACCESS_COARSE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
+      - name: الأذان (أصوات المؤذنين، والتنبيه في الوقت حتى بعد إعادة تشغيل الهاتف)
+        run: |
+          mkdir -p android/app/src/main/res/raw && cp android_extra/res/raw/* android/app/src/main/res/raw/
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'POST_NOTIFICATIONS' $M || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' $M
+          grep -q 'ScheduledNotificationReceiver' $M || sed -i 's#</application>#    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/><action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver>\n    </application>#' $M
+          python3 tools/patch_gradle_desugar.py
+          grep -n "receiver\|POST_NOTIFICATIONS" $M
       - run: flutter pub get
       - run: dart run flutter_launcher_icons -f icons-android.yaml
       # الاختبارات إلزامية: لا يُبنى التطبيق ولا يُنشر إن فشل اختبار

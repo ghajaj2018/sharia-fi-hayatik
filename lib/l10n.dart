@@ -13,7 +13,7 @@ const _ar = {
 
   'appW': 'تطبيق', 'secQ': 'القرآن الكريم', 'secQd': 'تلاوة • تفسير • تطبيق', 'secS': 'السُّنَّة النبوية', 'secSd': 'الحديث • الشرح • التطبيق',
   'secT': 'فقه التجارة الحديثة والمعاملات', 'writeQ': 'اكتب المسألة',
-  'q_hijri': 'التقويم الهجري', 'q_prayer': 'مواقيت الصلاة', 'q_qibla': 'القبلة', 'q_library': 'مكتبة العلم', 'q_later': 'تابع لاحقاً', 'q_fav': 'المفضلة',
+  'q_hijri': 'التقويم الهجري', 'q_prayer': 'مواقيت الصلاة', 'q_qibla': 'القبلة', 'q_library': 'مكتبة العلم', 'q_later': 'تابع لاحقاً', 'q_fav': 'المفضلة', 'q_adhan': 'الأذان', 'q_adhkar': 'الأذكار والأدعية',
   'votd': 'آية اليوم', 'discover': 'اكتشف', 'paths': 'دروس ومسارات', 'library': 'المكتبة', 'more': 'المزيد', 'notif': 'التنبيهات',
   'libraryD': 'القرآن والسنة وفقه التجارة في مكان واحد', 'favD': 'ما حفظته من آيات وأحاديث وأنشطة', 'laterD': 'ما أجّلت قراءته',
   'hijriD': 'التاريخ الهجري بتقويم أم القرى', 'prayerD': 'حسب مدينتك أو موقعك', 'qiblaD': 'اتجاه الكعبة من موقعك', 'settingsD': 'اللغة والمظهر والخط وعن التطبيق',
@@ -24,7 +24,7 @@ const _ar = {
   'prayerNote': 'تُحسب المواقيت فلكياً على جهازك دون إنترنت، وقد تختلف دقيقة أو دقيقتين عن تقويم مساجد بلدك؛ فالمعتمد إعلان المسجد.',
   'qiblaIs': 'القبلة', 'fromN': 'من الشمال باتجاه عقارب الساعة', 'qiblaNote': 'السهم الأخضر يشير إلى زاوية القبلة من الشمال. وجّه أعلى الهاتف نحو الشمال (بالبوصلة أو الخريطة) ثم اتجه حيث يشير السهم.',
   'pathsD': 'دروس قصيرة مرتبة، تنتقل فيها من الآية إلى الحديث إلى التطبيق', 'lessons': 'دروس', 'markDone': 'أتممت هذا الدرس', 'openLesson': 'افتح الدرس',
-  'notifNote': 'تنبيهات الأذان وآية اليوم تُضاف في الإصدار القادم.', 'prevM': 'السابق', 'nextM': 'التالي',
+  'notifNote': 'الأذان عند دخول وقت الصلاة: من «الأذان» في الصفحة الرئيسية.', 'prevM': 'السابق', 'nextM': 'التالي',
 
   'tag': 'تعلَّم، وافهم، واعمل',
   'home': 'الرئيسية', 'quran': 'القرآن', 'sunnah': 'السنة', 'trade': 'التجارة', 'search': 'البحث', 'fav': 'المفضلة',
@@ -86,7 +86,7 @@ const _en = {
 
   'appW': 'The app', 'secQ': 'The Holy Quran', 'secQd': 'Recite • Understand • Apply', 'secS': 'The Prophetic Sunnah', 'secSd': 'Hadith • Commentary • Practice',
   'secT': 'Modern trade and transactions', 'writeQ': 'Ask a question',
-  'q_hijri': 'Hijri calendar', 'q_prayer': 'Prayer times', 'q_qibla': 'Qibla', 'q_library': 'Knowledge library', 'q_later': 'Read later', 'q_fav': 'Favorites',
+  'q_hijri': 'Hijri calendar', 'q_prayer': 'Prayer times', 'q_qibla': 'Qibla', 'q_library': 'Knowledge library', 'q_later': 'Read later', 'q_fav': 'Favorites', 'q_adhan': 'Adhan', 'q_adhkar': 'Adhkar & duas',
   'votd': 'Verse of the day', 'discover': 'Discover', 'paths': 'Lessons & paths', 'library': 'Library', 'more': 'More', 'notif': 'Notifications',
   'libraryD': 'Quran, Sunnah and trade fiqh in one place', 'favD': 'Verses, hadiths and activities you saved', 'laterD': 'What you saved to read later',
   'hijriD': 'Hijri date (Umm al-Qura)', 'prayerD': 'By your city or location', 'qiblaD': 'Direction of the Kaaba from you', 'settingsD': 'Language, appearance, font and about',

@@ -12,6 +12,7 @@ import 'search.dart';
 import 'sunnah.dart';
 import 'tools.dart';
 import '../nav.dart';
+import 'adhan_adhkar.dart';
 import 'trade.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -71,19 +72,18 @@ class HomeScreen extends StatelessWidget {
                     ]),
                   ),
                   const SizedBox(height: 14),
-                  Row(children: [
-                    for (final (k, page) in <(String, Widget)>[
-                      ('hijri', const HijriScreen()),
-                      ('prayer', const PrayerScreen()),
-                      ('qibla', const QiblaScreen()),
-                      ('library', const LibraryScreen()),
-                      ('later', const LaterScreen()),
-                      ('fav', const FavoritesScreen()),
-                    ]) ...[
-                      Expanded(child: _QuickTile(icon: 'assets/art/q_$k.svg', label: s.t('q_$k'), onTap: () => go(context, page))),
-                      if (k != 'fav') const SizedBox(width: 6),
-                    ],
-                  ]),
+                  for (final row in <List<(String, Widget)>>[
+                    [('prayer', const PrayerScreen()), ('adhan', const AdhanScreen()), ('adhkar', const AdhkarScreen()), ('qibla', const QiblaScreen())],
+                    [('hijri', const HijriScreen()), ('library', const LibraryScreen()), ('later', const LaterScreen()), ('fav', const FavoritesScreen())],
+                  ]) ...[
+                    Row(children: [
+                      for (final (k, page) in row) ...[
+                        Expanded(child: _QuickTile(icon: 'assets/art/q_$k.svg', label: s.t('q_$k'), onTap: () => go(context, page))),
+                        if (k != row.last.$1) const SizedBox(width: 6),
+                      ],
+                    ]),
+                    const SizedBox(height: 6),
+                  ],
                   const SizedBox(height: 14),
                   if (v != null) _VerseOfDay(surah: v.$1, ayah: v.$2),
                   if (s.lastRead != null && canOpen(r, s.lastRead!))

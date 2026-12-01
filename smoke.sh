@@ -118,6 +118,31 @@ grep -q "تحقق في الدرر السنية" $OUT/14e-hadith.xml && log "صف
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; alive
 # الإعدادات: التحميل والتحديث والإزالة
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
+# ===== الأذان =====
+tap_exact "الأذان" 16-home; sleep 4; alive; shot 22-adhan
+grep -q "علي بن أحمد ملا" $OUT/22-adhan.xml && grep -q "محمد رفعت\|عبد الباسط" $OUT/22-adhan.xml && log "صفحة الأذان بمؤذني السعودية ومصر ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
+tap_exact "استمع" 22-adhan; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')
+if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
+shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
+tap_text "متوقف" 22b-adhan; sleep 3; shot 22c-perm
+# إذن التنبيهات في أندرويد 13+
+tap_text "Allow" 22c-perm || tap_text "السماح" 22c-perm; sleep 4; shot 22d-on
+grep -q "رُتّب" $OUT/22d-on.xml && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
+adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
+need "تجربة الأذان الآن" 22d-on; sleep 4
+adb shell dumpsys notification --noredact | grep -q "adhan_v1_makkah" && log "تنبيه تجربة الأذان ظهر بصوت المؤذن ✓" || { log "تنبيه تجربة الأذان لم يظهر ✗"; FAIL=1; }
+shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
+# ===== الأذكار والأدعية =====
+tap_exact "الأذكار والأدعية" 23-home; sleep 4; alive; shot 24-adhkar
+grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
+need "أذكار الصباح والمساء" 24-adhkar; sleep 3; shot 24b-morning
+grep -q "أَعُوذُ بِاللَّهِ" $OUT/24b-morning.xml && log "نص أذكار الصباح والمساء ✓" || { log "نص الأذكار لم يظهر ✗"; FAIL=1; }
+need "استمع للأذكار كلها" 24b-morning; k=0; ok=0
+until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
+[ $ok = 1 ] && log "صوت الأذكار (الشيخ حمد الدريهم) يعمل ✓" || { log "صوت الأذكار لا يعمل ✗"; FAIL=1; }
+shot 24c-playing
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
 k=0; until grep -q "البحث عن تحديث" $OUT/18-settings.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done

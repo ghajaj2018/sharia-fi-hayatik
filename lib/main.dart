@@ -10,6 +10,7 @@ import 'screens/home.dart';
 import 'screens/search.dart';
 import 'screens/settings.dart';
 import 'nav.dart';
+import 'logic/adhan.dart';
 import 'screens/tools.dart';
 
 Future<void> main() async {
@@ -17,7 +18,19 @@ Future<void> main() async {
   final repo = Repository();
   await repo.load();
   final prefs = await SharedPreferences.getInstance();
-  runApp(AppScope(state: AppState(repo, prefs), child: const HudaApp()));
+  final state = AppState(repo, prefs);
+  runApp(AppScope(state: state, child: const HudaApp()));
+  // الأذان: يُعاد ترتيب تنبيهات الأيام السبعة القادمة عند كل تشغيل، وعند تغيير المدينة أو طريقة الحساب
+  String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}';
+  var last = placeKey();
+  unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
+  state.addListener(() {
+    final k = placeKey();
+    if (k != last) {
+      last = k;
+      unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
+    }
+  });
   // تحديث المادة من الخادم في الخلفية بعد ظهور الواجهة؛ لا ينتظره المستخدم.
   unawaited(repo.refresh());
 }

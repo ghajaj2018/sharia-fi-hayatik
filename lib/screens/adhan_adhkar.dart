@@ -1,0 +1,407 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
+import '../logic/adhan.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+import 'tools.dart' show currentPlace;
+
+// ========== الأذان ==========
+
+/// صفحة الأذان: اختيار المؤذن والاستماع إليه، وتشغيل الأذان عند دخول وقت كل صلاة.
+class AdhanScreen extends StatefulWidget {
+  const AdhanScreen({super.key});
+  @override
+  State<AdhanScreen> createState() => _AdhanScreenState();
+}
+
+class _AdhanScreenState extends State<AdhanScreen> {
+  final _player = AudioPlayer();
+  String? _playing;
+  bool _loading = false;
+  int? _pending;
+  bool _exact = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.playerStateStream.listen((st) {
+      if (st.processingState == ProcessingState.completed && mounted) setState(() => _playing = null);
+    });
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final n = await Adhan.pendingCount();
+    final e = await Adhan.exactAllowed();
+    if (mounted) setState(() => (_pending = n, _exact = e));
+  }
+
+  Future<void> _preview(Muezzin m) async {
+    if (_playing == m.id) {
+      await _player.stop();
+      setState(() => _playing = null);
+      return;
+    }
+    setState(() => (_playing = m.id, _loading = true));
+    try {
+      await _player.setAudioSource(AudioSource.uri(Uri.parse('android.resource://org.waqf.sharia_fi_hayatik/raw/${m.sound}')));
+      if (mounted) setState(() => _loading = false);
+      await _player.play();
+    } catch (_) {
+      if (mounted) {
+        setState(() => (_playing = null, _loading = false));
+        toast(context, 'تعذّر تشغيل الصوت على هذا الجهاز');
+      }
+    }
+  }
+
+  Future<void> _apply() async {
+    final s = AppScope.of(context);
+    await Adhan.reschedule(s.prefs, currentPlace(s));
+    await _refresh();
+  }
+
+  Future<void> _toggle(bool v) async {
+    final s = AppScope.of(context);
+    if (v) {
+      final ok = await Adhan.requestPermissions();
+      if (!ok && mounted) toast(context, 'لم يُسمح بالتنبيهات: فعّلها من إعدادات الهاتف ليعمل الأذان');
+    }
+    await s.prefs.setBool('adhan_on', v);
+    await _apply();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = s.prefs;
+    final on = Adhan.enabled(p);
+    final main = Adhan.muezzin(p), fajr = Adhan.fajrMuezzin(p);
+    final place = currentPlace(s);
+    Widget group(String title, String g) => LabeledCard(
+          icon: g == 'sa' ? Icons.mosque_rounded : Icons.account_balance_rounded,
+          accent: g == 'sa' ? SectionColors.tafsir : SectionColors.message,
+          label: title,
+          child: Column(children: [
+            for (final m in muezzins.where((x) => x.group == g))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: IconButton.filledTonal(
+                  tooltip: _playing == m.id ? 'إيقاف' : 'استمع',
+                  onPressed: Adhan.supported ? () => _preview(m) : null,
+                  icon: _playing == m.id && _loading
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(_playing == m.id ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                ),
+                title: Text(m.ar, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(m.place),
+                trailing: (m.fajr ? fajr.id == m.id : main.id == m.id)
+                    ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1B6B3F))
+                    : TextButton(
+                        onPressed: () async {
+                          await p.setString(m.fajr ? 'adhan_fm' : 'adhan_m', m.id);
+                          setState(() {});
+                          await _apply();
+                        },
+                        child: Text(m.fajr ? 'للفجر' : 'اختيار'),
+                      ),
+              ),
+          ]),
+        );
+
+    return AppPage(title: 'الأذان', subtitle: 'أصوات مؤذني الحرمين والسعودية ومصر', children: [
+      if (!Adhan.supported)
+        const LabeledCard(label: 'ملاحظة', tone: Tone.gold, child: Text('الأذان عند دخول الوقت والاستماع إلى المؤذنين متاحان في تطبيق الهاتف (أندرويد).')),
+      LabeledCard(
+        icon: Icons.notifications_active_rounded,
+        accent: SectionColors.apply,
+        tone: Tone.green,
+        label: 'الأذان عند دخول وقت الصلاة',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: Adhan.supported ? _toggle : null,
+            title: Text(on ? 'مفعّل' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('حسب توقيت ${place.name}'),
+          ),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final k in Adhan.prayers)
+              FilterChip(
+                label: Text(Adhan.prayerAr[k]!),
+                selected: Adhan.prayerOn(p, k),
+                onSelected: on
+                    ? (v) async {
+                        await p.setBool('adhan_$k', v);
+                        setState(() {});
+                        await _apply();
+                      }
+                    : null,
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text('مؤذن الصلوات: ${main.ar}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('مؤذن الفجر: ${fajr.ar}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (on && _pending != null) Text('رُتّب ${digits(_pending!, true)} أذاناً للأيام السبعة القادمة ✓', style: TextStyle(color: Theme.of(context).hintColor)),
+          if (on && !_exact)
+            TextButton.icon(
+              onPressed: () async {
+                await Adhan.requestPermissions();
+                await _apply();
+              },
+              icon: const Icon(Icons.alarm_on_rounded),
+              label: const Text('اسمح بالمواعيد الدقيقة حتى يُرفع الأذان في وقته تماماً'),
+            ),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            FilledButton.icon(
+              onPressed: Adhan.supported
+                  ? () async {
+                      await Adhan.requestPermissions();
+                      await Adhan.test(main);
+                    }
+                  : null,
+              icon: const Icon(Icons.campaign_rounded),
+              label: const Text('تجربة الأذان الآن'),
+            ),
+            OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.stop : null, icon: const Icon(Icons.volume_off_rounded), label: const Text('إيقاف الأذان')),
+          ]),
+        ]),
+      ),
+      group('الحرمان الشريفان والسعودية', 'sa'),
+      group('مصر', 'eg'),
+      Text('تسجيلات الأذان من مجموعات عامة على الإنترنت، والأسماء كما وردت فيها. ولإيقاف الأذان وقت رفعه: اسحب التنبيه أو اضغط «إيقاف الأذان».',
+          style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+    ]);
+  }
+}
+
+// ========== الأذكار والأدعية ==========
+
+class Dhikr {
+  final int id, count;
+  final String text, audio;
+  const Dhikr(this.id, this.text, this.count, this.audio);
+}
+
+class DhikrCategory {
+  final int id;
+  final String title, audio;
+  final List<Dhikr> items;
+  const DhikrCategory(this.id, this.title, this.audio, this.items);
+}
+
+/// «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، بصوت الشيخ حمد الدريهم.
+/// النص في assets/data/adhkar.json (من مشروع rn0x/Adhkar-json)، والصوت يُشغَّل من المشروع نفسه.
+class Adhkar {
+  static const audioBase = 'https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569';
+  static List<DhikrCategory>? _all;
+
+  static List<DhikrCategory> parse(String body) => [
+        for (final c in jsonDecode(body) as List)
+          DhikrCategory(c['id'] as int, (c['category'] as String).trim(), '$audioBase${c['audio']}', [
+            for (final x in c['array'] as List) Dhikr(x['id'] as int, (x['text'] as String).trim(), (x['count'] as num).toInt(), '$audioBase${x['audio']}'),
+          ]),
+      ];
+
+  static Future<List<DhikrCategory>> load() async => _all ??= parse(await rootBundle.loadString('assets/data/adhkar.json'));
+
+  /// الأذكار اليومية في أعلى الصفحة
+  static const daily = <(int, IconData, String)>[
+    (1, Icons.wb_twilight_rounded, 'أذكار الصباح والمساء'),
+    (27, Icons.mosque_rounded, 'الأذكار بعد السلام من الصلاة'),
+    (2, Icons.bedtime_rounded, 'أذكار النوم'),
+    (3, Icons.alarm_rounded, 'أذكار الاستيقاظ'),
+    (13, Icons.campaign_rounded, 'أذكار الأذان'),
+    (34, Icons.healing_rounded, 'دعاء الهم والحزن'),
+  ];
+}
+
+class AdhkarScreen extends StatefulWidget {
+  const AdhkarScreen({super.key});
+  @override
+  State<AdhkarScreen> createState() => _AdhkarScreenState();
+}
+
+class _AdhkarScreenState extends State<AdhkarScreen> {
+  String _q = '';
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<DhikrCategory>>(
+      future: Adhkar.load(),
+      builder: (context, snap) {
+        final all = snap.data ?? const <DhikrCategory>[];
+        final q = normalizeArabic(_q.trim());
+        final list = q.isEmpty ? all : all.where((c) => normalizeArabic(c.title).contains(q) || c.items.any((x) => normalizeArabic(x.text).contains(q))).toList();
+        return AppPage(title: 'الأذكار والأدعية', subtitle: 'من «حصن المسلم» – نصاً وصوتاً', children: [
+          if (snap.connectionState != ConnectionState.done)
+            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+          else ...[
+            if (q.isEmpty)
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.05,
+                children: [
+                  for (final (id, icon, label) in Adhkar.daily)
+                    if (all.any((c) => c.id == id))
+                      Material(
+                        color: const Color(0x140E5A32),
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => go(context, AdhkarCategoryScreen(cat: all.firstWhere((c) => c.id == id))),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              CircleAvatar(radius: 22, backgroundColor: SectionColors.tafsir, child: Icon(icon, color: Colors.white, size: 24)),
+                              const SizedBox(height: 6),
+                              Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            const SizedBox(height: 12),
+            TextField(
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث في الأذكار والأدعية…', border: OutlineInputBorder()),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+            const SizedBox(height: 10),
+            for (final c in list)
+              ItemRow(
+                badge: digits(c.id, true),
+                title: c.title,
+                subtitle: '${digits(c.items.length, true)} ${c.items.length > 10 || c.items.length < 3 ? 'ذكر' : 'أذكار'}',
+                onTap: () => go(context, AdhkarCategoryScreen(cat: c)),
+              ),
+            const SizedBox(height: 8),
+            Text('المصدر: كتاب «حصن المسلم من أذكار الكتاب والسنة» للشيخ سعيد بن علي بن وهف القحطاني رحمه الله، والقراءة الصوتية للشيخ حمد الدريهم.',
+                style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+          ],
+        ]);
+      },
+    );
+  }
+}
+
+class AdhkarCategoryScreen extends StatefulWidget {
+  final DhikrCategory cat;
+  const AdhkarCategoryScreen({super.key, required this.cat});
+  @override
+  State<AdhkarCategoryScreen> createState() => _AdhkarCategoryScreenState();
+}
+
+class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
+  final _player = AudioPlayer();
+  late final List<int> _left = [for (final x in widget.cat.items) x.count];
+  String? _playing;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.playerStateStream.listen((st) {
+      if (st.processingState == ProcessingState.completed && mounted) setState(() => _playing = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _play(String url) async {
+    if (_playing == url) {
+      await _player.stop();
+      setState(() => _playing = null);
+      return;
+    }
+    setState(() => (_playing = url, _loading = true));
+    try {
+      await _player.setUrl(url);
+      if (mounted) setState(() => _loading = false);
+      await _player.play();
+    } catch (_) {
+      if (mounted) {
+        setState(() => (_playing = null, _loading = false));
+        toast(context, kIsWeb ? 'الصوت متاح في تطبيق الهاتف' : 'تعذّر تشغيل الصوت: تأكد من الاتصال بالإنترنت');
+      }
+    }
+  }
+
+  Widget _playBtn(String url, {String? label}) {
+    final on = _playing == url;
+    final icon = on && _loading
+        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+        : Icon(on ? Icons.stop_rounded : Icons.volume_up_rounded);
+    return label == null
+        ? IconButton.filledTonal(tooltip: on ? 'إيقاف' : 'استمع', onPressed: () => _play(url), icon: icon)
+        : FilledButton.icon(onPressed: () => _play(url), icon: icon, label: Text(on ? 'إيقاف' : label));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.cat;
+    final done = _left.where((x) => x == 0).length;
+    return AppPage(title: c.title, subtitle: 'أنجزت ${digits(done, true)} من ${digits(c.items.length, true)} – اضغط على الذكر بعد قوله ليُعدّ', children: [
+      Align(alignment: AlignmentDirectional.centerStart, child: _playBtn(c.audio, label: 'استمع للأذكار كلها')),
+      const SizedBox(height: 10),
+      for (var i = 0; i < c.items.length; i++)
+        Card(
+          color: _left[i] == 0 ? const Color(0x1A1B6B3F) : null,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() {
+              if (_left[i] > 0) {
+                _left[i]--;
+                if (_left[i] == 0) HapticFeedback.mediumImpact();
+              }
+            }),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.items[i].text, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 18.5, height: 2, color: SectionColors.text(context, const Color(0xFF14301F)))),
+                const SizedBox(height: 8),
+                Row(children: [
+                  _playBtn(c.items[i].audio),
+                  const Spacer(),
+                  if (_left[i] == 0)
+                    const Row(children: [Icon(Icons.check_circle_rounded, color: Color(0xFF1B6B3F)), SizedBox(width: 4), Text('تمّ', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1B6B3F)))])
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(color: SectionColors.message, borderRadius: BorderRadius.circular(20)),
+                      child: Text(
+                        c.items[i].count == 1 ? 'مرة واحدة' : 'باقٍ ${digits(_left[i], true)} من ${digits(c.items[i].count, true)}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'إعادة العدّ',
+                    onPressed: () => setState(() => _left[i] = c.items[i].count),
+                    icon: const Icon(Icons.replay_rounded, size: 20),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
