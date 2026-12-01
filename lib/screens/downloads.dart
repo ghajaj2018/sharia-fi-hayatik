@@ -79,7 +79,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final hours = _r.style == RecStyle.mujawwad ? 35 : 20;
     final estMb = (kbps * 1000 / 8 * hours * 3600 / 1048576).round();
 
-    return AppPage(title: 'التحميل للعمل دون إنترنت', subtitle: 'حمّل ما تريد مرة واحدة، ثم استمع دون اتصال', children: [
+    return AppPage(title: 'التحميل للعمل دون إنترنت', icon: Icons.download_for_offline_rounded, subtitle: 'حمّل ما تريد مرة واحدة، ثم استمع دون اتصال', children: [
       LabeledCard(
         icon: Icons.offline_pin_rounded,
         accent: SectionColors.tafsir,

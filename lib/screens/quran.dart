@@ -24,43 +24,22 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
     final s = AppScope.of(context);
     final nq = normalizeArabic(q);
     final list = s.repo.surahs.where((x) => nq.isEmpty || normalizeArabic('${x.nameAr} ${x.nameEn}').contains(nq));
-    return AppPage(title: s.t('quran'), subtitle: s.t('quranD'), children: [
+    return AppPage(title: s.t('quran'), subtitle: s.t('quranD'), icon: Icons.menu_book_rounded, children: [
       TextField(
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.ar ? 'ابحث باسم السورة…' : 'Find a surah…', border: const OutlineInputBorder()),
         onChanged: (v) => setState(() => q = v),
       ),
       const SizedBox(height: 12),
-      FilledButton.icon(
-        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF123E73), minimumSize: const Size.fromHeight(52)),
-        onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
-        icon: const Icon(Icons.auto_stories, color: Colors.white),
-        label: Text('${s.t('openMushaf')} – ${s.t('page')} ${digits(s.lastPage, s.ar)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: () => go(context, const DownloadsScreen()),
-        icon: const Icon(Icons.download_for_offline_rounded),
-        label: Text(s.ar ? 'تحميل التلاوات للاستماع دون إنترنت' : 'Download recitations for offline'),
-      ),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => go(context, const ManarDocScreen(n: 0)),
-            icon: const Icon(Icons.menu_book_outlined),
-            label: Text(s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', overflow: TextOverflow.ellipsis),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => go(context, const ManarDocScreen(n: 114)),
-            icon: const Icon(Icons.flag_outlined),
-            label: Text(s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', overflow: TextOverflow.ellipsis),
-          ),
-        ),
+      FeatureGrid(columns: 2, items: [
+        Feature(Icons.auto_stories_rounded, 0xFF123E73, s.t('openMushaf'),
+            () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
+            sub: '${s.t('page')} ${digits(s.lastPage, s.ar)}'),
+        Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'تحميل التلاوات' : 'Download recitations', () => go(context, const DownloadsScreen()),
+            sub: s.ar ? 'للاستماع دون إنترنت' : 'Listen offline'),
+        Feature(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
+        Feature(Icons.flag_rounded, 0xFF8A4B0F, s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),
-      const SizedBox(height: 12),
+      SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),
       for (final x in list)
         ItemRow(
           badge: digits(x.number, s.ar),
@@ -112,7 +91,7 @@ class _SurahScreenState extends State<SurahScreen> {
     final number = widget.number;
     final su = s.repo.surah(number);
     final ayahs = s.repo.quran[number];
-    return AppPage(title: '${s.ar ? 'سورة ' : ''}${su.name(s.ar)}', subtitle: '${digits(su.ayahCount, s.ar)} ${s.t('ayahs')}', children: [
+    return AppPage(title: '${s.ar ? 'سورة ' : ''}${su.name(s.ar)}', icon: Icons.menu_book_rounded, subtitle: '${digits(su.ayahCount, s.ar)} ${s.t('ayahs')}', children: [
       FutureBuilder<Map<int, String>>(
         future: TafsirVideos.load(),
         builder: (_, snap) {
@@ -268,7 +247,7 @@ class AyahScreen extends StatelessWidget {
     final name = r.surah(surah);
     String n(int i) => digits(i, s.ar);
     void open(int a) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AyahScreen(surah: surah, ayah: a)));
-    return AppPage(title: '${name.name(s.ar)} – ${n(ayah)}', children: [
+    return AppPage(title: '${name.name(s.ar)} – ${n(ayah)}', icon: Icons.auto_stories_rounded, children: [
       LabeledCard(
         label: '${n(1)} – ${s.t('text')}',
         child: Text('$text ﴿${digits(ayah, true)}﴾', textDirection: TextDirection.rtl, style: quranStyle(s.quranFont, context)),
@@ -356,6 +335,7 @@ class ManarDocScreen extends StatelessWidget {
         var item = 0;
         return AppPage(
           title: title,
+          icon: Icons.auto_stories_rounded,
           subtitle: 'التفسير الإيماني العملي للقرآن – الشيخ وحيد بالي ود. إبراهيم متولي',
           children: [
             if (snap.connectionState != ConnectionState.done)

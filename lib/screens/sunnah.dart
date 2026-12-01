@@ -12,16 +12,14 @@ class BooksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return AppPage(title: s.t('sunnah'), subtitle: s.t('sunnahD'), children: [
+    return AppPage(title: s.t('sunnah'), subtitle: s.t('sunnahD'), icon: Icons.auto_stories_rounded, children: [
       ItemRow(
         badge: '٦',
         title: s.ar ? 'الكتب الستة: ابحث في ٣٤٬١٥٣ حديثاً' : 'The Six Books: search 34,153 hadiths',
         subtitle: s.ar ? 'المتن، وشرح الشيخ وحيد بالي مقروءاً وصوتياً ومرئياً عند توفّره' : 'Text, with Sheikh Waheed Bali’s explanation when available',
         onTap: () => go(context, const SixBooksScreen()),
       ),
-      const SizedBox(height: 14),
-      Text(s.t('books'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
+      SectionTitle(s.t('books')),
       for (final b in s.repo.books)
         Builder(builder: (_) {
           final count = s.repo.hadiths.where((h) => h.book == b.id).length;
@@ -44,7 +42,7 @@ class BookScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final list = s.repo.hadiths.where((h) => h.book == bookId).toList();
-    return AppPage(title: s.repo.book(bookId).name(s.ar), children: [
+    return AppPage(title: s.repo.book(bookId).name(s.ar), icon: Icons.library_books_rounded, children: [
       if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('noH'), textAlign: TextAlign.center)),
       for (final h in list) HadithRow(h),
     ]);

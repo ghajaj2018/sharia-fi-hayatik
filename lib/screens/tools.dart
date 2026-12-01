@@ -14,6 +14,9 @@ import 'search.dart';
 import 'settings.dart';
 import 'sunnah.dart';
 import 'trade.dart';
+import 'adhan_adhkar.dart';
+import 'tasbih.dart';
+import 'downloads.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {
@@ -42,7 +45,7 @@ class LibraryScreen extends StatelessWidget {
             ),
           ),
         );
-    return AppPage(title: s.t('library'), subtitle: s.t('libraryD'), children: [
+    return AppPage(title: s.t('library'), subtitle: s.t('libraryD'), icon: Icons.local_library_rounded, children: [
       Row(children: [
         sec('q', s.t('secQ'), '${digits(114, s.ar)} ${s.ar ? 'سورة' : 'surahs'}', const [Color(0xFF1E7A47), Color(Brand.green), Color(Brand.greenDeep)], const SurahIndexScreen()),
         const SizedBox(width: 8),
@@ -62,21 +65,27 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    Widget row(String icon, String title, String sub, Widget page) => ItemRow(
-          badge: '',
-          leading: SvgPicture.asset('assets/art/$icon.svg', width: 26),
-          title: title,
-          subtitle: sub,
-          onTap: () => go(context, page),
-        );
-    return AppPage(title: s.t('more'), children: [
-      row('q_fav', s.t('q_fav'), s.t('favD'), const FavoritesScreen()),
-      row('q_later', s.t('q_later'), s.t('laterD'), const LaterScreen()),
-      row('q_hijri', s.t('q_hijri'), s.t('hijriD'), const HijriScreen()),
-      row('q_prayer', s.t('q_prayer'), s.t('prayerD'), const PrayerScreen()),
-      row('q_qibla', s.t('q_qibla'), s.t('qiblaD'), const QiblaScreen()),
-      ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
-      ItemRow(badge: '⚙', title: s.t('settings'), subtitle: s.t('settingsD'), onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+    void open(Widget page) => go(context, page);
+    // شبكة الأدوات بأسلوب «إسلام بوك»: أيقونات دائرية ملوّنة، ثلاث في الصف
+    return AppPage(title: s.t('more'), subtitle: s.ar ? 'كل أدوات التطبيق في مكان واحد' : 'All the app tools in one place', icon: Icons.apps_rounded, children: [
+      SectionTitle(s.ar ? 'الصلاة والذكر' : 'Prayer & dhikr'),
+      FeatureGrid(items: [
+        Feature(Icons.access_time_filled_rounded, 0xFF0E7A45, s.t('q_prayer'), () => open(const PrayerScreen())),
+        Feature(Icons.campaign_rounded, 0xFF1565A8, s.ar ? 'الأذان' : 'Adhan', () => open(const AdhanScreen())),
+        Feature(Icons.explore_rounded, 0xFFB7791F, s.t('q_qibla'), () => open(const QiblaScreen())),
+        Feature(Icons.wb_twilight_rounded, 0xFF6A3FA0, s.ar ? 'الأذكار والأدعية' : 'Adhkar & duas', () => open(const AdhkarScreen())),
+        Feature(Icons.radio_button_checked_rounded, 0xFF0F7C7C, s.ar ? 'المسبحة الإلكترونية' : 'Tasbih', () => open(const TasbihScreen())),
+        Feature(Icons.calendar_month_rounded, 0xFF8A4B0F, s.t('q_hijri'), () => open(const HijriScreen())),
+      ]),
+      SectionTitle(s.ar ? 'مكتبتي' : 'My library'),
+      FeatureGrid(items: [
+        Feature(Icons.favorite_rounded, 0xFFB3261E, s.t('q_fav'), () => open(const FavoritesScreen())),
+        Feature(Icons.bookmark_rounded, 0xFF16457A, s.t('q_later'), () => open(const LaterScreen())),
+        Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'التحميل دون إنترنت' : 'Offline downloads', () => open(const DownloadsScreen())),
+        Feature(Icons.calculate_rounded, 0xFF7A4A1E, s.t('zakat'), () => open(const ZakatScreen())),
+        Feature(Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
+            () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+      ]),
     ]);
   }
 }
@@ -102,7 +111,7 @@ class LaterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final list = s.later;
-    return AppPage(title: s.t('q_later'), children: [
+    return AppPage(title: s.t('q_later'), icon: Icons.bookmark_rounded, children: [
       if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('laterEmpty'), textAlign: TextAlign.center)),
       for (final ref in list) ItemRow(badge: '🔖', title: refTitle(s, ref), onTap: () => openRef(context, ref)),
     ]);
@@ -161,7 +170,7 @@ class _HijriScreenState extends State<HijriScreen> {
       for (var d = 1; d <= len; d++)
         if (_occ['$m-$d'] != null) '${digits(d, s.ar)} ${hm[m - 1]}: ${_occ['$m-$d']![s.ar ? 0 : 1]}',
     ];
-    return AppPage(title: s.t('q_hijri'), children: [
+    return AppPage(title: s.t('q_hijri'), icon: Icons.calendar_month_rounded, children: [
       LabeledCard(
         label: s.t('today'),
         tone: Tone.green,
@@ -345,7 +354,7 @@ class PrayerScreen extends StatelessWidget {
     const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
     final next = order.firstWhere((k) => k != 'sunrise' && t[k]! > local, orElse: () => 'fajr');
     final m = methods[p.method]!;
-    return AppPage(title: s.t('q_prayer'), children: [
+    return AppPage(title: s.t('q_prayer'), icon: Icons.access_time_filled_rounded, children: [
       LabeledCard(
         label: '${p.name} – ${s.ar ? m.ar : m.en}',
         tone: Tone.green,
@@ -379,7 +388,7 @@ class QiblaScreen extends StatelessWidget {
     final s = AppScope.of(context);
     final p = currentPlace(s);
     final q = qiblaDegrees(p.lat, p.lng);
-    return AppPage(title: s.t('q_qibla'), subtitle: '${p.name} – ${s.t('qiblaIs')} ${digits(q.round(), s.ar)}° ${s.t('fromN')}', children: [
+    return AppPage(title: s.t('q_qibla'), icon: Icons.explore_rounded, subtitle: '${p.name} – ${s.t('qiblaIs')} ${digits(q.round(), s.ar)}° ${s.t('fromN')}', children: [
       Center(
         child: SizedBox(
           width: 280,
@@ -473,7 +482,7 @@ class PathsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return AppPage(title: s.t('paths'), subtitle: s.t('pathsD'), children: [
+    return AppPage(title: s.t('paths'), subtitle: s.t('pathsD'), icon: Icons.school_rounded, children: [
       for (final p in learningPaths)
         Builder(builder: (context) {
           final st = _available(s, p);

@@ -79,7 +79,7 @@ class _AskScreenState extends State<AskScreen> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final r = _result;
-    return AppPage(title: s.t('ask'), subtitle: s.t('askD'), children: [
+    return AppPage(title: s.t('ask'), subtitle: s.t('askD'), icon: Icons.question_answer_rounded, children: [
       if (!Server.enabled) LabeledCard(label: s.t('ask'), tone: Tone.gold, child: Text(s.t('askOff'))),
       TextField(
         controller: _q,

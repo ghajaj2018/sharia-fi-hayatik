@@ -18,42 +18,160 @@ void toast(BuildContext c, String m) =>
 class AppPage extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final IconData? icon;
   final List<Widget> children;
-  const AppPage({super.key, required this.title, this.subtitle, required this.children});
+  const AppPage({super.key, required this.title, this.subtitle, this.icon, required this.children});
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          // الصفحة تبدأ تحت شريط الساعة والبطارية حتى لا يغطي السهمين والعنوان
-          child: ListView(padding: EdgeInsets.fromLTRB(16, 18 + MediaQuery.paddingOf(context).top, 16, 30), children: [
-            Row(children: [
-              const NavArrows(),
-              const SizedBox(width: 6),
-              Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
-            ]),
-            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 8), child: Text(subtitle!, style: TextStyle(color: Theme.of(context).hintColor))),
-            const SizedBox(height: 10),
-            ...children,
-            const Divider(height: 40),
-            Center(
-              child: Column(children: [
-                Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-                Text(s.t('waqf'), textAlign: TextAlign.center),
-                const SizedBox(height: 8),
-                Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
-                Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
-                const SizedBox(height: 6),
-                Text(s.t('rights')),
+      body: ListView(padding: EdgeInsets.zero, children: [
+        // ترويسة ملوّنة بأسلوب «إسلام بوك»: شريط أخضر بحواف سفلية مستديرة، وفيه السهمان والعنوان
+        PageHeader(title: title, subtitle: subtitle, icon: icon, topInset: top),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ...children,
+                const Divider(height: 40),
+                Center(
+                  child: Column(children: [
+                    Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+                    Text(s.t('waqf'), textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
+                    Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
+                    const SizedBox(height: 6),
+                    Text(s.t('rights')),
+                  ]),
+                ),
               ]),
             ),
-          ]),
+          ),
         ),
-      ),
+      ]),
     );
   }
+}
+
+/// الترويسة الخضراء للصفحات الداخلية.
+class PageHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final double topInset;
+  const PageHeader({super.key, required this.title, this.subtitle, this.icon, required this.topInset});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.fromLTRB(14, topInset + 10, 18, 22),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: [Color(Brand.green2), Color(Brand.greenDeep)]),
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+          boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const NavArrows(light: true),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+            if (icon != null)
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle, border: Border.all(color: const Color(Brand.goldLight), width: 1.2)),
+                child: Icon(icon, color: const Color(Brand.goldLight), size: 24),
+              ),
+          ]),
+          if (subtitle != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(subtitle!, style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14, height: 1.5)),
+            ),
+        ]),
+      );
+}
+
+/// عنصر في شبكة الأقسام: أيقونة في دائرة ملوّنة وتحتها الاسم.
+class Feature {
+  final IconData icon;
+  final int color;
+  final String title;
+  final String? sub;
+  final VoidCallback onTap;
+  const Feature(this.icon, this.color, this.title, this.onTap, {this.sub});
+}
+
+/// شبكة أقسام بأسلوب «إسلام بوك»: ثلاثة في الصف، بطاقات بيضاء بأيقونات دائرية ملوّنة.
+class FeatureGrid extends StatelessWidget {
+  final List<Feature> items;
+  final int columns;
+  const FeatureGrid({super.key, required this.items, this.columns = 3});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth > 600 ? columns + 2 : columns;
+      final w = (c.maxWidth - (cols - 1) * 10) / cols;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final it in items)
+          SizedBox(
+            width: w,
+            child: Material(
+              color: dark ? const Color(0xFF1E2A22) : const Color(Brand.card),
+              elevation: 1.5,
+              shadowColor: const Color(0x22000000),
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: it.onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+                  child: Column(children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: [Color(it.color), Color.lerp(Color(it.color), Colors.black, .25)!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                      ),
+                      child: Icon(it.icon, color: Colors.white, size: 27),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(it.title, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.3)),
+                    if (it.sub != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(it.sub!, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor, height: 1.3)),
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]);
+    });
+  }
+}
+
+/// عنوان قسم صغير داخل الصفحة.
+class SectionTitle extends StatelessWidget {
+  final String text;
+  const SectionTitle(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        child: Row(children: [
+          Container(width: 4, height: 20, decoration: BoxDecoration(color: const Color(Brand.gold), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: SectionColors.text(context, const Color(Brand.green)))),
+        ]),
+      );
 }
 
 /// بطاقة بعنوان صغير ذهبي، بثلاثة ألوان: عادية، ذهبية، خضراء فاتحة.
@@ -115,19 +233,25 @@ class ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         margin: const EdgeInsets.only(bottom: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           minVerticalPadding: 12,
           onTap: onTap,
           leading: leading ??
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(Brand.softGold), borderRadius: BorderRadius.circular(12)),
-                child: Text(badge, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF5C3F0B))),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: [Color(Brand.green2), Color(Brand.greenDeep)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                ),
+                child: Text(badge, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
               ),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: subtitle == null ? null : Text(subtitle!),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+          trailing: Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Theme.of(context).hintColor.withValues(alpha: .6)),
         ),
       );
 }

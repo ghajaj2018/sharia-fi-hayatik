@@ -12,7 +12,7 @@ class TradeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return AppPage(title: s.t('trade'), subtitle: s.t('tradeD'), children: [
+    return AppPage(title: s.t('trade'), subtitle: s.t('tradeD'), icon: Icons.storefront_rounded, children: [
       ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
       const SizedBox(height: 12),
       Text(s.t('activities'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
@@ -168,7 +168,7 @@ class _ZakatScreenState extends State<ZakatScreen> {
         ]),
       ),
     );
-    return AppPage(title: s.t('zakat'), subtitle: s.t('zakatD'), children: [
+    return AppPage(title: s.t('zakat'), subtitle: s.t('zakatD'), icon: Icons.calculate_rounded, children: [
       LayoutBuilder(
         builder: (c, box) => box.maxWidth > 700
             ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 6, child: form), const SizedBox(width: 16), Expanded(flex: 5, child: result)])

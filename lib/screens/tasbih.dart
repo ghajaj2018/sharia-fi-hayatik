@@ -191,7 +191,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final done = it.target > 0 && c >= it.target;
     final progress = it.target > 0 ? (c / it.target).clamp(0.0, 1.0) : (c % 100) / 100;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return AppPage(title: 'المسبحة الإلكترونية', subtitle: 'اضغط الدائرة للعدّ، واضغط مطوّلاً على أي ذكر لتعديله أو حذفه', children: [
+    return AppPage(title: 'المسبحة الإلكترونية', icon: Icons.radio_button_checked_rounded, subtitle: 'اضغط الدائرة للعدّ، واضغط مطوّلاً على أي ذكر لتعديله أو حذفه', children: [
       SizedBox(
         height: 46,
         child: ListView(scrollDirection: Axis.horizontal, children: [

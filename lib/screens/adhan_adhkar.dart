@@ -128,7 +128,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           ]),
         );
 
-    return AppPage(title: 'الأذان', subtitle: 'أصوات مؤذني الحرمين والسعودية ومصر', children: [
+    return AppPage(title: 'الأذان', icon: Icons.campaign_rounded, subtitle: 'أصوات مؤذني الحرمين والسعودية ومصر', children: [
       if (!Adhan.supported)
         const LabeledCard(label: 'ملاحظة', tone: Tone.gold, child: Text('الأذان عند دخول الوقت والاستماع إلى المؤذنين متاحان في تطبيق الهاتف (أندرويد).')),
       LabeledCard(
@@ -253,7 +253,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         final all = snap.data ?? const <DhikrCategory>[];
         final q = normalizeArabic(_q.trim());
         final list = q.isEmpty ? all : all.where((c) => normalizeArabic(c.title).contains(q) || c.items.any((x) => normalizeArabic(x.text).contains(q))).toList();
-        return AppPage(title: 'الأذكار والأدعية', subtitle: 'من «حصن المسلم» – نصاً وصوتاً', children: [
+        return AppPage(title: 'الأذكار والأدعية', icon: Icons.wb_twilight_rounded, subtitle: 'من «حصن المسلم» – نصاً وصوتاً', children: [
           if (snap.connectionState != ConnectionState.done)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else ...[
@@ -382,7 +382,7 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
   Widget build(BuildContext context) {
     final c = widget.cat;
     final done = _left.where((x) => x == 0).length;
-    return AppPage(title: c.title, subtitle: 'أنجزت ${digits(done, true)} من ${digits(c.items.length, true)} – اضغط على الذكر بعد قوله ليُعدّ', children: [
+    return AppPage(title: c.title, icon: Icons.auto_awesome_rounded, subtitle: 'أنجزت ${digits(done, true)} من ${digits(c.items.length, true)} – اضغط على الذكر بعد قوله ليُعدّ', children: [
       Align(alignment: AlignmentDirectional.centerStart, child: _playBtn(c.audio, label: 'استمع للأذكار كلها')),
       const SizedBox(height: 10),
       for (var i = 0; i < c.items.length; i++)

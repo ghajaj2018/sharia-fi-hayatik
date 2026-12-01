@@ -62,6 +62,7 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
     final s = AppScope.of(context);
     return AppPage(
       title: s.ar ? 'الكتب الستة' : 'The Six Books',
+      icon: Icons.library_books_rounded,
       subtitle: s.ar ? 'البخاري ومسلم وأبو داود والترمذي والنسائي وابن ماجه' : 'Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasai, Ibn Majah',
       children: [
         TextField(

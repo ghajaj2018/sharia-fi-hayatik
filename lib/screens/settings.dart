@@ -33,10 +33,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final v = s.repo.contentVersion;
     final content = v == 'bundled' ? s.t('bundled') : '${s.t('packV')} ${digits(v, s.ar)}';
     return Scaffold(
-      appBar: AppBar(leadingWidth: 116, leading: const NavArrows(always: true), title: Text(s.t('settings'))),
       body: Directionality(
         textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: Column(children: [
+         PageHeader(title: s.t('settings'), subtitle: s.ar ? 'اللغة والمظهر والتحديث وعن التطبيق' : 'Language, appearance, updates and about', icon: Icons.settings_rounded, topInset: MediaQuery.paddingOf(context).top),
+         Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
           LabeledCard(
             label: s.t('settings'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -150,6 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(s.t('privacy')),
             ]),
           ),
+        ])),
         ]),
       ),
     );

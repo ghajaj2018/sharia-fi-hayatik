@@ -66,7 +66,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final s = AppScope.of(context);
     final results = s.repo.search(q, only: only);
     final filters = <(Section?, String)>[(null, s.t('all')), (Section.quran, s.t('quran')), (Section.sunnah, s.t('sunnah')), (Section.trade, s.t('trade'))];
-    return AppPage(title: s.t('search'), children: [
+    return AppPage(title: s.t('search'), icon: Icons.search_rounded, children: [
       TextField(
         autofocus: false,
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.t('q'), border: const OutlineInputBorder()),
@@ -110,7 +110,7 @@ class FavoritesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return AppPage(title: s.t('fav'), children: [
+    return AppPage(title: s.t('fav'), icon: Icons.favorite_rounded, children: [
       if (s.favorites.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('favEmpty'), textAlign: TextAlign.center)),
       for (final ref in s.favorites)
         ItemRow(badge: '♡', title: refTitle(s, ref), onTap: () => openRef(context, ref)),
