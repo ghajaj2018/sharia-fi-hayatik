@@ -122,11 +122,8 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
 # ===== الأذان =====
 need "مؤذنو الحرمين ومصر" 16-home; sleep 4; alive; shot 22-adhan
-grep -q "علي بن أحمد ملا" $OUT/22-adhan.xml && log "صفحة الأذان بمؤذني السعودية ومصر ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
-tap_exact "استمع" 22-adhan; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')
-if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
-shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
-tap_text "متوقف" 22b-adhan; sleep 3; shot 22c-perm
+grep -q "الأذان عند دخول وقت الصلاة" $OUT/22-adhan.xml && log "صفحة الأذان تفتح ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
+tap_text "متوقف" 22-adhan; sleep 3; shot 22c-perm
 # إذن التنبيهات في أندرويد 13+
 tap_exact "Allow" 22c-perm; tap_exact "السماح" 22c-perm; sleep 4; shot 22d-on
 grep -q "رُتّب" $OUT/22d-on.xml && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
@@ -134,6 +131,17 @@ adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات ال�
 need "تجربة الأذان الآن" 22d-on; sleep 4
 adb shell dumpsys notification --noredact | grep -q "adhan_v1_makkah" && log "تنبيه تجربة الأذان ظهر بصوت المؤذن ✓" || { log "تنبيه تجربة الأذان لم يظهر ✗"; FAIL=1; }
 shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
+# الموقع اليدوي: اختيار دولة أخرى (مصر) فتتغير المدينة ويُعاد ترتيب الأذان
+shot 22f-place; need "الدولة" 22f-place; sleep 2; shot 22g-countries
+k=0; until tap_exact "مصر" 22g-countries || [ $k -ge 6 ]; do adb shell input swipe 540 1500 540 900 300; sleep 1; shot 22g-countries; k=$((k+1)); done
+sleep 3; shot 22h-egypt
+grep -q "الموقع: القاهرة" $OUT/22h-egypt.xml && log "اختيار الدولة يدوياً: مصر ← القاهرة ✓" || { log "اختيار الدولة يدوياً لم يعمل ✗"; FAIL=1; }
+grep -q "الهيئة المصرية العامة للمساحة" $OUT/22h-egypt.xml && log "طريقة الحساب تبعت الدولة (الهيئة المصرية) ✓" || log "طريقة الحساب لم تظهر (تنبيه)"
+# الاستماع لمؤذن (بعد تمرير الصفحة إلى قائمة المؤذنين)
+k=0; until grep -q 'content-desc="استمع"' $OUT/22h-egypt.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 700 400; sleep 2; shot 22h-egypt; k=$((k+1)); done
+tap_exact "استمع" 22h-egypt; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')
+if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
+shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
 # ===== الأذكار والأدعية =====
 need "حصن المسلم نصاً وصوتاً" 23-home; sleep 4; alive; shot 24-adhkar

@@ -72,6 +72,8 @@ class AppState extends ChangeNotifier {
   double? get gpsLat => prefs.getDouble('gpsLat');
   double? get gpsLng => prefs.getDouble('gpsLng');
   void setCity(String c, {double? lat, double? lng}) {
+    // طريقة الحساب تتبع البلد الجديد ما لم يخترها المستخدم بعده
+    if (c != city) prefs.remove('method');
     prefs.setString('city', c);
     if (lat != null) prefs.setDouble('gpsLat', lat);
     if (lng != null) prefs.setDouble('gpsLng', lng);

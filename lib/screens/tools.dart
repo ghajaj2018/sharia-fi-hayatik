@@ -220,22 +220,112 @@ String fmtHour(double h, bool ar) {
 ({String name, double lat, double lng, double tz, String method}) currentPlace(AppState s) {
   final now = DateTime.now();
   if (s.city == 'gps' && s.gpsLat != null) {
-    return (name: s.t('myLoc'), lat: s.gpsLat!, lng: s.gpsLng!, tz: now.timeZoneOffset.inMinutes / 60, method: s.method ?? 'mwl');
+    final near = nearestCity(s.gpsLat!, s.gpsLng!);
+    return (
+      name: s.ar ? 'موقعي الحالي (قرب ${near.ar})' : 'My location (near ${near.en})',
+      lat: s.gpsLat!,
+      lng: s.gpsLng!,
+      tz: now.timeZoneOffset.inMinutes / 60,
+      method: s.method ?? near.method,
+    );
   }
-  final c = cities.firstWhere((x) => x.id == s.city, orElse: () => cities.first);
+  final c = cityById(s.city) ?? cities.first;
   return (name: s.ar ? c.ar : c.en, lat: c.lat, lng: c.lng, tz: cityOffset(c, now), method: s.method ?? c.method);
+}
+
+/// البلد الحالي: بلد المدينة المختارة، أو أقرب بلد لموقع الجهاز.
+Country currentCountry(AppState s) {
+  if (s.city == 'gps' && s.gpsLat != null) return nearestCity(s.gpsLat!, s.gpsLng!).c;
+  return (cityById(s.city) ?? cities.first).c;
 }
 
 Future<void> useMyLocation(BuildContext context) async {
   final s = AppScope.of(context);
   try {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      if (context.mounted) toast(context, s.ar ? 'خدمة الموقع (GPS) مغلقة في الهاتف: افتحها ثم حاول مرة أخرى' : 'Location services are off');
+      await Geolocator.openLocationSettings();
+      return;
+    }
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p == LocationPermission.denied || p == LocationPermission.deniedForever) throw Exception();
-    final pos = await Geolocator.getCurrentPosition();
+    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
     s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
+    if (context.mounted) toast(context, s.ar ? 'تم تحديد موقعك ✓' : 'Location set ✓');
   } catch (_) {
     if (context.mounted) toast(context, s.t('noGps'));
+  }
+}
+
+/// عند فتح التطبيق: إن كان الموقع تلقائياً، يُحدَّث بهدوء إذا انتقل المستخدم (أكثر من 10 كم).
+Future<void> refreshMyLocation(AppState s) async {
+  if (s.city != 'gps') return;
+  try {
+    final p = await Geolocator.checkPermission();
+    if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
+    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+    if (s.gpsLat == null || kmBetween(s.gpsLat!, s.gpsLng!, pos.latitude, pos.longitude) > 10) {
+      s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
+    }
+  } catch (_) {}
+}
+
+/// اختيار الموقع: تلقائي من الهاتف، أو يدوي بالبلد ثم المدينة/المنطقة، ثم طريقة الحساب.
+class PlacePicker extends StatelessWidget {
+  const PlacePicker({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = currentPlace(s);
+    final country = currentCountry(s);
+    final gps = s.city == 'gps' && s.gpsLat != null;
+    final list = cities.where((c) => c.country == country.id).toList();
+    return LabeledCard(
+      icon: Icons.place_rounded,
+      accent: SectionColors.apply,
+      label: s.ar ? 'الموقع: ${p.name}' : 'Location: ${p.name}',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        FilledButton.icon(
+          onPressed: () => useMyLocation(context),
+          icon: const Icon(Icons.my_location_rounded),
+          label: Text(gps ? (s.ar ? 'تحديث موقعي تلقائياً' : 'Update my location') : (s.ar ? 'تحديد موقعي تلقائياً (GPS)' : 'Use my location (GPS)')),
+        ),
+        const SizedBox(height: 6),
+        Text(s.ar ? 'أو اختر يدوياً:' : 'Or choose manually:', style: TextStyle(color: Theme.of(context).hintColor)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: country.id,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: s.ar ? 'الدولة' : 'Country', border: const OutlineInputBorder()),
+          items: [for (final c in countries) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en))],
+          onChanged: (v) {
+            if (v != null && v != country.id) s.setCity(cities.firstWhere((c) => c.country == v).id);
+          },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          value: gps ? null : s.city,
+          isExpanded: true,
+          hint: Text(s.ar ? 'المدينة أو المنطقة' : 'City or region'),
+          decoration: InputDecoration(labelText: s.ar ? 'المدينة أو المنطقة' : 'City or region', border: const OutlineInputBorder()),
+          items: [for (final c in list) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en))],
+          onChanged: (v) {
+            if (v != null) s.setCity(v);
+          },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          value: p.method,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: s.t('method'), border: const OutlineInputBorder()),
+          items: [for (final e in methods.entries) DropdownMenuItem(value: e.key, child: Text(s.ar ? e.value.ar : e.value.en))],
+          onChanged: (v) {
+            if (v != null) s.setMethod(v);
+          },
+        ),
+      ]),
+    );
   }
 }
 
@@ -271,31 +361,8 @@ class PrayerScreen extends StatelessWidget {
             ),
         ]),
       ),
-      DropdownButtonFormField<String>(
-        value: s.city,
-        decoration: InputDecoration(labelText: s.t('city'), border: const OutlineInputBorder()),
-        items: [
-          DropdownMenuItem(value: 'gps', child: Text('📍 ${s.t('myLoc')}')),
-          for (final c in cities) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en)),
-        ],
-        onChanged: (v) {
-          if (v == 'gps') {
-            useMyLocation(context);
-          } else if (v != null) {
-            s.setCity(v);
-          }
-        },
-      ),
-      const SizedBox(height: 12),
-      DropdownButtonFormField<String>(
-        value: p.method,
-        decoration: InputDecoration(labelText: s.t('method'), border: const OutlineInputBorder()),
-        items: [for (final e in methods.entries) DropdownMenuItem(value: e.key, child: Text(s.ar ? e.value.ar : e.value.en))],
-        onChanged: (v) {
-          if (v != null) s.setMethod(v);
-        },
-      ),
-      const SizedBox(height: 12),
+      const PlacePicker(),
+      const SizedBox(height: 4),
       Text(s.t('prayerNote'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
     ]);
   }

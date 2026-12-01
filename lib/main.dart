@@ -24,11 +24,15 @@ Future<void> main() async {
   String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}';
   var last = placeKey();
   unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
+  // الموقع التلقائي: يُحدَّث عند الفتح إذا انتقل المستخدم إلى مدينة أخرى
+  unawaited(refreshMyLocation(state));
   state.addListener(() {
     final k = placeKey();
     if (k != last) {
       last = k;
       unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
+  // الموقع التلقائي: يُحدَّث عند الفتح إذا انتقل المستخدم إلى مدينة أخرى
+  unawaited(refreshMyLocation(state));
     }
   });
   // تحديث المادة من الخادم في الخلفية بعد ظهور الواجهة؛ لا ينتظره المستخدم.

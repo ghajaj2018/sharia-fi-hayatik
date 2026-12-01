@@ -7,7 +7,7 @@ import '../logic/adhan.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
-import 'tools.dart' show currentPlace;
+import 'tools.dart' show currentPlace, PlacePicker;
 
 // ========== الأذان ==========
 
@@ -24,6 +24,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
   bool _loading = false;
   int? _pending;
   bool _exact = true;
+  String? _lastPlace;
 
   @override
   void initState() {
@@ -88,6 +89,11 @@ class _AdhanScreenState extends State<AdhanScreen> {
     final on = Adhan.enabled(p);
     final main = Adhan.muezzin(p), fajr = Adhan.fajrMuezzin(p);
     final place = currentPlace(s);
+    if (_lastPlace != null && _lastPlace != place.name) {
+      // تغيّر الموقع: يُعاد ترتيب الأذان (في main) ثم نحدّث العدد
+      Future<void>.delayed(const Duration(milliseconds: 800), _refresh);
+    }
+    _lastPlace = place.name;
     Widget group(String title, String g) => LabeledCard(
           icon: g == 'sa' ? Icons.mosque_rounded : Icons.account_balance_rounded,
           accent: g == 'sa' ? SectionColors.tafsir : SectionColors.message,
@@ -178,6 +184,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           ]),
         ]),
       ),
+      const PlacePicker(),
       group('الحرمان الشريفان والسعودية', 'sa'),
       group('مصر', 'eg'),
       Text('تسجيلات الأذان من مجموعات عامة على الإنترنت، والأسماء كما وردت فيها. ولإيقاف الأذان وقت رفعه: اسحب التنبيه أو اضغط «إيقاف الأذان».',
