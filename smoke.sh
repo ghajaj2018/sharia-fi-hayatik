@@ -204,6 +204,15 @@ adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi
 # صفحة معلومات التطبيق تُظهر أيقونته واسمه كما في الهاتف
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 5; shot 13-appinfo
 grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "اسم التطبيق على الهاتف صحيح ✓" || { log "اسم التطبيق على الهاتف غير صحيح ✗"; FAIL=1; }
+# ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
+gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
+tab(){ gshot; tap_text "$1" g0 >/dev/null && { sleep 4; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
+tab "اكتشف" 40-discover; tab "دروس ومسارات" 41-paths; tab "المكتبة" 42-library
+adb shell input swipe 540 1600 540 800 400; sleep 2; shot 42b-library
+more(){ gshot; tap_text "المزيد" g0 >/dev/null; sleep 3; shot g1; tap_text "$1" g1 >/dev/null && { sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
+more "مواقيت الصلاة" 43-prayer; more "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
+gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
+log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb logcat -d > $OUT/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL
