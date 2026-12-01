@@ -42,7 +42,10 @@ class AppPage extends StatelessWidget {
               child: Column(children: [
                 Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
                 Text(s.t('waqf'), textAlign: TextAlign.center),
-                Text(s.t('credit'), textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
+                Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
+                const SizedBox(height: 6),
                 Text(s.t('rights')),
               ]),
             ),

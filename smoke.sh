@@ -109,6 +109,8 @@ need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
+grep -q "تحت إشراف وحيد بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
+grep -q "فكرة الشيخ" $OUT/14c-six.xml && { log "ما زالت كلمة «فكرة» ظاهرة ✗"; FAIL=1; }
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "النتائج" && ! echo "$RES" | grep -q -E ": [٠0]$" && log "البحث في الكتب الستة يعمل، $RES ✓" || { log "البحث في الكتب الستة لم يُظهر نتائج ($RES) ✗"; FAIL=1; }
