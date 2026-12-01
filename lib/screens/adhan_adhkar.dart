@@ -9,6 +9,7 @@ import 'downloads.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import 'tasbih.dart';
 import 'tools.dart' show currentPlace, PlacePicker;
 
 // ========== الأذان ==========
@@ -256,6 +257,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           if (snap.connectionState != ConnectionState.done)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else ...[
+            FilledButton.icon(
+              onPressed: () => go(context, const TasbihScreen()),
+              icon: const Icon(Icons.touch_app_rounded),
+              label: const Text('المسبحة الإلكترونية'),
+            ),
+            const SizedBox(height: 10),
             if (q.isEmpty)
               GridView.count(
                 crossAxisCount: 3,

@@ -13,6 +13,7 @@ import 'sunnah.dart';
 import 'tools.dart';
 import '../nav.dart';
 import 'adhan_adhkar.dart';
+import 'tasbih.dart';
 import 'trade.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -51,6 +52,10 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(child: _BigTile(icon: 'assets/art/q_adhkar.svg', label: s.t('q_adhkar'), sub: 'حصن المسلم نصاً وصوتاً', onTap: () => go(context, const AdhkarScreen()))),
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: _BigTile(icon: 'assets/art/q_tasbih.svg', label: 'المسبحة الإلكترونية', sub: 'سبّح واحمد وكبّر، وأضف أذكارك بالعدد الذي تريد أو مفتوحاً', onTap: () => go(context, const TasbihScreen())),
             ),
             if (s.lastRead != null && canOpen(r, s.lastRead!))
               Padding(

@@ -24,3 +24,9 @@ double parseNumber(String s) {
   final v = double.tryParse(latin.trim());
   return (v == null || v.isNaN || v < 0) ? 0 : v;
 }
+
+/// الأرقام العربية (٠–٩) والفارسية إلى 0–9 لقراءتها عدداً.
+String toLatinDigits(String s) => s.replaceAllMapped(RegExp('[٠-٩۰-۹]'), (m) {
+      final c = m.group(0)!.codeUnitAt(0);
+      return String.fromCharCode(0x30 + (c >= 0x06F0 ? c - 0x06F0 : c - 0x0660));
+    });

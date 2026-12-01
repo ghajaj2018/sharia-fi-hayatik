@@ -153,6 +153,14 @@ until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr
 [ $ok = 1 ] && log "صوت الأذكار (الشيخ حمد الدريهم) يعمل ✓" || { log "صوت الأذكار لا يعمل ✗"; FAIL=1; }
 shot 24c-playing
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
+# ===== المسبحة الإلكترونية =====
+need "المسبحة الإلكترونية" 16-home; sleep 3; alive; shot 25-tasbih
+grep -q "من ٣٣" $OUT/25-tasbih.xml && log "المسبحة تفتح على «سبحان الله» من ٣٣ ✓" || { log "المسبحة لم تظهر ✗"; FAIL=1; }
+for i in 1 2 3; do tap_text "من ٣٣" 25-tasbih; sleep 1; done; shot 25b-count
+grep -q "٣&#10;من ٣٣" $OUT/25b-count.xml && log "العدّ يعمل: ٣ من ٣٣ ✓" || { log "العدّ لم يعمل ✗"; FAIL=1; }
+need "إضافة ذكر جديد" 25b-count; sleep 2; adb shell input text "test"; sleep 1; shot 25c-add; need "حفظ" 25c-add; sleep 2; shot 25d-added
+grep -q "عدّ مفتوح" $OUT/25d-added.xml && grep -q 'test' $OUT/25d-added.xml && log "إضافة ذكر جديد بعدّ مفتوح ✓" || { log "إضافة ذكر جديد لم تعمل ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
