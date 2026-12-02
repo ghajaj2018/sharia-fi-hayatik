@@ -56,10 +56,10 @@ class LibraryScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       ItemRow(
-        badge: '١٤',
+        badge: '٢٧',
         leading: const CircleAvatar(radius: 21, backgroundColor: Color(Brand.brown), child: Icon(Icons.menu_book_rounded, color: Colors.white)),
         title: 'كتب الشيخ وحيد بالي',
-        subtitle: '١٤ كتاباً تُقرأ في التطبيق، وتعمل دون إنترنت بعد تحميلها',
+        subtitle: '٢٧ كتاباً، منها «سلسلة البدايات في طلب العلم»، تعمل دون إنترنت بعد تحميلها',
         onTap: () => go(context, const WaheedBooksScreen()),
       ),
       ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),

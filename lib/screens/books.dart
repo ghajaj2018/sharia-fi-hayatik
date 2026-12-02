@@ -12,9 +12,10 @@ import '../widgets.dart';
 class WaheedBook {
   final String id, title, desc, author;
   final int pages, size;
-  const WaheedBook(this.id, this.title, this.desc, this.author, this.pages, this.size);
+  final int? series; // رقمه في «سلسلة البدايات في طلب العلم»
+  const WaheedBook(this.id, this.title, this.desc, this.author, this.pages, this.size, [this.series]);
   factory WaheedBook.fromJson(Map<String, dynamic> j) =>
-      WaheedBook('${j['id']}', '${j['title']}', '${j['desc'] ?? ''}', '${j['author'] ?? ''}', j['pages'] as int, j['size'] as int);
+      WaheedBook('${j['id']}', '${j['title']}', '${j['desc'] ?? ''}', '${j['author'] ?? ''}', j['pages'] as int, j['size'] as int, j['series'] as int?);
   String get cover => 'assets/books/$id.jpg';
   String get sizeAr => '${digits((size / 1048576).toStringAsFixed(size > 10 * 1048576 ? 0 : 1), true)} ميجابايت';
 
@@ -49,6 +50,66 @@ class _WaheedBooksScreenState extends State<WaheedBooksScreen> {
     if (mounted) setState(() => (_books = b, _have = have));
   }
 
+  Widget _grid(List<WaheedBook> books) => LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth > 600 ? 4 : 2;
+        final w = (c.maxWidth - (cols - 1) * 12) / cols;
+        return Wrap(spacing: 12, runSpacing: 14, children: [
+          for (final b in books)
+            SizedBox(
+              width: w,
+              child: Semantics(
+                button: true,
+                label: b.title,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b)));
+                    _load();
+                  },
+                  child: ExcludeSemantics(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      AspectRatio(
+                        aspectRatio: .7,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(Brand.goldLight), width: 1.5),
+                            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Stack(fit: StackFit.expand, children: [
+                            Image.asset(b.cover, fit: BoxFit.cover),
+                            if (b.series != null)
+                              PositionedDirectional(
+                                bottom: 6,
+                                end: 6,
+                                child: CircleAvatar(
+                                    radius: 13,
+                                    backgroundColor: const Color(Brand.brown),
+                                    child: Text(digits(b.series!, true), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+                              ),
+                            if (_have.contains(b.id))
+                              const PositionedDirectional(
+                                top: 6,
+                                start: 6,
+                                child: CircleAvatar(radius: 13, backgroundColor: Color(Brand.green), child: Icon(Icons.offline_pin_rounded, size: 17, color: Colors.white)),
+                              ),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(b.title, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.35)),
+                      Text(b.author, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                      Text('${digits(b.pages, true)} صفحة · ${b.sizeAr}',
+                          textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+      });
+
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -56,55 +117,10 @@ class _WaheedBooksScreenState extends State<WaheedBooksScreen> {
       icon: Icons.menu_book_rounded,
       subtitle: '${digits(_books.length, true)} كتاباً · اضغط الكتاب لقراءته، ويُحمَّل مرة واحدة ثم يُقرأ دون إنترنت',
       children: [
-        LayoutBuilder(builder: (context, c) {
-          final cols = c.maxWidth > 600 ? 4 : 2;
-          final w = (c.maxWidth - (cols - 1) * 12) / cols;
-          return Wrap(spacing: 12, runSpacing: 14, children: [
-            for (final b in _books)
-              SizedBox(
-                width: w,
-                child: Semantics(
-                  button: true,
-                  label: b.title,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () async {
-                      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b)));
-                      _load();
-                    },
-                    child: ExcludeSemantics(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        AspectRatio(
-                          aspectRatio: .7,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(Brand.goldLight), width: 1.5),
-                              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Stack(fit: StackFit.expand, children: [
-                              Image.asset(b.cover, fit: BoxFit.cover),
-                              if (_have.contains(b.id))
-                                const PositionedDirectional(
-                                  top: 6,
-                                  start: 6,
-                                  child: CircleAvatar(radius: 13, backgroundColor: Color(Brand.green), child: Icon(Icons.offline_pin_rounded, size: 17, color: Colors.white)),
-                                ),
-                            ]),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(b.title, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.35)),
-                        Text('${digits(b.pages, true)} صفحة · ${b.sizeAr}',
-                            textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-          ]);
-        }),
+        SectionTitle('سلسلة البدايات في طلب العلم (${digits(_books.where((b) => b.series != null).length, true)} كتاباً)'),
+        _grid([..._books.where((b) => b.series != null)]..sort((a, b) => a.series!.compareTo(b.series!))),
+        SectionTitle('كتب أخرى للشيخ'),
+        _grid(_books.where((b) => b.series == null).toList()),
       ],
     );
   }

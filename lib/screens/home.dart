@@ -448,7 +448,7 @@ class _BooksBanner extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
                 Text('كتب الشيخ وحيد بالي', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
                 SizedBox(height: 4),
-                Text('١٤ كتاباً: بداية المتفقه، طريق الصالحين، صحيح الأذكار…', style: TextStyle(color: Color(0xFFFCEFD0), fontSize: 12.5, height: 1.4)),
+                Text('٢٧ كتاباً، منها «سلسلة البدايات في طلب العلم» (١٧ كتاباً)', style: TextStyle(color: Color(0xFFFCEFD0), fontSize: 12.5, height: 1.4)),
               ]),
             ),
             SizedBox(

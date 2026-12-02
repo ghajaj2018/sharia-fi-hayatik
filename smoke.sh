@@ -208,7 +208,7 @@ grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 50-home
 need "المكتبة" 50-home; sleep 3; shot 50b-library
 need "كتب الشيخ وحيد بالي" 50b-library; sleep 4; alive; shot 51-books
-grep -q "بداية المتفقه" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
+grep -q "البداية في العقيدة" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
 need "صحيح الأذكار" 51-books; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "كتاب «صحيح الأذكار» حُمّل وفُتح: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
