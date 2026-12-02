@@ -214,11 +214,12 @@ class _MushafScreenState extends State<MushafScreen> {
       );
 
   /// زر «التفسير» في أسفل المصحف: يفتح تفسير الآية المحددة، أو أول آية في الصفحة.
+  /// (ملاحظة الشيخ وحيد: كان يفتح آخر آية حُدّدت ولو في صفحة أخرى، كالرعد ٤٣ وهو في صفحات إبراهيم والحجر.)
   void _openTafsir() {
-    final f = _selected;
     final list = _pages[_page];
-    final ref = f ?? (list == null || list.isEmpty ? null : (list.first.surah, list.first.ayah));
-    if (ref == null) return;
+    if (list == null || list.isEmpty) return;
+    bool here((int, int)? r) => r != null && list.any((a) => a.surah == r.$1 && a.ayah == r.$2);
+    final ref = here(_playing) ? _playing! : here(_selected) ? _selected! : (list.first.surah, list.first.ayah);
     go(context, AyahScreen(surah: ref.$1, ayah: ref.$2));
   }
 
