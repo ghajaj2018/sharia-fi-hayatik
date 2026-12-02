@@ -184,7 +184,9 @@ class LabeledCard extends StatelessWidget {
   final Tone tone;
   final IconData? icon;
   final Color? accent;
-  const LabeledCard({super.key, required this.label, required this.child, this.tone = Tone.plain, this.icon, this.accent});
+  /// لون العنوان وحده (إن لم يُحدَّد فلون القسم).
+  final Color? titleColor;
+  const LabeledCard({super.key, required this.label, required this.child, this.tone = Tone.plain, this.icon, this.accent, this.titleColor});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -194,7 +196,8 @@ class LabeledCard extends StatelessWidget {
       Tone.plain => null,
     };
     final c = accent ?? (tone == Tone.green ? const Color(Brand.green2) : const Color(Brand.goldText));
-    final title = Text(label, style: TextStyle(fontSize: icon == null ? 13 : 15.5, fontWeight: FontWeight.w800, color: dark ? Color.lerp(c, Colors.white, .45) : c));
+    final tc = titleColor ?? c;
+    final title = Text(label, style: TextStyle(fontSize: icon == null ? 13 : 15.5, fontWeight: FontWeight.w800, color: dark ? Color.lerp(tc, Colors.white, titleColor == null ? .45 : .25) : tc));
     return Card(
       color: bg,
       child: Padding(
@@ -222,6 +225,8 @@ class SectionColors {
   static const message = Color(0xFF8A4B0F); // بني ذهبي
   static const apply = Color(0xFF16457A); // أزرق
   static const video = Color(0xFFB3261E); // أحمر يوتيوب
+  /// عناوين أقسام التفسير الثلاثة بالأحمر — بأمر الشيخ وحيد بالي (٣ ديسمبر ٢٠٢٦).
+  static const heading = Color(0xFFC62828);
   static Color text(BuildContext c, Color x) => Theme.of(c).brightness == Brightness.dark ? Color.lerp(x, Colors.white, .62)! : x;
 }
 

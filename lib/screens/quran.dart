@@ -276,6 +276,7 @@ class AyahScreen extends StatelessWidget {
         LabeledCard(
           icon: Icons.menu_book_rounded,
           accent: SectionColors.tafsir,
+          titleColor: SectionColors.heading,
           label: '${t.source == Manar.source && s.ar ? 'خلاصة التفسير' : s.t('tafsir')}${t.from != t.to ? ' (${n(t.from)}–${n(t.to)})' : ''}',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.tafsir, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 17, height: 1.95, color: SectionColors.text(context, const Color(0xFF14301F)))),
@@ -286,6 +287,7 @@ class AyahScreen extends StatelessWidget {
         LabeledCard(
           icon: Icons.favorite_rounded,
           accent: SectionColors.message,
+          titleColor: SectionColors.heading,
           tone: Tone.gold,
           label: t.source == Manar.source && s.ar ? 'رسالة الآية إليك' : s.t('msg'),
           child: Text(t.message, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 17, height: 1.95, fontWeight: FontWeight.w700, color: SectionColors.text(context, SectionColors.message))),
@@ -293,6 +295,7 @@ class AyahScreen extends StatelessWidget {
         LabeledCard(
           icon: Icons.task_alt_rounded,
           accent: SectionColors.apply,
+          titleColor: SectionColors.heading,
           label: t.source == Manar.source && s.ar ? 'كيف نطبّق هذه الآية في حياتنا العملية؟' : s.t('app'),
           child: Bullets(t.applications, numbered: true, marker: SectionColors.text(context, SectionColors.apply),
               style: TextStyle(fontSize: 16.5, height: 1.9, color: SectionColors.text(context, SectionColors.apply))),
