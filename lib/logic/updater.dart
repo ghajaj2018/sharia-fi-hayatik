@@ -37,8 +37,11 @@ int? buildOfTag(String tag) {
 }
 
 /// اسم ملف التطبيق المناسب لمعالج الهاتف: الحديثة (arm64) أو القديمة (arm 32).
-String apkNameFor(String platformVersion) =>
-    Flavor.lite || platformVersion.contains('"android_arm"') ? 'sharia-fi-hayatik-old-phones.apk' : 'sharia-fi-hayatik.apk';
+String apkNameFor(String platformVersion) => Flavor.lite
+    ? 'sharia-fi-hayatik-old-phones.apk' // الخفيفة تبقى خفيفة
+    : platformVersion.contains('"android_arm"')
+        ? 'sharia-fi-hayatik-32bit.apk' // الكاملة على هاتف 32-بت تبقى كاملة
+        : 'sharia-fi-hayatik.apk';
 
 /// عند فتح التطبيق: إن صدر إصدار أحدث في صفحة الإصدارات، تظهر رسالة «تحديث جديد متاح»
 /// وزر «تحديث الآن» يحمّل الملف المناسب، فيثبّته المستخدم فوق النسخة الحالية وتبقى بياناته.

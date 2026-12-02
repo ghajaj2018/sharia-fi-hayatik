@@ -70,6 +70,7 @@ jobs:
         run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/sharia-fi-hayatik.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/sharia-fi-hayatik-32bit.apk
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/app-x86_64-release.apk
       - name: النسخة الخفيفة (الهواتف القديمة) دون صفحات المصحف والكتب الستة، تُحمَّل بعد التثبيت
         run: |
@@ -124,7 +125,7 @@ jobs:
         run: |
           REL=$(cat release.txt)
           gh release create "v$REL.${{ github.run_number }}" -R "${{ github.repository }}" \
-            apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-old-phones.apk \
+            apk/sharia-fi-hayatik.apk apk/sharia-fi-hayatik-32bit.apk apk/sharia-fi-hayatik-old-phones.apk \
             --title "تطبيق الشريعة في حياتك — الإصدار $REL (البناء ${{ github.run_number }})" \
             --notes-file release_notes.md \
             --latest

@@ -16,7 +16,7 @@ void main() {
   });
   test('ملف الهواتف الحديثة والقديمة', () {
     expect(apkNameFor('3.6.0 (stable) on "android_arm64"'), 'sharia-fi-hayatik.apk');
-    expect(apkNameFor('3.6.0 (stable) on "android_arm"'), 'sharia-fi-hayatik-old-phones.apk');
+    expect(apkNameFor('3.6.0 (stable) on "android_arm"'), 'sharia-fi-hayatik-32bit.apk');
     expect(apkNameFor('3.6.0 (stable) on "android_x64"'), 'sharia-fi-hayatik.apk');
   });
 }

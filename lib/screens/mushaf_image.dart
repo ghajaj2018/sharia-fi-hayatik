@@ -75,6 +75,7 @@ class _LitePage extends StatefulWidget {
 class _LitePageState extends State<_LitePage> {
   static final _mem = <int, Uint8List>{}; // آخر الصفحات المفتوحة في الذاكرة
   static final _client = http.Client();
+  static final _inflight = <int, Future<Uint8List?>>{};
   Uint8List? _b;
   bool _failed = false;
 
@@ -94,49 +95,78 @@ class _LitePageState extends State<_LitePage> {
     }
   }
 
+  /// صفحة من الجهاز، وإلا من الإنترنت بثلاث محاولات ثم تُحفظ على الجهاز.
+  static Future<Uint8List?> fetch(int p, String ext) {
+    if (p < 1 || p > 604) return Future.value(null);
+    final m = _mem[p];
+    if (m != null) return Future.value(m);
+    return _inflight[p] ??= () async {
+      try {
+        final rel = Downloads.mushafRel(p, ext);
+        final local = await Downloads.readLocal(rel);
+        Uint8List? b = local == null ? null : Uint8List.fromList(local);
+        for (var i = 0; b == null && i < 3; i++) {
+          try {
+            final r = await _client.get(Uri.parse(Downloads.mushafUrl(p, ext))).timeout(Duration(seconds: 20 + i * 20));
+            if (r.statusCode == 200 && r.bodyBytes.length > 1000) {
+              b = r.bodyBytes;
+              await Downloads.saveLocal(rel, b);
+            }
+          } catch (_) {}
+          if (b == null) await Future.delayed(Duration(seconds: 1 + i * 2));
+        }
+        if (b != null) {
+          _mem[p] = b;
+          if (_mem.length > 14) _mem.remove(_mem.keys.first);
+        }
+        return b;
+      } finally {
+        _inflight.remove(p);
+      }
+    }();
+  }
+
   Future<void> _load() async {
     final p = widget.page;
-    var b = _mem[p];
-    if (b == null) {
-      final rel = Downloads.mushafRel(p, widget.ext);
-      final local = await Downloads.readLocal(rel);
-      if (local != null) {
-        b = Uint8List.fromList(local);
-      } else {
-        try {
-          final r = await _client.get(Uri.parse(Downloads.mushafUrl(p, widget.ext))).timeout(const Duration(seconds: 25));
-          if (r.statusCode == 200 && r.bodyBytes.length > 1000) {
-            b = r.bodyBytes;
-            Downloads.saveLocal(rel, b);
-          }
-        } catch (_) {}
-      }
-      if (b != null) {
-        _mem[p] = b;
-        if (_mem.length > 12) _mem.remove(_mem.keys.first);
-      }
-    }
+    final b = await fetch(p, widget.ext);
     if (!mounted || widget.page != p) return;
     setState(() => (_b = b, _failed = b == null));
+    // تجهيز الصفحات المجاورة حتى يكون التقليب فورياً
+    if (b != null) {
+      for (final n in [p + 1, p - 1, p + 2]) {
+        fetch(n, widget.ext);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_b != null) return Image.memory(_b!, fit: BoxFit.fill, gaplessPlayback: true);
     if (_failed) {
-      return Stack(fit: StackFit.expand, children: [
-        widget.fallback,
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xEE0E5A32), borderRadius: BorderRadius.circular(10)),
-            child: const Text('صورة الصفحة تحتاج اتصالاً أول مرة، أو حمّل صفحات المصحف من «التحميل دون إنترنت»',
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 12.5)),
+      // لا نعرض نصاً بديلاً بصمت: الصفحة الأصلية لم تصل، فنقول ذلك ونتيح إعادة المحاولة
+      return Container(
+        color: const Color(0xFFFFFDF6),
+        padding: const EdgeInsets.all(24),
+        alignment: Alignment.center,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.wifi_off_rounded, size: 46, color: Color(0xFF0E5A32)),
+          const SizedBox(height: 12),
+          Text('لم تصل صورة الصفحة ${widget.page} من مصحف المدينة',
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF0E5A32))),
+          const SizedBox(height: 8),
+          const Text('هذه نسخة الهواتف القديمة: تُحمَّل الصفحة من الإنترنت أول مرة ثم تبقى على الهاتف. تأكد من الاتصال ثم أعد المحاولة، أو حمّل صفحات المصحف كلها مرة واحدة من «التحميل دون إنترنت».',
+              textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () {
+              setState(() => _failed = false);
+              _load();
+            },
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('إعادة المحاولة'),
           ),
-        ),
-      ]);
+        ]),
+      );
     }
     return const Center(child: CircularProgressIndicator());
   }
