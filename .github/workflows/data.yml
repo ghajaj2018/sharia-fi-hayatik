@@ -48,6 +48,10 @@ jobs:
             : > up-$T.txt
             for f in $T/*; do b=$(basename "$f"); s=$(stat -c %s "$f"); grep -qx "$b $s" have-$T.txt || echo "$f" >> up-$T.txt; done
             echo "$T: للرفع $(wc -l < up-$T.txt) ملفاً"
-            [ -s up-$T.txt ] && xargs -a up-$T.txt -n 25 -d '\n' gh release upload $T -R "$R" --clobber
+            # ملفاً ملفاً مع استراحة قصيرة، وإعادة المحاولة إن طلبت GitHub التمهّل
+            while read f; do
+              for k in 1 2 3 4; do gh release upload $T -R "$R" --clobber "$f" && break; echo "انتظار ثم إعادة: $f"; sleep $((60*k)); done
+              sleep 1
+            done < up-$T.txt
           done
           echo "تم الرفع ✓"
