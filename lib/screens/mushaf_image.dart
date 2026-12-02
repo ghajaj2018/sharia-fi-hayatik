@@ -105,9 +105,10 @@ class _LitePageState extends State<_LitePage> {
         final rel = Downloads.mushafRel(p, ext);
         final local = await Downloads.readLocal(rel);
         Uint8List? b = local == null ? null : Uint8List.fromList(local);
-        for (var i = 0; b == null && i < 3; i++) {
+        final urls = Flavor.mirrors(Downloads.mushafUrl(p, ext));
+        for (var i = 0; b == null && i < 3 * urls.length; i++) {
           try {
-            final r = await _client.get(Uri.parse(Downloads.mushafUrl(p, ext))).timeout(Duration(seconds: 20 + i * 20));
+            final r = await _client.get(Uri.parse(urls[i % urls.length])).timeout(Duration(seconds: 20 + (i ~/ urls.length) * 20));
             if (r.statusCode == 200 && r.bodyBytes.length > 1000) {
               b = r.bodyBytes;
               await Downloads.saveLocal(rel, b);

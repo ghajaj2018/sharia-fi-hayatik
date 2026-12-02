@@ -1,0 +1,49 @@
+# «ملفات البيانات»: إصدار ثابت (data-files) يحمل الكتب وصفحات المصحف والكتب الستة وأصوات الأذكار.
+# ملفات الإصدارات في GitHub بلا حدّ للحجم الكلي ولا لكمية التحميل، فيحمّل منها التطبيق أولاً،
+# وتبقى روابط المستودع احتياطاً. يُرفع ما ينقص أو ما تغيّر حجمه فقط.
+name: data-files
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'books/**'
+      - 'assets/mushaf/pages/**'
+      - 'assets/data/six_books.json'
+      - 'assets/data/adhkar.json'
+      - '.github/workflows/data.yml'
+concurrency: { group: data-files, cancel-in-progress: false }
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: تجهيز الملفات بأسمائها
+        run: |
+          mkdir -p data
+          for f in books/waheed/*.pdf; do cp "$f" "data/book-$(basename "$f")"; done
+          for f in assets/mushaf/pages/*; do cp "$f" "data/mushaf-$(basename "$f")"; done
+          cp assets/data/six_books.json data/six_books.json
+          # أصوات الأذكار: نسخة عندنا حتى لا نعتمد على مستودع غيرنا
+          BASE=https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569
+          python3 -c "import json,re;s=open('assets/data/adhkar.json').read();print('\n'.join(sorted(set(re.findall(r'\"(/audio/[^\"]+\.mp3)\"',s)))))" > list.txt
+          while read p; do curl -sfL --retry 4 -o "data/adhkar-$(basename "$p")" "$BASE$p" || echo "تعذّر: $p"; done < list.txt
+          ls data | wc -l; du -sh data
+      - name: إنشاء إصدار «ملفات البيانات» إن لم يوجد
+        run: |
+          gh release view data-files -R "$R" >/dev/null 2>&1 || gh release create data-files -R "$R" --prerelease --latest=false \
+            --title "ملفات البيانات (لا تُحذف)" --notes "ملفات يحمّلها التطبيق: كتب الشيخ وحيد بالي، وصفحات المصحف، والكتب الستة، وأصوات الأذكار. ليست إصداراً للتثبيت."
+      - name: رفع الناقص أو المتغيّر فقط
+        run: |
+          gh api --paginate "repos/$R/releases/$(gh api repos/$R/releases/tags/data-files -q .id)/assets?per_page=100" -q '.[]|"\(.name) \(.size)"' > have.txt
+          n=0; for f in data/*; do b=$(basename "$f"); s=$(stat -c %s "$f")
+            if ! grep -qx "$b $s" have.txt; then echo "$f" >> up.txt; n=$((n+1)); fi; done
+          echo "للرفع: $n ملفاً"
+          [ -f up.txt ] || exit 0
+          xargs -a up.txt -n 25 -d '\n' gh release upload data-files -R "$R" --clobber
+          echo "تم الرفع ✓"

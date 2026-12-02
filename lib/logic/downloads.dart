@@ -60,17 +60,21 @@ class Downloads extends ChangeNotifier {
         final (url, rel) = files[j];
         if (await audio.localAudio(rel) == null) {
           var ok = false;
+          final urls = Flavor.mirrors(url);
           for (var attempt = 0; attempt < 3 && !ok && !_cancel; attempt++) {
-            try {
-              final r = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
-              if (r.statusCode == 200 && r.bodyBytes.length > 500) {
-                await audio.saveAudio(rel, r.bodyBytes);
-                ok = true;
-              } else {
-                lastError = 'HTTP ${r.statusCode}';
+            for (final u in urls) {
+              if (ok) break;
+              try {
+                final r = await _client.get(Uri.parse(u)).timeout(const Duration(seconds: 60));
+                if (r.statusCode == 200 && r.bodyBytes.length > 500) {
+                  await audio.saveAudio(rel, r.bodyBytes);
+                  ok = true;
+                } else {
+                  lastError = 'HTTP ${r.statusCode}';
+                }
+              } catch (e) {
+                lastError = '$e';
               }
-            } catch (e) {
-              lastError = '$e';
             }
           }
           if (!ok) failed++;
@@ -113,8 +117,9 @@ class Downloads extends ChangeNotifier {
     notifyListeners();
     var last = DateTime.now();
     var ok = false;
-    for (var attempt = 0; attempt < 3 && !ok && !_cancel; attempt++) {
-      ok = await audio.fetchTo(url, rel, (g, t) {
+    final urls = Flavor.mirrors(url);
+    for (var attempt = 0; attempt < 3 * urls.length && !ok && !_cancel; attempt++) {
+      ok = await audio.fetchTo(urls[attempt % urls.length], rel, (g, t) {
         done = g;
         total = t;
         if (DateTime.now().difference(last).inMilliseconds > 250) {

@@ -35,6 +35,32 @@ class Server {
 class Flavor {
   static const lite = bool.fromEnvironment('LITE');
   static const raw = 'https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/main/';
+  /// «ملفات البيانات»: إصدار ثابت في GitHub (data-files) تُرفع إليه الكتب وصفحات المصحف والكتب الستة وأصوات الأذكار.
+  /// ملفات الإصدارات بلا حدّ للحجم الكلي ولا لكمية التحميل، فهي الطريق الأول، والروابط القديمة احتياط.
+  static const data = 'https://github.com/ghajaj2018/sharia-fi-hayatik/releases/download/data-files/';
+  static const adhkarBase = 'https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569';
+
+  /// اسم الملف في «ملفات البيانات» لرابط أصلي، أو null إن لم يكن له نسخة هناك.
+  static String? dataName(String url) {
+    if (url.startsWith(raw)) {
+      final p = url.substring(raw.length);
+      final b = RegExp(r'^books/waheed/(\w+)\.pdf$').firstMatch(p);
+      if (b != null) return 'book-${b[1]}.pdf';
+      final g = RegExp(r'^assets/mushaf/pages/(page\d+\.\w+)$').firstMatch(p);
+      if (g != null) return 'mushaf-${g[1]}';
+      if (p == 'assets/data/six_books.json') return 'six_books.json';
+    } else if (url.startsWith('$adhkarBase/audio/')) {
+      return 'adhkar-${url.split('/').last}';
+    }
+    return null;
+  }
+
+  /// روابط الملف بالترتيب: «ملفات البيانات» أولاً، ثم الرابط الأصلي.
+  static List<String> mirrors(String url) {
+    final n = dataName(url);
+    return [if (n != null) '$data$n', url];
+  }
+
   static String get nameAr => lite ? 'نسخة الهواتف القديمة (الخفيفة)' : 'نسخة الهواتف الحديثة (الكاملة)';
 }
 

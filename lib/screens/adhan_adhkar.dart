@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../logic/adhan.dart';
@@ -214,7 +215,7 @@ class DhikrCategory {
 /// «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، بصوت الشيخ حمد الدريهم.
 /// النص في assets/data/adhkar.json (من مشروع rn0x/Adhkar-json)، والصوت يُشغَّل من المشروع نفسه.
 class Adhkar {
-  static const audioBase = 'https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569';
+  static const audioBase = Flavor.adhkarBase;
   static List<DhikrCategory>? _all;
 
   static List<DhikrCategory> parse(String body) => [
@@ -357,7 +358,21 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
     }
     setState(() => (_playing = url, _loading = true));
     try {
-      await _player.setAudioSource(AudioSource.uri(await adhkarSource(url)));
+      // من الجهاز إن حُمّل، وإلا من «ملفات البيانات» ثم الرابط الأصلي
+      final local = await adhkarSource(url);
+      final tries = local.isScheme('file') ? [local] : [for (final m in Flavor.mirrors(url)) Uri.parse(m)];
+      Object? err;
+      var ok = false;
+      for (final u in tries) {
+        try {
+          await _player.setAudioSource(AudioSource.uri(u));
+          ok = true;
+          break;
+        } catch (e) {
+          err = e;
+        }
+      }
+      if (!ok) throw err ?? StateError('audio');
       if (mounted) setState(() => _loading = false);
       await _player.play();
     } catch (_) {
