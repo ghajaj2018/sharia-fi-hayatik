@@ -405,18 +405,19 @@ class _PrayerCardState extends State<_PrayerCard> {
               ),
             ),
             Row(children: [
-              for (final k in five)
+              // الشروق بعد الفجر (بأمر المالك ٣ ديسمبر)، وليس صلاةً فلا يكون «القادمة»
+              for (final k in const ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'])
                 Expanded(
                   child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
                     decoration: BoxDecoration(
                       color: k == next ? const Color(Brand.goldLight) : const Color(0x1FFFFFFF),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(children: [
-                      Text(s.t('p_$k'), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : white, fontSize: 12, fontWeight: FontWeight.w700)),
-                      FittedBox(child: Text(fmtHour(t[k]!, ar), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : white, fontSize: 12.5, fontWeight: FontWeight.w800))),
+                      FittedBox(child: Text(s.t('p_$k'), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : (k == 'sunrise' ? const Color(Brand.goldLight) : white), fontSize: 12, fontWeight: FontWeight.w700))),
+                      FittedBox(child: Text(fmtHour(t[k]!, ar), style: TextStyle(color: k == next ? const Color(Brand.brownDeep) : (k == 'sunrise' ? const Color(Brand.goldLight) : white), fontSize: 12.5, fontWeight: FontWeight.w800))),
                     ]),
                   ),
                 ),

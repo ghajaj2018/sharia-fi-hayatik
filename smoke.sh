@@ -32,6 +32,7 @@ adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
+grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
 grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقسام بالأيقونات ظاهرة ✓" || log "شبكة الأقسام لم تظهر كاملة في أول الشاشة (تنبيه)"
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
 need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
