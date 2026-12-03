@@ -244,6 +244,24 @@ CODE=$(curl -s -m 60 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$SU/funct
 log "خادم «اسأل» مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
 case "$ANS" in الجواب|"لا توجد مادة كافية") log "«اسأل الموسوعة» يجيب من الخادم: «$ANS» ✓";; *) log "«اسأل الموسوعة» لم يُجب: «${ANS:-لا رد}» (تنبيه)";; esac
 alive
+# ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
+more "الوضوء · الفاتحة" 80-learn
+grep -q "الوضوء" $OUT/80-learn.xml && grep -q "تعلّم الصلاة" $OUT/80-learn.xml && log "شاشة «تعلّم» فيها الوضوء والفاتحة والصلاة ✓" || { log "شاشة «تعلّم» لم تظهر ✗"; FAIL=1; }
+tap_text "صفته خطوة بخطوة" 80-learn >/dev/null; sleep 3; shot 81-wudu; alive
+grep -q "فروض الوضوء" $OUT/81-wudu.xml && log "درس الوضوء يفتح ✓" || { log "درس الوضوء لم يفتح ✗"; FAIL=1; }
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 500 300; sleep 1; done; shot 82-wudu-end
+grep -q "نواقض الوضوء" $OUT/82-wudu-end.xml && log "درس الوضوء فيه النواقض ✓" || log "نواقض الوضوء لم تظهر في الصورة (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 2; tap_text "تعلّم الصلاة" 80-learn >/dev/null; sleep 3; shot 83-salah; alive
+grep -q "صفة الصلاة" $OUT/83-salah.xml && log "درس الصلاة يفتح ✓" || { log "درس الصلاة لم يفتح ✗"; FAIL=1; }
+more "الحج والعمرة" 84-hajj
+grep -q "مناسك العمرة" $OUT/84-hajj.xml && grep -q "زيارة المسجد النبوي" $OUT/84-hajj.xml && log "شاشة «الحج والعمرة» فيها العمرة والحج والمسجد النبوي ✓" || { log "شاشة الحج والعمرة لم تظهر ✗"; FAIL=1; }
+tap_text "طريقة أدائها خطوة بخطوة" 84-hajj >/dev/null; sleep 3; shot 85-umrah; alive
+grep -q "الإحرام من الميقات" $OUT/85-umrah.xml && log "درس العمرة يفتح ✓" || { log "درس العمرة لم يفتح ✗"; FAIL=1; }
+more "المساجد القريبة" 86-mosques
+grep -q "افتح الخريطة" $OUT/86-mosques.xml && log "شاشة المساجد القريبة ✓" || { log "شاشة المساجد القريبة لم تظهر ✗"; FAIL=1; }
+tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
+adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
+adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
 gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
 # ===== نسخة الهواتف القديمة (الخفيفة) =====

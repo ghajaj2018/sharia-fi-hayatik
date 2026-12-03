@@ -57,5 +57,6 @@ flutter:
     - assets/art/
     - assets/books/
     - assets/books/pdf/
+    - assets/learn/
     - assets/mushaf/
     - assets/mushaf/pages/
