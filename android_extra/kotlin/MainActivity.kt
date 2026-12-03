@@ -1,0 +1,42 @@
+package org.waqf.sharia_fi_hayatik
+
+import android.content.Intent
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+/** قناة بين التطبيق وأندرويد: الصامت بعد الأذان، ومصغّرة مواقيت الصلاة. */
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.waqf/native").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "hasDnd" -> result.success(SilentReceiver.hasAccess(this))
+                    "openDnd" -> {
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "silentSchedule" -> {
+                        val raw = call.argument<List<List<Number>>>("slots") ?: emptyList()
+                        result.success(SilentReceiver.schedule(this, raw.map { Pair(it[0].toLong(), it[1].toLong()) }))
+                    }
+                    "silentNow" -> {
+                        val min = call.argument<Int>("minutes") ?: 1
+                        result.success(SilentReceiver.applyNow(this, System.currentTimeMillis() + min * 60_000L))
+                    }
+                    "ringerMode" -> result.success(SilentReceiver.ringerMode(this))
+                    "widgetData" -> {
+                        PrayerWidget.save(this, call.argument<String>("json") ?: "{}")
+                        result.success(PrayerWidget.count(this))
+                    }
+                    "widgetCount" -> result.success(PrayerWidget.count(this))
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("native", e.message, null)
+            }
+        }
+    }
+}

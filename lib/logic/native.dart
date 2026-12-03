@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:hijri/hijri_calendar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../screens/tools.dart' show fmtHour, hijriMonths, gregMonths;
+import '../util/arabic.dart';
+import 'prayer.dart';
+
+/// قناة أندرويد (android_extra/kotlin/MainActivity.kt): الصامت بعد الأذان، ومصغّرة مواقيت الصلاة.
+class NativeBridge {
+  static const _ch = MethodChannel('org.waqf/native');
+  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static Future<T?> _call<T>(String m, [Map<String, Object?>? a]) async {
+    if (!supported) return null;
+    try {
+      return await _ch.invokeMethod<T>(m, a);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ===== الصامت بعد الأذان =====
+  static bool silentOn(SharedPreferences p) => p.getBool('silent_on') ?? false;
+  static int silentMinutes(SharedPreferences p) => p.getInt('silent_min') ?? 60;
+  /// بعد كم دقيقة من دخول الوقت يبدأ الصامت (حتى ينتهي الأذان).
+  static const afterAdhanMin = 5;
+
+  static Future<bool> hasDnd() async => await _call<bool>('hasDnd') ?? false;
+  static Future<void> openDnd() async => _call('openDnd');
+  static Future<bool> silentNow(int minutes) async => await _call<bool>('silentNow', {'minutes': minutes}) ?? false;
+  static Future<int?> ringerMode() => _call<int>('ringerMode');
+
+  /// فترات الصامت للأيام السبعة القادمة: من (الوقت + ٥ دقائق) إلى (ذلك + المدة المختارة).
+  static List<(int, int)> silentSlots(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place, {DateTime? from}) {
+    final now = (from ?? DateTime.now()).toUtc();
+    final out = <(int, int)>[];
+    final dur = silentMinutes(p);
+    for (var d = 0; d < 7; d++) {
+      final day = (from ?? DateTime.now()).add(Duration(days: d));
+      final t = prayerTimes(day, place.lat, place.lng, place.tz, place.method);
+      for (final k in const ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+        if (!(p.getBool('adhan_$k') ?? true)) continue;
+        final at = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round() + afterAdhanMin));
+        final end = at.add(Duration(minutes: dur));
+        if (end.isAfter(now)) out.add((at.millisecondsSinceEpoch, end.millisecondsSinceEpoch));
+      }
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return out.take(40).toList();
+  }
+
+  static Future<int> scheduleSilent(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
+    final slots = silentOn(p) ? silentSlots(p, place) : const <(int, int)>[];
+    return await _call<int>('silentSchedule', {
+          'slots': [for (final s in slots) [s.$1, s.$2]]
+        }) ??
+        0;
+  }
+
+  // ===== مصغّرة مواقيت الصلاة =====
+  /// بيانات ٧ أيام بنصوص جاهزة (أرقام عربية)، كما في بطاقة الرئيسية.
+  static String widgetJson(({String name, double lat, double lng, double tz, String method}) place, {DateTime? from}) {
+    final start = from ?? DateTime.now();
+    const keys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    const ar = {'fajr': 'الفجر', 'sunrise': 'الشروق', 'dhuhr': 'الظهر', 'asr': 'العصر', 'maghrib': 'المغرب', 'isha': 'العشاء'};
+    const wd = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+    final days = [];
+    for (var d = 0; d < 7; d++) {
+      final day = DateTime(start.year, start.month, start.day).add(Duration(days: d));
+      final t = prayerTimes(day, place.lat, place.lng, place.tz, place.method);
+      final h = HijriCalendar.fromDate(day);
+      days.add({
+        'd': '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
+        'hijri': '${digits(h.hDay, true)} ${hijriMonths(true)[h.hMonth - 1]} ${digits(h.hYear, true)}هـ',
+        'greg': '${wd[day.weekday - 1]}، ${digits(day.day, true)} ${gregMonths(true)[day.month - 1]} ${digits(day.year, true)}م',
+        't': [
+          for (final k in keys)
+            {
+              'k': k,
+              'n': ar[k],
+              's': fmtHour(t[k]!, true),
+              'ms': DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round())).millisecondsSinceEpoch,
+            }
+        ],
+      });
+    }
+    return jsonEncode({'place': place.name, 'days': days});
+  }
+
+  /// يحدّث المصغّرة؛ ويعيد عدد المصغّرات الموضوعة على الشاشة.
+  static Future<int> updateWidget(({String name, double lat, double lng, double tz, String method}) place) async =>
+      await _call<int>('widgetData', {'json': widgetJson(place)}) ?? 0;
+  static Future<int> widgetCount() async => await _call<int>('widgetCount') ?? 0;
+}

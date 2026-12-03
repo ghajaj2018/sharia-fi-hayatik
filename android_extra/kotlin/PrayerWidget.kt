@@ -1,0 +1,119 @@
+package org.waqf.sharia_fi_hayatik
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.widget.RemoteViews
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * مصغّرة مواقيت الصلاة على شاشة الهاتف (أمر المالك ٣ ديسمبر): البطاقة الخضراء نفسها التي في الرئيسية.
+ * التطبيق يحفظ مواقيت ٧ أيام قادمة (نصوصاً جاهزة بالأرقام العربية)، والمصغّرة تختار اليوم والصلاة القادمة،
+ * وتحدّث نفسها عند كل صلاة وعند منتصف الليل.
+ */
+class PrayerWidget : AppWidgetProvider() {
+    companion object {
+        private const val PREFS = "waqf_widget"
+        const val TICK = "org.waqf.sharia_fi_hayatik.WIDGET_TICK"
+        private val names = intArrayOf(R.id.w_n0, R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4, R.id.w_n5)
+        private val times = intArrayOf(R.id.w_t0, R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5)
+        private val cells = intArrayOf(R.id.w_c0, R.id.w_c1, R.id.w_c2, R.id.w_c3, R.id.w_c4, R.id.w_c5)
+
+        fun save(c: Context, json: String) {
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("data", json).apply()
+            refresh(c)
+        }
+
+        fun count(c: Context): Int = AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, PrayerWidget::class.java)).size
+
+        fun refresh(c: Context) {
+            val m = AppWidgetManager.getInstance(c)
+            val ids = m.getAppWidgetIds(ComponentName(c, PrayerWidget::class.java))
+            if (ids.isNotEmpty()) update(c, m, ids)
+        }
+
+        private fun tickAt(c: Context, at: Long) {
+            val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val p = PendingIntent.getBroadcast(c, 8300, Intent(c, PrayerWidget::class.java).setAction(TICK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC, at, p) else am.set(AlarmManager.RTC, at, p)
+        }
+
+        fun update(c: Context, m: AppWidgetManager, ids: IntArray) {
+            val v = RemoteViews(c.packageName, R.layout.prayer_widget)
+            val open = c.packageManager.getLaunchIntentForPackage(c.packageName)
+            if (open != null) {
+                v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 8301, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            }
+            val now = System.currentTimeMillis()
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+            try {
+                val data = JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}") ?: "{}")
+                val days = data.optJSONArray("days")
+                var di = -1
+                if (days != null) for (i in 0 until days.length()) if (days.getJSONObject(i).optString("d") == today) { di = i; break }
+                if (di < 0 || days == null) {
+                    v.setTextViewText(R.id.w_place, data.optString("place", "تطبيق الشريعة في حياتك"))
+                    v.setTextViewText(R.id.w_next, "افتح التطبيق لتحديث المواقيت")
+                } else {
+                    val d = days.getJSONObject(di)
+                    val t = d.getJSONArray("t")
+                    v.setTextViewText(R.id.w_place, data.optString("place"))
+                    v.setTextViewText(R.id.w_hijri, d.optString("hijri"))
+                    v.setTextViewText(R.id.w_greg, d.optString("greg"))
+                    // الصلاة القادمة (الشروق ليس صلاة)، وإن انقضت صلوات اليوم فالفجر غداً
+                    var next = -1
+                    for (i in 0 until t.length()) {
+                        val x = t.getJSONObject(i)
+                        if (x.optString("k") != "sunrise" && x.getLong("ms") > now) { next = i; break }
+                    }
+                    var nextName: String
+                    var nextTime: String
+                    var nextMs: Long
+                    if (next >= 0) {
+                        val x = t.getJSONObject(next); nextName = x.getString("n"); nextTime = x.getString("s"); nextMs = x.getLong("ms")
+                    } else if (di + 1 < days.length()) {
+                        val x = days.getJSONObject(di + 1).getJSONArray("t").getJSONObject(0); nextName = x.getString("n"); nextTime = x.getString("s"); nextMs = x.getLong("ms")
+                    } else {
+                        nextName = ""; nextTime = ""; nextMs = now + 3600_000L
+                    }
+                    v.setTextViewText(R.id.w_next, if (nextName.isEmpty()) "افتح التطبيق لتحديث المواقيت" else "الصلاة القادمة: $nextName  $nextTime")
+                    for (i in 0 until minOf(6, t.length())) {
+                        val x = t.getJSONObject(i)
+                        val hl = i == next || (next < 0 && i == 0)
+                        v.setTextViewText(names[i], x.getString("n"))
+                        v.setTextViewText(times[i], x.getString("s"))
+                        v.setInt(cells[i], "setBackgroundResource", if (hl) R.drawable.widget_cell_next else R.drawable.widget_cell)
+                        val col = if (hl) Color.parseColor("#4E2C0E") else if (x.optString("k") == "sunrise") Color.parseColor("#E2C072") else Color.WHITE
+                        v.setTextColor(names[i], col)
+                        v.setTextColor(times[i], col)
+                    }
+                    // تحديث عند الصلاة القادمة، وعند منتصف الليل
+                    val cal = java.util.Calendar.getInstance()
+                    cal.timeInMillis = now; cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 30)
+                    tickAt(c, minOf(nextMs + 30_000L, cal.timeInMillis))
+                }
+            } catch (e: Exception) {
+                v.setTextViewText(R.id.w_next, "افتح التطبيق لتحديث المواقيت")
+            }
+            m.updateAppWidget(ids, v)
+        }
+    }
+
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = update(c, m, ids)
+
+    override fun onReceive(c: Context, i: Intent) {
+        super.onReceive(c, i)
+        if (i.action == TICK || i.action == Intent.ACTION_TIME_CHANGED || i.action == Intent.ACTION_TIMEZONE_CHANGED || i.action == Intent.ACTION_DATE_CHANGED) refresh(c)
+    }
+}

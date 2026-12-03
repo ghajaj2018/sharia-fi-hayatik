@@ -44,7 +44,18 @@ jobs:
           grep -q 'POST_NOTIFICATIONS' $M || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' $M
           grep -q 'ScheduledNotificationReceiver' $M || sed -i 's#</application>#    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/><action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver>\n    </application>#' $M
           python3 tools/patch_gradle_desugar.py
-          grep -n "receiver\|POST_NOTIFICATIONS" $M
+          # الصامت بعد الأذان، ومصغّرة مواقيت الصلاة (شيفرة أندرويد في android_extra)
+          K=android/app/src/main/kotlin/org/waqf/sharia_fi_hayatik
+          mkdir -p $K android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/res/drawable
+          rm -f $K/MainActivity.java android/app/src/main/java/org/waqf/sharia_fi_hayatik/MainActivity.java
+          cp android_extra/kotlin/*.kt $K/
+          cp android_extra/res/layout/* android/app/src/main/res/layout/
+          cp android_extra/res/xml/* android/app/src/main/res/xml/
+          cp android_extra/res/drawable/* android/app/src/main/res/drawable/
+          grep -q 'ACCESS_NOTIFICATION_POLICY' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>\n    <application#' $M
+          grep -q 'SilentReceiver' $M || sed -i 's#</application>#    <receiver android:exported="false" android:name=".SilentReceiver"/>\n        <receiver android:exported="true" android:name=".PrayerWidget" android:label="مواقيت الصلاة"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info"/></receiver>\n    </application>#' $M
+          grep -n "receiver\|POST_NOTIFICATIONS\|NOTIFICATION_POLICY" $M
+          ls $K
       - name: فهرس البحث الذكي من «التفسير الإيماني العملي»
         run: python3 tools/smart/build_index.py
       - name: كتب الشيخ وحيد الصغيرة داخل التطبيق (تُفتح فوراً دون تحميل)

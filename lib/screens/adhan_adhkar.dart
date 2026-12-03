@@ -5,6 +5,7 @@ import '../config.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../logic/adhan.dart';
+import '../logic/native.dart';
 import '../logic/downloads.dart';
 import 'downloads.dart';
 import '../state.dart';
@@ -26,8 +27,8 @@ class _AdhanScreenState extends State<AdhanScreen> {
   final _player = AudioPlayer();
   String? _playing;
   bool _loading = false;
-  int? _pending;
-  bool _exact = true;
+  int? _pending, _prePending, _widgets;
+  bool _exact = true, _dnd = false;
   String? _lastPlace;
 
   @override
@@ -48,7 +49,10 @@ class _AdhanScreenState extends State<AdhanScreen> {
   Future<void> _refresh() async {
     final n = await Adhan.pendingCount();
     final e = await Adhan.exactAllowed();
-    if (mounted) setState(() => (_pending = n, _exact = e));
+    final pre = await Adhan.prePendingCount();
+    final dnd = await NativeBridge.hasDnd();
+    final w = await NativeBridge.widgetCount();
+    if (mounted) setState(() => (_pending = n, _exact = e, _prePending = pre, _dnd = dnd, _widgets = w));
   }
 
   Future<void> _preview(Muezzin m) async {
@@ -188,6 +192,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           ]),
         ]),
       ),
+      _BeforeAfter(dnd: _dnd, prePending: _prePending, widgets: _widgets, apply: _apply, refresh: _refresh),
       const PlacePicker(),
       group('الحرمان الشريفان والسعودية', 'sa'),
       group('مصر', 'eg'),
@@ -440,6 +445,157 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
             ),
           ),
         ),
+    ]);
+  }
+}
+
+/// قبل الأذان وبعده (أوامر المالك ٣ ديسمبر): التنبيه قبل الأذان، والصامت بعده، ومصغّرة المواقيت.
+class _BeforeAfter extends StatefulWidget {
+  final bool dnd;
+  final int? prePending, widgets;
+  final Future<void> Function() apply, refresh;
+  const _BeforeAfter({required this.dnd, required this.prePending, required this.widgets, required this.apply, required this.refresh});
+  @override
+  State<_BeforeAfter> createState() => _BeforeAfterState();
+}
+
+class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // بعد العودة من إعدادات «عدم الإزعاج» أو من وضع المصغّرة: نحدّث الحالة
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    if (st == AppLifecycleState.resumed) widget.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = s.prefs;
+    final hint = Theme.of(context).hintColor;
+    final preOn = Adhan.preOn(p), preMin = Adhan.preMinutes(p);
+    final silOn = NativeBridge.silentOn(p), silMin = NativeBridge.silentMinutes(p);
+    String mins(int m) => m >= 60 && m % 60 == 0 ? (m == 60 ? 'ساعة' : m == 120 ? 'ساعتان' : '${digits(m ~/ 60, true)} ساعات') : (m == 90 ? 'ساعة ونصف' : '${digits(m, true)} دقيقة');
+    Widget chips(List<int> opts, int cur, bool enabled, Future<void> Function(int) set) => Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final m in opts) ChoiceChip(label: Text(mins(m)), selected: cur == m, onSelected: enabled ? (_) => set(m) : null),
+        ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      LabeledCard(
+        icon: Icons.alarm_rounded,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'التنبيه قبل الأذان',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: preOn,
+            onChanged: Adhan.supported
+                ? (v) async {
+                    if (v) await Adhan.requestPermissions();
+                    await p.setBool('pre_on', v);
+                    setState(() {});
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(preOn ? 'تنبيه قبل الأذان بـ${mins(preMin)}' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يذكّرك بالاستعداد للصلاة قبل دخول وقتها'),
+          ),
+          chips(const [5, 10, 15, 20, 30], preMin, preOn, (m) async {
+            await p.setInt('pre_min', m);
+            setState(() {});
+            await widget.apply();
+          }),
+          if (preOn && (widget.prePending ?? 0) > 0) Padding(padding: const EdgeInsets.only(top: 6), child: Text('رُتّب ${digits(widget.prePending!, true)} تنبيهاً للأيام السبعة القادمة ✓', style: TextStyle(color: hint))),
+        ]),
+      ),
+      LabeledCard(
+        icon: Icons.volume_off_rounded,
+        accent: SectionColors.message,
+        titleColor: SectionColors.heading,
+        label: 'الصامت بعد الأذان',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: silOn,
+            onChanged: NativeBridge.supported
+                ? (v) async {
+                    await p.setBool('silent_on', v);
+                    setState(() {});
+                    if (v && !widget.dnd) await NativeBridge.openDnd();
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(silOn ? 'يتحوّل الهاتف إلى الصامت ${mins(silMin)} بعد الأذان' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يبدأ بعد انتهاء الأذان، ثم يعود الهاتف إلى وضعه السابق تلقائياً'),
+          ),
+          chips(const [15, 30, 45, 60, 90, 120], silMin, silOn, (m) async {
+            await p.setInt('silent_min', m);
+            setState(() {});
+            await widget.apply();
+          }),
+          const SizedBox(height: 8),
+          if (silOn && !widget.dnd)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('يحتاج التطبيق إذناً مرة واحدة ليجعل الهاتف صامتاً: اضغط الزر، ثم اختر «تطبيق الشريعة في حياتك» وفعّل «السماح بالوصول إلى عدم الإزعاج».',
+                    style: TextStyle(height: 1.7)),
+                const SizedBox(height: 6),
+                FilledButton.icon(onPressed: NativeBridge.openDnd, icon: const Icon(Icons.do_not_disturb_on_rounded), label: const Text('اسمح بالتحكم في الصامت')),
+              ]),
+            ),
+          if (silOn && widget.dnd) Text('الإذن ممنوح ✓', style: TextStyle(color: hint)),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: NativeBridge.supported
+                ? () async {
+                    final ok = await NativeBridge.silentNow(1);
+                    if (!context.mounted) return;
+                    if (!ok) {
+                      toast(context, 'اسمح أولاً بالتحكم في الصامت من الزر أعلاه');
+                      await NativeBridge.openDnd();
+                    } else {
+                      toast(context, 'صار الهاتف صامتاً، ويعود صوته بعد دقيقة');
+                    }
+                  }
+                : null,
+            icon: const Icon(Icons.timer_rounded),
+            label: const Text('جرّب الصامت لمدة دقيقة'),
+          ),
+        ]),
+      ),
+      LabeledCard(
+        icon: Icons.widgets_rounded,
+        accent: SectionColors.apply,
+        titleColor: SectionColors.heading,
+        label: 'مواقيت الصلاة على شاشة الهاتف',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('ضع البطاقة الخضراء (مواقيت الصلاة والصلاة القادمة والتاريخ) على شاشة هاتفك الرئيسية لتراها دائماً:', style: TextStyle(height: 1.7)),
+          const SizedBox(height: 4),
+          for (final (i, t) in const [
+            'اضغط ضغطة مطوّلة على مكان فارغ في شاشة الهاتف الرئيسية.',
+            'اختر «الأدوات» أو «المصغّرات» (Widgets).',
+            'ابحث عن «تطبيق الشريعة في حياتك» واختر «مواقيت الصلاة».',
+            'اسحبها إلى المكان الذي تريده أعلى الشاشة، ويمكنك تكبيرها.',
+          ].indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text('${digits(i + 1, true)}. $t', style: const TextStyle(height: 1.6)),
+            ),
+          if ((widget.widgets ?? 0) > 0) Text('البطاقة موضوعة على شاشتك الآن ✓', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
+        ]),
+      ),
     ]);
   }
 }

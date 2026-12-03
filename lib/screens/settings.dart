@@ -6,6 +6,7 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../nav.dart';
 import 'downloads.dart';
+import 'adhan_adhkar.dart' show AdhanScreen;
 import '../widgets.dart';
 
 /// الإعدادات و«عن التطبيق»: اللغة، السمة، خط المصحف، تحديث المادة، الإسناد والحقوق.
@@ -38,6 +39,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(children: [
          PageHeader(title: s.t('settings'), subtitle: s.ar ? 'اللغة والمظهر والتحديث وعن التطبيق' : 'Language, appearance, updates and about', icon: Icons.settings_rounded, topInset: MediaQuery.paddingOf(context).top),
          Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+          // الأذان: التنبيه قبله، والصامت بعده، ومصغّرة المواقيت (أوامر المالك ٣ ديسمبر)
+          ItemRow(
+            badge: '',
+            leading: const CircleAvatar(radius: 21, backgroundColor: Color(0xFF00897B), child: Icon(Icons.campaign_rounded, color: Colors.white)),
+            title: s.ar ? 'الأذان والتنبيهات والصامت' : 'Adhan, reminders and silent mode',
+            subtitle: s.ar ? 'التنبيه قبل الأذان، والصامت بعده، ومواقيت الصلاة على شاشة الهاتف' : 'Reminder before adhan, silent after it, prayer-times widget',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdhanScreen())),
+          ),
+          const SizedBox(height: 8),
           LabeledCard(
             label: s.t('settings'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

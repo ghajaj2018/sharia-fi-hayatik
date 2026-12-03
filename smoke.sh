@@ -273,6 +273,21 @@ k=0; until tap_text "كتاب الزكاة" 101-bid >/dev/null || [ $k -ge 8 ]; 
 k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 102-zakat; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/102-zakat.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "صفحة ٩٢ من" && log "الضغط على «كتاب الزكاة» فتح الكتاب مباشرة: $RES ✓" || { log "كتاب الزكاة لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+# ===== التنبيه قبل الأذان، والصامت بعده، ومصغّرة المواقيت (أوامر المالك) =====
+adb shell dumpsys appwidget | grep -q "PrayerWidget" && log "مصغّرة «مواقيت الصلاة» مسجّلة في الهاتف (تظهر في قائمة المصغّرات) ✓" || { log "مصغّرة مواقيت الصلاة غير مسجّلة ✗"; FAIL=1; }
+adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 120-home
+need "الأذان" 120-home; sleep 4; shot 121-adhan
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 10 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 122-silent; k=$((k+1)); done
+grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
+grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
+B=$(adb shell settings get global mode_ringer | tr -d '\r')
+tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 3; shot 123-silent-on
+A=$(adb shell settings get global mode_ringer | tr -d '\r')
+[ "$A" = "0" ] && log "زر تجربة الصامت جعل الهاتف صامتاً (قبل: $B، بعد: $A) ✓" || { log "الهاتف لم يصبح صامتاً (قبل: $B، بعد: $A) ✗"; FAIL=1; }
+sleep 70; R2=$(adb shell settings get global mode_ringer | tr -d '\r')
+[ "$R2" = "$B" ] && log "عاد صوت الهاتف إلى وضعه السابق بعد دقيقة (${R2}) ✓" || log "وضع الرنين بعد دقيقة: $R2 (كان $B) (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home
 grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البحث الذكي» في الرئيسية ✓" || { log "بطاقة البحث الذكي لم تظهر في الرئيسية ✗"; FAIL=1; }

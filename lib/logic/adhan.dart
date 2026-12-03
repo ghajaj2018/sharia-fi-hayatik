@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import '../util/arabic.dart';
+import 'native.dart';
 import 'prayer.dart';
 
 /// مؤذن: ملف صوته داخل التطبيق في android/app/src/main/res/raw/adhan_<id>.mp3
@@ -98,16 +100,33 @@ class Adhan {
         ),
       );
 
-  /// يرتّب تنبيهات الأيام السبعة القادمة (35 تنبيهاً على الأكثر).
+  // ===== التنبيه قبل الأذان (أمر المالك ٣ ديسمبر) =====
+  static const _preBase = 7200; // 7200–7299
+  static bool preOn(SharedPreferences p) => p.getBool('pre_on') ?? true;
+  static int preMinutes(SharedPreferences p) => p.getInt('pre_min') ?? 15;
+  static const _preDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'prayer_pre_v1',
+      'التنبيه قبل الأذان',
+      channelDescription: 'تذكير قبل دخول وقت الصلاة',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'قرب الأذان',
+    ),
+  );
+
+  /// يرتّب تنبيهات الأيام السبعة القادمة: الأذان (٣٥ على الأكثر)، والتنبيه قبله،
+  /// ثم الصامت بعده، ويحدّث مصغّرة المواقيت. يعيد عدد تنبيهات الأذان.
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
     if (!supported) return 0;
     await init();
     for (var i = 0; i < 100; i++) {
       await _plugin.cancel(_base + i);
+      await _plugin.cancel(_preBase + i);
     }
-    if (!enabled(p)) return 0;
     final mode = (await exactAllowed()) ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final now = DateTime.now().toUtc();
+    final pre = preMinutes(p);
     var n = 0;
     for (var d = 0; d < 7; d++) {
       final day = DateTime.now().add(Duration(days: d));
@@ -115,20 +134,55 @@ class Adhan {
       for (final k in prayers) {
         if (!prayerOn(p, k)) continue;
         final at = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round()));
-        if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
-        final m = k == 'fajr' ? fajrMuezzin(p) : muezzin(p);
-        await _plugin.zonedSchedule(
-          _base + d * 5 + prayers.indexOf(k),
-          'حان الآن موعد أذان ${prayerAr[k]}',
-          'حسب توقيت ${place.name} – ${m.ar}',
-          tz.TZDateTime.from(at, tz.UTC),
-          _details(m),
-          androidScheduleMode: mode,
-        );
-        n++;
+        final id = d * 5 + prayers.indexOf(k);
+        if (enabled(p) && at.isAfter(now.add(const Duration(seconds: 30)))) {
+          final m = k == 'fajr' ? fajrMuezzin(p) : muezzin(p);
+          await _plugin.zonedSchedule(
+            _base + id,
+            'حان الآن موعد أذان ${prayerAr[k]}',
+            'حسب توقيت ${place.name} – ${m.ar}',
+            tz.TZDateTime.from(at, tz.UTC),
+            _details(m),
+            androidScheduleMode: mode,
+          );
+          n++;
+        }
+        final before = at.subtract(Duration(minutes: pre));
+        if (preOn(p) && before.isAfter(now.add(const Duration(seconds: 30)))) {
+          await _plugin.zonedSchedule(
+            _preBase + id,
+            'بقي ${_mins(pre)} على أذان ${prayerAr[k]}',
+            'استعدّ للصلاة: توضّأ وتهيّأ – حسب توقيت ${place.name}',
+            tz.TZDateTime.from(before, tz.UTC),
+            _preDetails,
+            androidScheduleMode: mode,
+          );
+        }
       }
     }
+    await NativeBridge.scheduleSilent(p, place);
+    await NativeBridge.updateWidget(place);
     return n;
+  }
+
+  static String _mins(int m) => m == 1
+      ? 'دقيقة'
+      : m == 2
+          ? 'دقيقتان'
+          : m <= 10
+              ? '${digits(m, true)} دقائق'
+              : m == 15
+                  ? 'ربع ساعة'
+                  : m == 30
+                      ? 'نصف ساعة'
+                      : '${digits(m, true)} دقيقة';
+
+  /// عدد تنبيهات «قبل الأذان» المرتّبة.
+  static Future<int> prePendingCount() async {
+    if (!supported) return 0;
+    await init();
+    final l = await _plugin.pendingNotificationRequests();
+    return l.where((x) => x.id >= _preBase && x.id < _preBase + 100).length;
   }
 
   /// تجربة: أذان بعد [seconds] ثانية (أو فوراً) بصوت المؤذن المختار.
