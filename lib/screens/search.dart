@@ -7,7 +7,6 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'quran.dart';
 import 'sunnah.dart';
-import 'trade.dart';
 import 'ask.dart';
 import 'six_books.dart';
 import 'books.dart';
@@ -18,12 +17,11 @@ bool canOpen(Repository r, String ref) {
   return switch (p[0]) {
     'ayah' => p.length == 3 && r.ayahText(int.tryParse(p[1]) ?? 0, int.tryParse(p[2]) ?? 0) != null,
     'hadith' => p.length == 2 && r.hadith(p[1]) != null,
-    'act' => p.length == 2 && r.activity(p[1]) != null,
     _ => false,
   };
 }
 
-/// يفتح الصفحة المناسبة لمرجع محفوظ أو نتيجة بحث: ayah:S:A، hadith:ID، act:ID.
+/// يفتح الصفحة المناسبة لمرجع محفوظ أو نتيجة بحث: ayah:S:A، hadith:ID.
 void openRef(BuildContext context, String ref) {
   if (!canOpen(AppScope.of(context).repo, ref)) {
     toast(context, AppScope.of(context).t('notHere'));
@@ -35,8 +33,6 @@ void openRef(BuildContext context, String ref) {
       go(context, AyahScreen(surah: int.parse(p[1]), ayah: int.parse(p[2])));
     case 'hadith':
       go(context, HadithScreen(id: p[1]));
-    case 'act':
-      go(context, ActivityScreen(id: p[1]));
   }
 }
 
@@ -49,7 +45,6 @@ String refTitle(AppState s, String ref) {
         if (h == null) return ref;
         return '${s.repo.book(h.book).name(s.ar)} – ${digits(h.number, s.ar)}';
       }(),
-    'act' => s.repo.activity(p[1])?.name(s.ar) ?? ref,
     _ => ref,
   };
 }
@@ -121,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ? const <WaheedBook>[]
         : _books.where((b) => words.every(normalizeArabic('${b.title} ${b.desc} ${b.author}').contains)).toList();
     final shown = results.take(_max).toList();
-    final filters = <(Section?, String)>[(null, s.t('all')), (Section.quran, s.t('quran')), (Section.sunnah, s.t('sunnah')), (Section.trade, s.t('trade'))];
+    final filters = <(Section?, String)>[(null, s.t('all')), (Section.quran, s.t('quran')), (Section.sunnah, s.t('sunnah'))];
     return AppPage(title: s.t('search'), icon: Icons.search_rounded, children: [
       TextField(
         controller: _c,
@@ -148,7 +143,7 @@ class _SearchScreenState extends State<SearchScreen> {
           for (final w in _ideas) ActionChip(avatar: const Icon(Icons.search, size: 18), label: Text(w), onPressed: () => _fill(w)),
         ]),
         const SizedBox(height: 10),
-        Text(s.ar ? 'يبحث في آيات القرآن وتفسيرها، والأحاديث، وفقه التجارة، وكتب الشيخ وحيد بالي، ومنه تنتقل إلى البحث في الكتب الستة أو إلى «اسأل».' : 'Searches the Quran and its tafsir, hadith, trade rulings and Sheikh Waheed Bali’s books.',
+        Text(s.ar ? 'يبحث في آيات القرآن وتفسيرها، والأحاديث، وكتب الشيخ وحيد بالي، ومنه تنتقل إلى البحث في الكتب الستة أو إلى «اسأل».' : 'Searches the Quran and its tafsir, hadith and Sheikh Waheed Bali’s books.',
             style: TextStyle(color: Theme.of(context).hintColor)),
       ],
       if (nq.isNotEmpty)
@@ -187,7 +182,7 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('${s.t(e.section.name)} – ${refTitle(s, e.ref)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-                Text(e.display, textDirection: TextDirection.rtl, style: e.section == Section.trade ? null : quranStyle(19, context)),
+                Text(e.display, textDirection: TextDirection.rtl, style: e.section == Section.sunnah ? null : quranStyle(19, context)),
               ]),
             ),
           ),

@@ -30,3 +30,11 @@ String toLatinDigits(String s) => s.replaceAllMapped(RegExp('[٠-٩۰-۹]'), (m)
       final c = m.group(0)!.codeUnitAt(0);
       return String.fromCharCode(0x30 + (c >= 0x06F0 ? c - 0x06F0 : c - 0x0660));
     });
+
+/// مفتاح بحث يطابق جزءاً من آية بالرسم العثماني مع ما يكتبه المستخدم بالإملاء المعتاد:
+/// «الصلوٰة» = «الصلاة»، «يٰٓأيها» = «يا أيها»، «إبرٰهـۧم» = «إبراهيم»، «ءامنوا» = «آمنوا».
+/// يوحّد النص ثم يحذف الألف والهمزة والمسافات، لأنها أكثر ما يختلف فيه الرسمان.
+String quranKey(String? input) {
+  var s = (input ?? '').replaceAll(RegExp('و[ً-ٟ]*ٰ'), 'ا').replaceAll(RegExp('[ۦۧ]'), 'ي');
+  return normalizeArabic(s).replaceAll(RegExp('[اء ]'), '');
+}

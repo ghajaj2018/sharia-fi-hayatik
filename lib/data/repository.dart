@@ -19,7 +19,6 @@ class Repository extends ChangeNotifier {
   List<HadithBook> books = [];
   List<HadithElement> elements = [];
   List<Hadith> hadiths = [];
-  List<Activity> activities = [];
   List<SearchEntry> _index = [];
 
   /// مصدر المادة المعروضة الآن: 'bundled' أو رقم إصدار الحزمة.
@@ -54,7 +53,6 @@ class Repository extends ChangeNotifier {
     books = (await _asset('hadith_books.json')).map((e) => HadithBook.fromJson(e)).toList();
     elements = (await _asset('hadith_elements.json')).map((e) => HadithElement.fromJson(e)).toList();
     hadiths = (await _asset('hadiths_sample.json')).map((e) => Hadith.fromJson(e)).toList();
-    activities = (await _asset('activities_sample.json')).map((e) => Activity.fromJson(e)).toList();
 
     // نص المصحف كاملاً من التطبيق نفسه، فيعمل البحث والتفسير دون إنترنت
     final all = await QuranRemote.bundled();
@@ -102,7 +100,6 @@ class Repository extends ChangeNotifier {
     if (l('tafsir').isNotEmpty) tafsir = l('tafsir').map((e) => AyahTafsir.fromJson(e)).toList();
     if (l('books').isNotEmpty) books = l('books').map((e) => HadithBook.fromJson(e)).toList();
     if (l('hadiths').isNotEmpty) hadiths = l('hadiths').map((e) => Hadith.fromJson(e)).toList();
-    if (l('activities').isNotEmpty) activities = l('activities').map((e) => Activity.fromJson(e)).toList();
     contentVersion = '${p['version']}';
   }
 
@@ -129,12 +126,6 @@ class Repository extends ChangeNotifier {
     return null;
   }
 
-  Activity? activity(String id) {
-    for (final a in activities) {
-      if (a.id == id) return a;
-    }
-    return null;
-  }
 
 
   void _buildIndex() {
@@ -149,10 +140,6 @@ class Repository extends ChangeNotifier {
     for (final h in hadiths) {
       _index.add(SearchEntry(Section.sunnah, 'hadith:${h.id}', h.text, normalizeArabic('${h.text} ${jsonEncode(h.commentary)}')));
     }
-    for (final a in activities) {
-      _index.add(SearchEntry(Section.trade, 'act:${a.id}', a.nameAr,
-          normalizeArabic('${a.nameAr} ${a.nameEn} ${[...?a.fiqh, ...?a.haram, ...?a.zakat].join(' ')}')));
-    }
   }
 
   /// بحث موحّد مع تصفية اختيارية بالقسم.
@@ -164,7 +151,7 @@ class Repository extends ChangeNotifier {
   }
 }
 
-enum Section { quran, sunnah, trade }
+enum Section { quran, sunnah }
 
 class SearchEntry {
   final Section section;

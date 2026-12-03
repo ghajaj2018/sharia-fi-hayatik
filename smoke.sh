@@ -33,6 +33,9 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
 grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
+# ===== أوامر الشيخ وحيد (المرحلة الأولى): الأيقونات الأربع =====
+for w in "تفسير – تطبيق" "شرح – تطبيق" "صحيح الآداب الإسلامية" "بداية المتفقه"; do grep -q "$w" $OUT/1-home.xml && log "الرئيسية فيها «$w» ✓" || { log "«$w» لم يظهر في الرئيسية ✗"; FAIL=1; }; done
+grep -q "فقه المعاملات" $OUT/1-home.xml && { log "أيقونة فقه المعاملات ما زالت في الرئيسية ✗"; FAIL=1; } || log "أيقونة فقه المعاملات حُذفت من الرئيسية ✓"
 grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقسام بالأيقونات ظاهرة ✓" || log "شبكة الأقسام لم تظهر كاملة في أول الشاشة (تنبيه)"
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
 need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
@@ -108,7 +111,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; alive; shot 12-back
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 13-home-again
 need "آية اليوم" 13-home-again; sleep 5; alive; shot 14-verse
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell input swipe 540 700 540 1900 300; sleep 1; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 13-home-again
-need "السُّنَّة النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
+need "الأحاديث النبوية" 13-home-again; sleep 5; alive; shot 15-sunnah
 # الكتب الستة وشرح الشيخ
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
@@ -219,7 +222,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 53-books-after
 # كتاب كبير يُحمَّل من الإنترنت (مع الاستكمال عند الانقطاع)
 need "بداية المتفقه" 53-books-after; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 60 ]; do sleep 2; shot 54-book-dl; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/54-book-dl.xml | head -1); k=$((k+1)); done
-[ -n "$RES" ] && log "كتاب «بداية المتفقه» (٤ ميجابايت) حُمّل من الإنترنت وفُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
+[ -n "$RES" ] && log "كتاب «بداية المتفقه» (مضمّن في التطبيق) فُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3
 # ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
 gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
@@ -245,6 +248,30 @@ CODE=$(curl -s -m 60 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$SU/funct
 log "خادم «اسأل» مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
 case "$ANS" in الجواب|"لا توجد مادة كافية") log "«اسأل الموسوعة» يجيب من الخادم: «$ANS» ✓";; *) log "«اسأل الموسوعة» لم يُجب: «${ANS:-لا رد}» (تنبيه)";; esac
 alive
+# ===== بحث القرآن والأحاديث، وفهرسا صحيح الآداب وبداية المتفقه =====
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 90-home
+need "تفسير – تطبيق" 90-home; sleep 4; shot 91-quran
+tap_text "واستعينوا بالصبر والصلاة" 91-quran >/dev/null; sleep 6; shot 92-qsearch; alive
+grep -q "الآيات: " $OUT/92-qsearch.xml && grep -q "خلاصة التفسير" $OUT/92-qsearch.xml && log "بحث القرآن بجزء من آية: الآية والتفسير ✓ ($(grep -o 'سورة البقرة – الآية [^"]*' $OUT/92-qsearch.xml | head -1))" || { log "بحث القرآن بجزء من آية لم يُظهر الآية وتفسيرها ✗"; FAIL=1; }
+for i in 1 2; do adb shell input swipe 540 1700 540 600 300; sleep 1; done; shot 93-qsearch2
+grep -q -E "رسالة الآية إليك|التطبيق العملي" $OUT/93-qsearch2.xml && log "نتيجة البحث فيها رسالة الآية والتطبيق العملي ✓" || log "رسالة الآية والتطبيق لم يظهرا في الصورة (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 94-home
+need "شرح – تطبيق" 94-home; sleep 4; shot 95-hadith
+tap_text "إنما الأعمال بالنيات" 95-hadith >/dev/null; k=0; until grep -q "افتح الحديث" $OUT/96-hsearch.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 96-hsearch; k=$((k+1)); done; alive
+grep -q "افتح الحديث" $OUT/96-hsearch.xml && grep -q -E "شرح الحديث|التطبيق العملي|يُضافان قريباً" $OUT/96-hsearch.xml && log "بحث الأحاديث بجزء من حديث: النص الكامل والشرح والتطبيق ✓" || { log "بحث الأحاديث لم يُظهر النتائج ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 97-home
+need "صحيح الآداب الإسلامية" 97-home; sleep 4; shot 98-adab
+grep -q "آداب الاستيقاظ" $OUT/98-adab.xml && log "فهرس «صحيح الآداب الإسلامية» يفتح بأبوابه ✓" || { log "فهرس صحيح الآداب لم يظهر ✗"; FAIL=1; }
+need "آداب الوضوء" 98-adab; k=0; RES=""
+until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 99-adab-page; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/99-adab-page.xml | head -1); k=$((k+1)); done
+echo "$RES" | grep -q "صفحة ٢٥ من" && log "الضغط على «آداب الوضوء» فتح الباب مباشرة: $RES ✓" || { log "باب آداب الوضوء لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 100-home
+need "بداية المتفقه" 100-home; sleep 4; shot 101-bid
+grep -q "كتاب الطهارة" $OUT/101-bid.xml && log "فهرس «بداية المتفقه» يفتح بكتبه وأبوابه ✓" || { log "فهرس بداية المتفقه لم يظهر ✗"; FAIL=1; }
+k=0; until tap_exact "كتاب الزكاة" 101-bid || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 101-bid; k=$((k+1)); done
+k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 102-zakat; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/102-zakat.xml | head -1); k=$((k+1)); done
+echo "$RES" | grep -q "صفحة ٩٢ من" && log "الضغط على «كتاب الزكاة» فتح الكتاب مباشرة: $RES ✓" || { log "كتاب الزكاة لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
 more "الوضوء · الفاتحة" 80-learn
 grep -q "الوضوء" $OUT/80-learn.xml && grep -q "تعلّم الصلاة" $OUT/80-learn.xml && log "شاشة «تعلّم» فيها الوضوء والفاتحة والصلاة ✓" || { log "شاشة «تعلّم» لم تظهر ✗"; FAIL=1; }
@@ -263,7 +290,6 @@ grep -q "افتح الخريطة" $OUT/86-mosques.xml && log "شاشة المس�
 tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
 adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
 adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
-gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
 # ===== نسخة الهواتف القديمة (الخفيفة) =====
 adb logcat -d > $OUT/logcat-full.txt

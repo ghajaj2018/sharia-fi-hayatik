@@ -10,6 +10,7 @@ import 'mushaf.dart';
 import '../data/tafsir_videos.dart';
 import 'downloads.dart';
 import '../data/manar.dart';
+import 'quran_search.dart';
 
 class SurahIndexScreen extends StatefulWidget {
   const SurahIndexScreen({super.key});
@@ -19,17 +20,46 @@ class SurahIndexScreen extends StatefulWidget {
 
 class _SurahIndexScreenState extends State<SurahIndexScreen> {
   String q = '';
+  final _c = TextEditingController();
+  static const _ideas = ['واستعينوا بالصبر والصلاة', 'يا أيها الذين آمنوا', 'إن الله مع الصابرين', 'وقل رب زدني علما', 'ادعوني أستجب لكم'];
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _fill(String v) {
+    _c.text = v;
+    _c.selection = TextSelection.collapsed(offset: v.length);
+    setState(() => q = v);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final nq = normalizeArabic(q);
     final list = s.repo.surahs.where((x) => nq.isEmpty || normalizeArabic('${x.nameAr} ${x.nameEn}').contains(nq));
-    return AppPage(title: s.t('quran'), subtitle: s.t('quranD'), icon: Icons.menu_book_rounded, children: [
+    // أمر الشيخ وحيد: «القرآن الكريم – تفسير – تطبيق» وتحته خانة بحث بجزء من آية
+    final ayahSearch = quranKey(q).length >= 3;
+    return AppPage(title: s.ar ? 'القرآن الكريم' : s.t('quran'), subtitle: s.ar ? 'تفسير – تطبيق' : s.t('quranD'), icon: Icons.menu_book_rounded, children: [
       TextField(
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.ar ? 'ابحث باسم السورة…' : 'Find a surah…', border: const OutlineInputBorder()),
+        controller: _c,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: s.ar ? 'اكتب جزءاً من آية أو اسم سورة… مثل: واستعينوا بالصبر' : 'Type part of an ayah or a surah name…',
+          border: const OutlineInputBorder(),
+          suffixIcon: q.isEmpty ? null : IconButton(tooltip: s.ar ? 'مسح' : 'Clear', icon: const Icon(Icons.close), onPressed: () => _fill('')),
+        ),
         onChanged: (v) => setState(() => q = v),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      if (q.isEmpty && s.ar)
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final w in _ideas) ActionChip(avatar: const Icon(Icons.search, size: 16), label: Text(w, style: const TextStyle(fontSize: 13)), onPressed: () => _fill(w)),
+        ]),
+      const SizedBox(height: 8),
+      if (ayahSearch) AyahSearchResults(query: q),
       FeatureGrid(columns: 2, items: [
         Feature(Icons.auto_stories_rounded, 0xFF123E73, s.t('openMushaf'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
 
-/// مصدر استند إليه الجواب. [ref] رابط داخل التطبيق (ayah:S:A، hadith:ID، act:ID) أو null.
+/// مصدر استند إليه الجواب. [ref] رابط داخل التطبيق (ayah:S:A، hadith:ID) أو null.
 class AskSource {
   final int n;
   final String title, excerpt;

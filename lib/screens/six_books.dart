@@ -249,6 +249,16 @@ class _SixHadithScreenState extends State<SixHadithScreen> {
             ],
           ]),
         ),
+      if (sharh != null && sharh!.apply.isNotEmpty)
+        LabeledCard(
+          label: 'التطبيق العملي: كيف نعمل بهذا الحديث؟',
+          icon: Icons.directions_run_rounded,
+          accent: SectionColors.apply,
+          titleColor: SectionColors.heading,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final x in sharh!.apply) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $x', style: const TextStyle(fontSize: 16.5, height: 1.8))),
+          ]),
+        ),
     ]);
   }
 }

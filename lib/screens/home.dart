@@ -3,7 +3,6 @@ import 'package:hijri/hijri_calendar.dart';
 import '../logic/prayer.dart';
 import '../logic/updater.dart';
 import 'downloads.dart';
-import 'six_books.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,7 +19,7 @@ import '../nav.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'books.dart';
-import 'trade.dart';
+import 'book_index.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
 TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = FontWeight.w700, double? height}) => ar
@@ -58,13 +57,12 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _Head(s.ar ? 'الأقسام' : 'Sections'),
                   _Grid(items: [
-                    _It(Icons.menu_book_rounded, 0xFF0E7A45, s.t('secQ'), () => go(context, const SurahIndexScreen())),
-                    _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.t('secS'), () => go(context, const BooksScreen())),
-                    _It(Icons.library_books_rounded, 0xFF6A3FA0, s.ar ? 'الكتب الستة' : 'Six Books', () => go(context, const SixBooksScreen())),
-                    _It(Icons.storefront_rounded, 0xFF1565C0, s.ar ? 'فقه المعاملات' : 'Transactions', () => go(context, const TradeScreen())),
+                    // الأيقونات الرئيسية الأربع بأمر الشيخ وحيد بالي
+                    _It(Icons.menu_book_rounded, 0xFF0E7A45, s.ar ? 'القرآن الكريم' : s.t('secQ'), () => go(context, const SurahIndexScreen()), sub: s.ar ? 'تفسير – تطبيق' : null),
+                    _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.ar ? 'الأحاديث النبوية' : s.t('secS'), () => go(context, const BooksScreen()), sub: s.ar ? 'شرح – تطبيق' : null),
+                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27'))),
+                    _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01'))),
                   ]),
-                  const SizedBox(height: 12),
-                  const _BooksBanner(),
                   const SizedBox(height: 14),
                   _Head(s.ar ? 'الصلاة' : 'Prayer'),
                   _Grid(items: [
@@ -280,7 +278,8 @@ class _It {
   final int color;
   final String label;
   final VoidCallback onTap;
-  const _It(this.icon, this.color, this.label, this.onTap);
+  final String? sub;
+  const _It(this.icon, this.color, this.label, this.onTap, {this.sub});
 }
 
 /// شبكة أيقونات ملوّنة (أربع في الصف) داخل بطاقة بيضاء، مثل «إسلام بوك».
@@ -302,7 +301,7 @@ class _Grid extends StatelessWidget {
           Expanded(
             child: Semantics(
               button: true,
-              label: it.label,
+              label: it.sub == null ? it.label : '${it.label} – ${it.sub}',
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
@@ -322,6 +321,13 @@ class _Grid extends StatelessWidget {
                     ),
                     const SizedBox(height: 7),
                     Text(it.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.25)),
+                    if (it.sub != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: Color(it.color), borderRadius: BorderRadius.circular(8)),
+                        child: FittedBox(child: Text(it.sub!, style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w700))),
+                      ),
                   ]),
                 ),
               ),
@@ -429,9 +435,9 @@ class _PrayerCardState extends State<_PrayerCard> {
   }
 }
 
-/// بطاقة «كتب الشيخ وحيد بالي» في الرئيسية: أغلفة الكتب، والضغط يفتح المكتبة.
-class _BooksBanner extends StatelessWidget {
-  const _BooksBanner();
+/// بطاقة «كتب الشيخ وحيد بالي» (في المكتبة بأمر الشيخ): أغلفة الكتب، والضغط يفتح كتب الشيخ.
+class BooksBanner extends StatelessWidget {
+  const BooksBanner({super.key});
   @override
   Widget build(BuildContext context) {
     return Material(

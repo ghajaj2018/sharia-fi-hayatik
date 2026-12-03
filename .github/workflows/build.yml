@@ -47,7 +47,7 @@ jobs:
           grep -n "receiver\|POST_NOTIFICATIONS" $M
       - name: كتب الشيخ وحيد الصغيرة داخل التطبيق (تُفتح فوراً دون تحميل)
         run: |
-          for f in books/waheed/*.pdf; do [ $(stat -c%s "$f") -lt 2306867 ] && cp "$f" assets/books/pdf/; done
+          for f in books/waheed/*.pdf; do case "$(basename $f)" in 01.pdf|27.pdf) cp "$f" assets/books/pdf/;; *) [ $(stat -c%s "$f") -lt 2306867 ] && cp "$f" assets/books/pdf/ || true;; esac; done
           echo "كتب داخل التطبيق: $(ls assets/books/pdf/*.pdf | wc -l) · $(du -ch assets/books/pdf/*.pdf | tail -1)"
       - run: flutter pub get
       - run: dart run pdfrx:remove_wasm_modules || true

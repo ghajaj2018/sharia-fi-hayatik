@@ -143,10 +143,16 @@ class SixBooksApi {
 /// شرح الشيخ وحيد بالي لحديث: مقروء أو صوتي أو مرئي، ويظهر ما توفّر منها فقط.
 class Sharh {
   final String? text, audio, video;
-  const Sharh({this.text, this.audio, this.video});
-  bool get isEmpty => (text ?? '').isEmpty && (audio ?? '').isEmpty && (video ?? '').isEmpty;
-  factory Sharh.fromJson(Map<String, dynamic> j) =>
-      Sharh(text: j['text'] as String?, audio: j['audio'] as String?, video: j['video'] as String?);
+  /// التطبيق العملي للحديث: نقاط «كيف نعمل به».
+  final List<String> apply;
+  const Sharh({this.text, this.audio, this.video, this.apply = const []});
+  bool get isEmpty => (text ?? '').isEmpty && (audio ?? '').isEmpty && (video ?? '').isEmpty && apply.isEmpty;
+  factory Sharh.fromJson(Map<String, dynamic> j) => Sharh(
+        text: j['text'] as String?,
+        audio: j['audio'] as String?,
+        video: j['video'] as String?,
+        apply: [for (final x in (j['apply'] as List? ?? const [])) '$x'],
+      );
 }
 
 /// الشروح في ملف data/sharh.json على GitHub: يُضاف الشرح هناك فيظهر في التطبيق دون تحديثه.

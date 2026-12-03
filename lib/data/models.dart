@@ -63,16 +63,3 @@ class Hadith {
         commentary = Map<String, dynamic>.from(j['c'] ?? {});
 }
 
-class Activity {
-  final String id, nameAr, nameEn;
-  final List<String>? fiqh, haram, zakat;
-  Activity.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        nameAr = j['ar'],
-        nameEn = j['en'],
-        fiqh = (j['fiqh'] as List?)?.cast<String>(),
-        haram = (j['haram'] as List?)?.cast<String>(),
-        zakat = (j['zakat'] as List?)?.cast<String>();
-  String name(bool ar) => ar ? nameAr : nameEn;
-  bool get hasContent => fiqh != null || haram != null || zakat != null;
-}

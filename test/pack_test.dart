@@ -18,8 +18,7 @@ void main() {
     final h = r.hadith('1')!;
     expect(h.number, 2079);
     expect(h.commentary['words'], isA<List>());
-    expect(r.activity('gold')!.haram!.single, contains('التصحيح'));
-    expect(r.activity('cars'), isNull); // المسودة لا تصل
+    // فقه التجارات حُذف من التطبيق بأمر الشيخ وحيد (سيكون تطبيقاً مستقلاً): الأنشطة في الحزمة تُتجاهل
   });
 
   test('صيغة غير معروفة تُرفض ولا تمس البيانات', () {

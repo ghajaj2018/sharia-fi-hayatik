@@ -129,7 +129,9 @@ class _WaheedBooksScreenState extends State<WaheedBooksScreen> {
 /// قارئ الكتاب: صفحات الكتاب كما هي، مع رقم الصفحة، والانتقال إلى صفحة، وحفظ موضع القراءة.
 class BookReaderScreen extends StatefulWidget {
   final WaheedBook book;
-  const BookReaderScreen({super.key, required this.book});
+  /// يفتح على هذه الصفحة (من فهرس الكتاب)، وإلا فعلى آخر صفحة قرأها.
+  final int? page;
+  const BookReaderScreen({super.key, required this.book, this.page});
   @override
   State<BookReaderScreen> createState() => _BookReaderScreenState();
 }
@@ -162,7 +164,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
 
   Future<void> _open() async {
     final prefs = await SharedPreferences.getInstance();
-    _start = prefs.getInt(_key) ?? 1;
+    _start = widget.page ?? prefs.getInt(_key) ?? 1;
     _page = _start;
     var p = await Downloads.bookPath(widget.book.id);
     if (mounted) setState(() => (_path = p, _checked = true));

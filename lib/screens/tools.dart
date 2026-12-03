@@ -12,12 +12,11 @@ import '../logic/prayer.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
-import 'home.dart' show display;
+import 'home.dart' show display, BooksBanner;
 import 'quran.dart';
 import 'search.dart';
 import 'settings.dart';
 import 'sunnah.dart';
-import 'trade.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'downloads.dart';
@@ -30,7 +29,6 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final r = s.repo;
     Widget sec(String kind, String title, String sub, List<Color> c, Widget page) => Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -53,20 +51,14 @@ class LibraryScreen extends StatelessWidget {
         );
     return AppPage(title: s.t('library'), subtitle: s.t('libraryD'), icon: Icons.local_library_rounded, children: [
       Row(children: [
-        sec('q', s.t('secQ'), '${digits(114, s.ar)} ${s.ar ? 'سورة' : 'surahs'}', const [Color(0xFF1E7A47), Color(Brand.green), Color(Brand.greenDeep)], const SurahIndexScreen()),
+        sec('q', s.ar ? 'القرآن الكريم' : s.t('secQ'), s.ar ? 'تفسير – تطبيق' : '114 surahs', const [Color(0xFF1E7A47), Color(Brand.green), Color(Brand.greenDeep)], const SurahIndexScreen()),
         const SizedBox(width: 8),
-        sec('s', s.t('secS'), '${digits(r.books.length, s.ar)} ${s.ar ? 'كتب' : 'books'}', const [Color(0xFF9A6430), Color(Brand.brown), Color(Brand.brownDeep)], const BooksScreen()),
-        const SizedBox(width: 8),
-        sec('t', s.t('secT'), '${digits(r.activities.length, s.ar)} ${s.ar ? 'نشاطاً' : 'activities'}', const [Color(0xFF8E2E3A), Color(Brand.maroon), Color(Brand.maroonDeep)], const TradeScreen()),
+        sec('s', s.ar ? 'الأحاديث النبوية' : s.t('secS'), s.ar ? 'شرح – تطبيق' : 'Explanation', const [Color(0xFF9A6430), Color(Brand.brown), Color(Brand.brownDeep)], const BooksScreen()),
       ]),
       const SizedBox(height: 12),
-      ItemRow(
-        badge: '٢٧',
-        leading: const CircleAvatar(radius: 21, backgroundColor: Color(Brand.brown), child: Icon(Icons.menu_book_rounded, color: Colors.white)),
-        title: 'كتب الشيخ وحيد بالي',
-        subtitle: '٢٧ كتاباً، منها «سلسلة البدايات في طلب العلم»، تعمل دون إنترنت بعد تحميلها',
-        onTap: () => go(context, const WaheedBooksScreen()),
-      ),
+      // كتب الشيخ وحيد بالي: نُقلت من الرئيسية إلى المكتبة بأمر الشيخ
+      const BooksBanner(),
+      const SizedBox(height: 8),
       ItemRow(badge: '٪', title: s.t('zakat'), subtitle: s.t('zakatD'), onTap: () => go(context, const ZakatScreen())),
     ]);
   }
@@ -586,12 +578,6 @@ class LearningPath {
 }
 
 const learningPaths = [
-  LearningPath('trader', 'مسار التاجر المسلم', 'The Muslim trader', 'من آيات الميزان إلى أحكام نشاطك وزكاته', 'From the verses on fair measure to your trade rulings and zakat', [
-    ('ayah:83:1', 'ويل للمطففين: الأمانة في الكيل والوزن', 'Woe to those who give short measure'),
-    ('hadith:b2079', 'البيعان بالخيار: الصدق والبيان في البيع', 'Buyer and seller have the option'),
-    ('act:gold', 'فقه تجارة الذهب', 'Gold trade rulings'),
-    ('zakat', 'احسب زكاة تجارتك', 'Calculate your trade zakat'),
-  ]),
   LearningPath('intent', 'مسار النية والعمل', 'Intention and action', 'صحّح نيتك ثم ابدأ عملك', 'Correct your intention, then begin', [
     ('hadith:b1', 'إنما الأعمال بالنيات', 'Actions are by intentions'),
     ('ayah:1:5', 'إياك نعبد وإياك نستعين', 'You alone we worship'),
