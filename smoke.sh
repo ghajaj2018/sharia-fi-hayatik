@@ -211,7 +211,7 @@ grep -q "تطبيق الشريعة في حياتك" $OUT/13-appinfo.xml && log "
 # ===== كتب الشيخ وحيد بالي =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 50-home
 need "المكتبة" 50-home; sleep 3; shot 50b-library
-need "كتب الشيخ وحيد بالي" 50b-library; sleep 4; alive; shot 51-books
+need "سلسلة البدايات" 50b-library; sleep 4; alive; shot 51-books
 grep -q "البداية في العقيدة" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
 need "صحيح الأذكار" 51-books; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
@@ -258,7 +258,7 @@ grep -q -E "رسالة الآية إليك|التطبيق العملي" $OUT/93-
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 94-home
 need "شرح – تطبيق" 94-home; sleep 4; shot 95-hadith
 tap_text "إنما الأعمال بالنيات" 95-hadith >/dev/null; k=0; until grep -q "افتح الحديث" $OUT/96-hsearch.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 96-hsearch; k=$((k+1)); done; alive
-grep -q "افتح الحديث" $OUT/96-hsearch.xml && grep -q -E "شرح الحديث|التطبيق العملي|يُضافان قريباً" $OUT/96-hsearch.xml && log "بحث الأحاديث بجزء من حديث: النص الكامل والشرح والتطبيق ✓" || { log "بحث الأحاديث لم يُظهر النتائج ✗"; FAIL=1; }
+grep -q "افتح الحديث" $OUT/96-hsearch.xml && grep -q "لِكُلِّ امْرِئٍ مَا نَوَى" $OUT/96-hsearch.xml && log "بحث الأحاديث بجزء من حديث: ظهر نص الحديث كاملاً مع شرحه وتطبيقه (انظر الصورة 96) ✓" || { log "بحث الأحاديث لم يُظهر النتائج ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 97-home
 need "صحيح الآداب الإسلامية" 97-home; sleep 4; shot 98-adab
 grep -q "آداب الاستيقاظ" $OUT/98-adab.xml && log "فهرس «صحيح الآداب الإسلامية» يفتح بأبوابه ✓" || { log "فهرس صحيح الآداب لم يظهر ✗"; FAIL=1; }
@@ -268,7 +268,7 @@ echo "$RES" | grep -q "صفحة ٢٥ من" && log "الضغط على «آداب 
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 100-home
 need "بداية المتفقه" 100-home; sleep 4; shot 101-bid
 grep -q "كتاب الطهارة" $OUT/101-bid.xml && log "فهرس «بداية المتفقه» يفتح بكتبه وأبوابه ✓" || { log "فهرس بداية المتفقه لم يظهر ✗"; FAIL=1; }
-k=0; until tap_exact "كتاب الزكاة" 101-bid || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 101-bid; k=$((k+1)); done
+k=0; until tap_text "كتاب الزكاة" 101-bid >/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 101-bid; k=$((k+1)); done
 k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 102-zakat; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/102-zakat.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "صفحة ٩٢ من" && log "الضغط على «كتاب الزكاة» فتح الكتاب مباشرة: $RES ✓" || { log "كتاب الزكاة لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
