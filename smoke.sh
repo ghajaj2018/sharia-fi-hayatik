@@ -238,7 +238,7 @@ RES=$(grep -o -E "النتائج: [^\"—]+" $OUT/71-search-results.xml | head -
 [ -n "$RES" ] && log "البحث يعمل: كلمة «الصبر» ← $RES ✓" || { log "البحث لم يُظهر نتائج ✗"; FAIL=1; }
 tap_text "اسأل الموسوعة عن هذا" 71-search-results >/dev/null; sleep 3; shot 72-ask
 tap_text "إرسال" 72-ask >/dev/null; k=0; ANS=""
-until [ -n "$ANS" ] || [ $k -ge 30 ]; do sleep 2; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
+until [ -n "$ANS" ] || [ $k -ge 12 ]; do sleep 2; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
 SU=$(grep -o "SUPABASE_URL', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//"); SK=$(grep -o "SUPABASE_ANON', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//")
 CODE=$(curl -s -m 60 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$SU/functions/v1/ask" -H "apikey: $SK" -H "Content-Type: application/json" -d '{"question":"ما حكم بيع الذهب بالتقسيط؟","lang":"ar"}')
 log "خادم «اسأل» مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
