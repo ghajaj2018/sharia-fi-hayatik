@@ -278,9 +278,10 @@ adb shell dumpsys appwidget | grep -q "PrayerWidget" && log "مصغّرة «مو
 adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 120-home
 need "الأذان" 120-home; sleep 4; shot 121-adhan
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 122-silent; k=$((k+1)); done
+# التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 25 1700 25 900 300; sleep 1; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
-adb shell input swipe 540 1600 540 1000 300; sleep 1; shot 122-silent
+adb shell input swipe 25 1600 25 1000 300; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
 grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
@@ -297,9 +298,9 @@ grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البح�
 need "البحث الذكي" 110-home; sleep 4; shot 111-smart
 tap_text "فما علاج الهم" 111-smart >/dev/null; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
 grep -q "علاج الهم والحزن" $OUT/112-smart-res.xml && grep -q "هدايات من القرآن الكريم" $OUT/112-smart-res.xml && log "البحث الذكي فهم «أنا مهموم…» وأظهر آيات القرآن بتفسيرها ✓" || { log "البحث الذكي لم يفهم سؤال الهم ✗"; FAIL=1; }
-k=0; until grep -q "التخريج:" $OUT/113-smart-hadith.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 540 1700 540 500 300; sleep 1; shot 113-smart-hadith; k=$((k+1)); done
+k=0; until grep -q "التخريج:" $OUT/113-smart-hadith.xml 2>/dev/null || [ $k -ge 18 ]; do adb shell input swipe 25 1700 25 600 300; sleep 1; shot 113-smart-hadith; k=$((k+1)); done
 grep -q "التخريج:" $OUT/113-smart-hadith.xml && log "أحاديث البحث الذكي بتخريجها ودرجتها: $(grep -o 'التخريج: [^&]*' $OUT/113-smart-hadith.xml | head -1) ✓" || { log "أحاديث البحث الذكي بتخريجها لم تظهر ✗"; FAIL=1; }
-k=0; until grep -q "خطوات عملية" $OUT/114-smart-steps.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 540 1700 540 500 300; sleep 1; shot 114-smart-steps; k=$((k+1)); done
+k=0; until grep -q "خطوات عملية" $OUT/114-smart-steps.xml 2>/dev/null || [ $k -ge 18 ]; do adb shell input swipe 25 1700 25 600 300; sleep 1; shot 114-smart-steps; k=$((k+1)); done
 grep -q "خطوات عملية" $OUT/114-smart-steps.xml && log "البحث الذكي رتّب «خطوات عملية» ✓" || log "خطوات عملية لم تظهر في الصور (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
