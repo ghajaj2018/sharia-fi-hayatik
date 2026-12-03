@@ -216,9 +216,9 @@ sleep 3; shot 52-book
 adb shell input swipe 540 1700 540 500 300; sleep 3; shot 52b-book-scroll
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 53-books-after
 # كتاب كبير يُحمَّل من الإنترنت (مع الاستكمال عند الانقطاع)
-need "البداية في النحو" 53-books-after; k=0; RES=""
+need "بداية المتفقه" 53-books-after; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 60 ]; do sleep 2; shot 54-book-dl; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/54-book-dl.xml | head -1); k=$((k+1)); done
-[ -n "$RES" ] && log "كتاب «البداية في النحو» (٣ ميجابايت) حُمّل من الإنترنت وفُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
+[ -n "$RES" ] && log "كتاب «بداية المتفقه» (٤ ميجابايت) حُمّل من الإنترنت وفُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3
 # ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
 gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
@@ -239,6 +239,9 @@ RES=$(grep -o -E "النتائج: [^\"—]+" $OUT/71-search-results.xml | head -
 tap_text "اسأل الموسوعة عن هذا" 71-search-results >/dev/null; sleep 3; shot 72-ask
 tap_text "إرسال" 72-ask >/dev/null; k=0; ANS=""
 until [ -n "$ANS" ] || [ $k -ge 30 ]; do sleep 2; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
+SU=$(grep -o "SUPABASE_URL', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//"); SK=$(grep -o "SUPABASE_ANON', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//")
+CODE=$(curl -s -m 60 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$SU/functions/v1/ask" -H "apikey: $SK" -H "Content-Type: application/json" -d '{"question":"ما حكم بيع الذهب بالتقسيط؟","lang":"ar"}')
+log "خادم «اسأل» مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
 case "$ANS" in الجواب|"لا توجد مادة كافية") log "«اسأل الموسوعة» يجيب من الخادم: «$ANS» ✓";; *) log "«اسأل الموسوعة» لم يُجب: «${ANS:-لا رد}» (تنبيه)";; esac
 alive
 gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
