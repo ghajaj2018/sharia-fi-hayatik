@@ -20,6 +20,7 @@ import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'books.dart';
 import 'book_index.dart';
+import 'smart_search.dart';
 import 'zakat.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -61,9 +62,12 @@ class HomeScreen extends StatelessWidget {
                     // الأيقونات الرئيسية الأربع بأمر الشيخ وحيد بالي
                     _It(Icons.menu_book_rounded, 0xFF0E7A45, s.ar ? 'القرآن الكريم' : s.t('secQ'), () => go(context, const SurahIndexScreen()), sub: s.ar ? 'تفسير – تطبيق' : null),
                     _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.ar ? 'الأحاديث النبوية' : s.t('secS'), () => go(context, const BooksScreen()), sub: s.ar ? 'شرح – تطبيق' : null),
-                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27'))),
-                    _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01'))),
+                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27')), sub: s.ar ? 'فهرس الكتاب' : null),
+                    _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01')), sub: s.ar ? 'فهرس الكتاب' : null),
                   ]),
+                  const SizedBox(height: 10),
+                  // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
+                  const _SmartCard(),
                   const SizedBox(height: 14),
                   _Head(s.ar ? 'الصلاة' : 'Prayer'),
                   _Grid(items: [
@@ -481,6 +485,57 @@ class BooksBanner extends StatelessWidget {
               ]),
             ),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// بطاقة «البحث الذكي» في الرئيسية: تفتح شاشة البحث الذكي.
+class _SmartCard extends StatelessWidget {
+  const _SmartCard();
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'البحث الذكي – اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => go(context, const SmartSearchScreen()),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0E5A32), Color(0xFF13804A)]),
+              border: Border.all(color: const Color(Brand.goldLight), width: 1.5),
+              boxShadow: const [BoxShadow(color: Color(0x330E5A32), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const CircleAvatar(radius: 20, backgroundColor: Color(Brand.goldLight), child: Icon(Icons.psychology_alt_rounded, color: Color(0xFF0E5A32))),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('البحث الذكي', style: display(true, size: 20, color: Colors.white)),
+                    const Text('اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة', style: TextStyle(color: Color(0xEEFFFFFF), fontSize: 12.5, height: 1.4)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                child: const Row(children: [
+                  Icon(Icons.search_rounded, color: Color(0xFF0E5A32)),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('ما الذي تريد البحث عنه؟', style: TextStyle(color: Color(0xFF6B6B6B), fontSize: 14.5))),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );

@@ -272,6 +272,17 @@ k=0; until tap_text "كتاب الزكاة" 101-bid >/dev/null || [ $k -ge 8 ]; 
 k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 102-zakat; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/102-zakat.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "صفحة ٩٢ من" && log "الضغط على «كتاب الزكاة» فتح الكتاب مباشرة: $RES ✓" || { log "كتاب الزكاة لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+# ===== البحث الذكي (المرحلة الثانية) =====
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home
+grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البحث الذكي» في الرئيسية ✓" || { log "بطاقة البحث الذكي لم تظهر في الرئيسية ✗"; FAIL=1; }
+need "البحث الذكي" 110-home; sleep 4; shot 111-smart
+tap_text "فما علاج الهم" 111-smart >/dev/null; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
+grep -q "علاج الهم والحزن" $OUT/112-smart-res.xml && grep -q "هدايات من القرآن الكريم" $OUT/112-smart-res.xml && log "البحث الذكي فهم «أنا مهموم…» وأظهر آيات القرآن بتفسيرها ✓" || { log "البحث الذكي لم يفهم سؤال الهم ✗"; FAIL=1; }
+k=0; until grep -q "التخريج:" $OUT/113-smart-hadith.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 540 1700 540 500 300; sleep 1; shot 113-smart-hadith; k=$((k+1)); done
+grep -q "التخريج:" $OUT/113-smart-hadith.xml && log "أحاديث البحث الذكي بتخريجها ودرجتها: $(grep -o 'التخريج: [^&]*' $OUT/113-smart-hadith.xml | head -1) ✓" || { log "أحاديث البحث الذكي بتخريجها لم تظهر ✗"; FAIL=1; }
+k=0; until grep -q "خطوات عملية" $OUT/114-smart-steps.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 540 1700 540 500 300; sleep 1; shot 114-smart-steps; k=$((k+1)); done
+grep -q "خطوات عملية" $OUT/114-smart-steps.xml && log "البحث الذكي رتّب «خطوات عملية» ✓" || log "خطوات عملية لم تظهر في الصور (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
 more "الوضوء · الفاتحة" 80-learn
 grep -q "الوضوء" $OUT/80-learn.xml && grep -q "تعلّم الصلاة" $OUT/80-learn.xml && log "شاشة «تعلّم» فيها الوضوء والفاتحة والصلاة ✓" || { log "شاشة «تعلّم» لم تظهر ✗"; FAIL=1; }

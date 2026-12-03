@@ -1,0 +1,325 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../config.dart';
+import '../data/manar.dart';
+import '../data/models.dart';
+import '../logic/smart_search.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+import 'books.dart';
+import 'learn.dart';
+import 'quran.dart';
+import 'sunnah.dart';
+
+/// «البحث الذكي»: اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة.
+class SmartSearchScreen extends StatefulWidget {
+  final String? initial;
+  const SmartSearchScreen({super.key, this.initial});
+  @override
+  State<SmartSearchScreen> createState() => _SmartSearchScreenState();
+}
+
+class _SmartSearchScreenState extends State<SmartSearchScreen> {
+  static const _examples = ['أشعر بضعف إيماني، وأريد أن أقوي إيماني', 'أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟', 'أريد طريقة صحيحة لتربية أولادي تربية إسلامية', 'أنا سريع الغضب ولا أستطيع التحكم في نفسي'];
+  final _c = TextEditingController();
+  bool _busy = false;
+  String _asked = '';
+  SmartResult? _r;
+  List<Hadith> _curated = const [];
+  List<(String, int)> _adab = const [];
+  List<Lesson> _lessons = const [];
+  WaheedBook? _adabBook;
+
+  @override
+  void initState() {
+    super.initState();
+    if ((widget.initial ?? '').isNotEmpty) {
+      _c.text = widget.initial!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _go());
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go([String? text]) async {
+    if (text != null) _c.text = text;
+    final q = _c.text.trim();
+    if (q.length < 3 || _busy) return;
+    FocusScope.of(context).unfocus();
+    final s = AppScope.of(context);
+    setState(() => (_busy = true, _asked = q));
+    final r = await SmartSearch.search(q);
+    for (final su in {for (final u in r.units) u.$1}) {
+      await Manar.load(su);
+    }
+    // أحاديث التطبيق المشروحة التي تخص السؤال
+    final keys = [...r.words, for (final t in r.topics) ...t.terms];
+    final curated = s.repo.hadiths.where((h) {
+      final txt = smartNorm('${h.text} ${jsonEncode(h.commentary)}');
+      return keys.any((k) => k.length >= 3 && txt.contains(k));
+    }).toList();
+    // أبواب «صحيح الآداب الإسلامية»: أبواب الموضوع، وما في عنوانه كلمة من السؤال
+    final adab = <(String, int)>[];
+    try {
+      final idx = jsonDecode(await rootBundle.loadString('assets/books/index/27.json')) as Map<String, dynamic>;
+      final chapters = [for (final x in idx['items'] as List) if (x['n'] != null) (x['n'] as int, '${x['t']}', x['p'] as int)];
+      final want = {for (final t in r.topics) ...t.adab};
+      for (final ch in chapters) {
+        final title = smartNorm(ch.$2);
+        if (want.contains(ch.$1) || r.words.any((w) => w.length >= 3 && title.contains(w))) adab.add((ch.$2, ch.$3));
+      }
+      final all = await WaheedBook.all();
+      _adabBook = all.where((b) => b.id == '27').isEmpty ? null : all.firstWhere((b) => b.id == '27');
+    } catch (_) {}
+    var lessons = <Lesson>[];
+    try {
+      final want = {for (final t in r.topics) ...t.lessons};
+      lessons = (await Lesson.all()).where((l) => want.contains(l.id)).toList();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _r = r;
+      _curated = curated;
+      _adab = adab;
+      _lessons = lessons;
+      _busy = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final hint = Theme.of(context).hintColor;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final txt = TextStyle(fontSize: 16, height: 1.85, color: dark ? null : const Color(0xFF1D2A24));
+    final r = _r;
+    Widget head(String t, IconData i, {Color color = SectionColors.heading}) => Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Row(children: [
+            Icon(i, size: 18, color: color),
+            const SizedBox(width: 6),
+            Expanded(child: Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: color))),
+          ]),
+        );
+    Widget points(List<String> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final x in l)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(top: 9), child: Icon(Icons.check_circle_rounded, size: 16, color: Color(Brand.green))),
+                const SizedBox(width: 6),
+                Expanded(child: Text(x, style: txt)),
+              ]),
+            ),
+        ]);
+    Widget section(String title, IconData icon) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: Row(children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: const BoxDecoration(color: Color(0xFF0E5A32), shape: BoxShape.circle),
+              child: Icon(icon, color: const Color(Brand.goldLight), size: 18),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0E5A32)))),
+          ]),
+        );
+
+    // خطوات عملية: أول تطبيق من كل مقطع معروض، بمرجعه
+    final steps = <(String, String)>[];
+    if (r != null) {
+      for (final u in r.units) {
+        final t = Manar.forAyah(u.$1, u.$2);
+        if (t != null && t.applications.isNotEmpty) {
+          steps.add((t.applications.first, 'سورة ${s.repo.surah(u.$1).nameAr}: ${digits(u.$2, true)}${u.$3 > u.$2 ? '–${digits(u.$3, true)}' : ''}'));
+        }
+      }
+    }
+    final hadiths = <SmartHadith>[for (final t in r?.topics ?? const <SmartTopic>[]) ...t.hadith];
+    final nothing = r != null && r.units.isEmpty && hadiths.isEmpty && _curated.isEmpty && _adab.isEmpty;
+
+    return AppPage(title: 'البحث الذكي', subtitle: 'اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة', icon: Icons.psychology_alt_rounded, children: [
+      TextField(
+        controller: _c,
+        minLines: 2,
+        maxLines: 4,
+        textInputAction: TextInputAction.search,
+        decoration: const InputDecoration(
+          hintText: 'ما الذي تريد البحث عنه؟ مثل: أشعر بضعف إيماني',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (_) => _go(),
+      ),
+      const SizedBox(height: 8),
+      FilledButton.icon(
+        onPressed: _busy ? null : () => _go(),
+        icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.search_rounded),
+        label: Text(_busy ? 'أبحث في مكتبة التطبيق…' : 'ابحث'),
+      ),
+      if (r == null && !_busy) ...[
+        const SizedBox(height: 12),
+        Text('أمثلة:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        for (final e in _examples)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+              onPressed: () => _go(e),
+              icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+              label: Text(e, style: const TextStyle(fontSize: 14.5)),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+            'يفهم البحث الذكي موضوع سؤالك، ثم يجمع لك من مكتبة التطبيق وحدها: الآيات بتفسيرها والتطبيق العملي، والأحاديث بتخريجها ودرجتها، وأبواب «صحيح الآداب الإسلامية». ولا يختلق جواباً: إن لم يجد مادة موثوقة صرّح بذلك.',
+            style: TextStyle(color: hint, fontSize: 13, height: 1.7)),
+      ],
+      if (r != null) ...[
+        const SizedBox(height: 12),
+        if (r.topics.isNotEmpty)
+          Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('فهمتُ أن سؤالك عن:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
+            for (final t in r.topics) Chip(avatar: const Icon(Icons.label_important_rounded, size: 16, color: Color(Brand.green)), label: Text(t.title)),
+          ])
+        else if (!nothing)
+          Text('لم أجد موضوعاً محدداً لسؤالك، فهذه أقرب النصوص إلى كلماته في مكتبة التطبيق:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
+        if (nothing)
+          Card(
+            color: const Color(0x14B3261E),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('لم أجد في مكتبة التطبيق مادة موثوقة تجيب عن «$_asked»، ولا أختلق جواباً. جرّب أن تكتب سؤالك بكلمات أخرى، أو اسأل أهل العلم.',
+                  style: const TextStyle(fontSize: 16, height: 1.8)),
+            ),
+          ),
+        if (r.units.isNotEmpty) section('هدايات من القرآن الكريم', Icons.menu_book_rounded),
+        for (final u in r.units)
+          Builder(builder: (context) {
+            final t = Manar.forAyah(u.$1, u.$2);
+            final ayat = [for (var a = u.$2; a <= u.$3; a++) s.repo.ayahText(u.$1, a) ?? ''].join(' ');
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('سورة ${s.repo.surah(u.$1).nameAr} – ${u.$3 > u.$2 ? 'الآيات ${digits(u.$2, true)}–${digits(u.$3, true)}' : 'الآية ${digits(u.$2, true)}'}',
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+                  const SizedBox(height: 6),
+                  Text(ayat, textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: quranStyle(21, context)),
+                  const Divider(height: 20),
+                  if (t != null) ...[
+                    head('خلاصة التفسير', Icons.menu_book_rounded),
+                    Text(t.tafsir, style: txt),
+                    if (t.message.isNotEmpty) ...[head('رسالة الآية إليك', Icons.favorite_rounded), Text(t.message, style: txt)],
+                    if (t.applications.isNotEmpty) ...[head('التطبيق العملي', Icons.directions_run_rounded), points(t.applications)],
+                    const SizedBox(height: 4),
+                    Text('المصدر: ${Manar.source}', style: TextStyle(color: hint, fontSize: 12)),
+                  ],
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: () => go(context, AyahScreen(surah: u.$1, ayah: u.$2)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('افتح الآية'),
+                    ),
+                  ),
+                ]),
+              ),
+            );
+          }),
+        if (hadiths.isNotEmpty || _curated.isNotEmpty) section('هدايات من السنة النبوية', Icons.auto_stories_rounded),
+        for (final h in _curated)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(h.text, style: const TextStyle(fontSize: 18, height: 1.9, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text('التخريج: ${s.repo.book(h.book).name(true)} (${digits(h.number, true)}) · الراوي: ${h.narrator} · الدرجة: ${h.grade}', style: TextStyle(color: hint, fontSize: 13)),
+                if (h.commentary['meaning'] != null) ...[head('شرح الحديث', Icons.menu_book_rounded), Text('${h.commentary['meaning']}', style: txt)],
+                if (h.commentary['apply'] is List) ...[head('التطبيق العملي', Icons.directions_run_rounded), points([for (final x in h.commentary['apply'] as List) '$x'])],
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(onPressed: () => go(context, HadithScreen(id: h.id)), icon: const Icon(Icons.open_in_new_rounded, size: 18), label: const Text('افتح الحديث')),
+                ),
+              ]),
+            ),
+          ),
+        for (final h in hadiths)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(h.text, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 17, height: 1.9)),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: const Color(0x140E5A32), borderRadius: BorderRadius.circular(10)),
+                  child: Text('التخريج: ${h.bookAr}، رقم ${digits(h.n, true)}\nالدرجة: ${h.grade}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.6)),
+                ),
+                const SizedBox(height: 4),
+                Text('شرح الحديث والتطبيق العملي من شرح الشيخ وحيد يُضافان مع «كتب السنة التسعة» بإذن الله.', style: TextStyle(color: hint, fontSize: 12.5)),
+              ]),
+            ),
+          ),
+        if (steps.isNotEmpty) ...[
+          section('خطوات عملية', Icons.format_list_numbered_rounded),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (var i = 0; i < steps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      CircleAvatar(radius: 13, backgroundColor: const Color(0xFF0E5A32), child: Text(digits(i + 1, true), style: const TextStyle(color: Colors.white, fontSize: 12.5))),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(steps[i].$1, style: txt),
+                          Text('من التطبيق العملي لـ${steps[i].$2}', style: TextStyle(color: hint, fontSize: 12)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
+        ],
+        if (_adab.isNotEmpty) ...[
+          section('من «صحيح الآداب الإسلامية»', Icons.local_florist_rounded),
+          for (final a in _adab)
+            ItemRow(
+              badge: '',
+              leading: const Icon(Icons.bookmark_rounded, color: Color(0xFF6A3FA0)),
+              title: a.$1,
+              subtitle: 'افتح الباب في الكتاب (صفحة ${digits(a.$2, true)})',
+              onTap: () {
+                if (_adabBook != null) Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: _adabBook!, page: a.$2)));
+              },
+            ),
+        ],
+        if (_lessons.isNotEmpty) ...[
+          section('دروس تعينك على العمل', Icons.school_rounded),
+          for (final l in _lessons) ItemRow(badge: '', leading: Icon(l.iconData, color: Color(l.color)), title: l.title, subtitle: l.sub, onTap: () => go(context, LessonScreen(lesson: l))),
+        ],
+        if (!nothing)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+                'كل ما سبق نصوص من مكتبة التطبيق بمصادرها: المصحف، و«التفسير الإيماني العملي» للشيخ وحيد بالي ود. إبراهيم متولي، والكتب الستة، و«صحيح الآداب الإسلامية». والمسائل التي تتوقف على تفاصيل حالك يُسأل فيها أهل العلم.',
+                style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
+          ),
+      ],
+    ]);
+  }
+}

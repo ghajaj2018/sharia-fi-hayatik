@@ -95,7 +95,7 @@ class _BooksScreenState extends State<BooksScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(ref, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
               const SizedBox(height: 6),
-              SelectableText(text, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 18.5, height: 1.9, fontWeight: FontWeight.w600)),
+              Text(text, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 18.5, height: 1.9, fontWeight: FontWeight.w600)),
               if (grade != null && grade.isNotEmpty) Text(grade, style: TextStyle(color: hint, fontSize: 13)),
               const Divider(height: 20),
               ...body,
