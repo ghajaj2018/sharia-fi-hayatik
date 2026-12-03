@@ -9,3 +9,4 @@ Future<List<int>?> readLocal(String rel) async => null;
 Future<int> countFiles(String dir) async => 0;
 Future<String> pathFor(String rel) async => rel;
 Future<bool> fetchTo(String url, String rel, void Function(int got, int total) onProgress, bool Function() cancelled) async => false;
+Future<int> partSize(String rel) async => 0;

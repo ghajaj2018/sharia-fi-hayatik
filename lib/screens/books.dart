@@ -246,7 +246,13 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                         const SizedBox(height: 6),
                         if (mine && d.total > 0)
                           Text('${digits((d.done / 1048576).toStringAsFixed(1), true)} من ${digits((d.total / 1048576).toStringAsFixed(1), true)} ميجابايت'),
-                        TextButton.icon(onPressed: d.cancel, icon: const Icon(Icons.stop_circle_outlined), label: const Text('إيقاف')),
+                        if (mine && d.retries > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('الشبكة ضعيفة: يُستكمل التحميل من حيث توقّف${d.server == 1 ? ' من الخادم الاحتياطي' : ''} (محاولة ${digits(d.retries + 1, true)})',
+                                textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+                          ),
+                        TextButton.icon(onPressed: d.cancel, icon: const Icon(Icons.stop_circle_outlined), label: const Text('إيقاف (ويُستكمل لاحقاً)')),
                       ] else if (_failed) ...[
                         Text(d.busy && !mine ? 'يوجد تحميل آخر جارٍ؛ انتظر حتى ينتهي ثم افتح الكتاب.' : 'تعذّر تحميل الكتاب. تأكد من الاتصال بالإنترنت ثم أعد المحاولة.',
                             textAlign: TextAlign.center),

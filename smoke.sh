@@ -211,10 +211,15 @@ need "كتب الشيخ وحيد بالي" 50b-library; sleep 4; alive; shot 51-
 grep -q "البداية في العقيدة" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
 need "صحيح الأذكار" 51-books; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
-[ -n "$RES" ] && log "كتاب «صحيح الأذكار» حُمّل وفُتح: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
+[ -n "$RES" ] && log "كتاب «صحيح الأذكار» (مضمّن في التطبيق) فُتح بعد $((k*2)) ثانية تقريباً دون تحميل: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
 sleep 3; shot 52-book
 adb shell input swipe 540 1700 540 500 300; sleep 3; shot 52b-book-scroll
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 53-books-after
+# كتاب كبير يُحمَّل من الإنترنت (مع الاستكمال عند الانقطاع)
+need "البداية في النحو" 53-books-after; k=0; RES=""
+until [ -n "$RES" ] || [ $k -ge 60 ]; do sleep 2; shot 54-book-dl; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/54-book-dl.xml | head -1); k=$((k+1)); done
+[ -n "$RES" ] && log "كتاب «البداية في النحو» (٣ ميجابايت) حُمّل من الإنترنت وفُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 3
 # ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
 gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
 tab(){ gshot; tap_text "$1" g0 >/dev/null && { sleep 4; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }

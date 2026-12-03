@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import '../data/audio_store_stub.dart' if (dart.library.io) '../data/audio_store_io.dart' as audio;
 import 'recitation.dart';
@@ -37,6 +38,8 @@ class Downloads extends ChangeNotifier {
   bool get busy => key != null;
   /// التقدّم بالبايت (للملف الكبير الواحد) بدلاً من عدد الملفات.
   bool bytes = false;
+  /// رقم الخادم الحالي (٠ الأول، ١ الاحتياطي) وعدد مرات إعادة المحاولة، لعرضها للمستخدم.
+  int server = 0, retries = 0;
   double get progress => total == 0 ? 0 : done / total;
 
   void cancel() => _cancel = true;
@@ -118,8 +121,12 @@ class Downloads extends ChangeNotifier {
     var last = DateTime.now();
     var ok = false;
     final urls = Flavor.mirrors(url);
-    for (var attempt = 0; attempt < 3 * urls.length && !ok && !_cancel; attempt++) {
-      ok = await audio.fetchTo(urls[attempt % urls.length], rel, (g, t) {
+    // يستمر ما دام التحميل يتقدّم؛ وعند التعثّر ينتقل إلى الخادم الآخر، ويتوقف بعد ٤ تعثّرات متتالية لكل خادم.
+    var i = 0, stalls = 0;
+    while (!ok && !_cancel && stalls < 4 * urls.length) {
+      final before = await audio.partSize(rel);
+      server = i % urls.length;
+      ok = await audio.fetchTo(urls[i % urls.length], rel, (g, t) {
         done = g;
         total = t;
         if (DateTime.now().difference(last).inMilliseconds > 250) {
@@ -127,7 +134,21 @@ class Downloads extends ChangeNotifier {
           notifyListeners();
         }
       }, () => _cancel);
+      if (!ok && !_cancel) {
+        final after = await audio.partSize(rel);
+        if (after > before) {
+          stalls = 0; // تقدّم ثم انقطع: نستكمل من نفس الخادم
+        } else {
+          stalls++;
+          i++;
+          retries++;
+          notifyListeners();
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+      }
     }
+    server = 0;
+    retries = 0;
     if (!ok) failed = 1;
     key = null;
     task = null;
@@ -152,7 +173,26 @@ class Downloads extends ChangeNotifier {
   static String bookRel(String id) => 'books/$id.pdf';
   static String bookUrl(String id) => '${Flavor.raw}books/waheed/$id.pdf';
   Future<bool> book(String id, String title) => bigFile('book:$id', title, bookUrl(id), bookRel(id));
-  static Future<String?> bookPath(String id) => audio.localAudio(bookRel(id));
+  /// مسار الكتاب على الجهاز؛ والكتب الصغيرة المضمّنة في التطبيق تُنسخ من داخله فوراً دون إنترنت.
+  static Future<String?> bookPath(String id) async {
+    final p = await audio.localAudio(bookRel(id));
+    if (p != null) return p;
+    try {
+      final d = await rootBundle.load('assets/books/pdf/$id.pdf');
+      await audio.saveAudio(bookRel(id), d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes));
+      return audio.localAudio(bookRel(id));
+    } catch (_) {
+      return null;
+    }
+  }
+  static Future<bool> bookBundled(String id) async {
+    try {
+      await rootBundle.load('assets/books/pdf/$id.pdf');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<List<int>?> readLocal(String rel) => audio.readLocal(rel);
   static Future<void> saveLocal(String rel, List<int> b) => audio.saveAudio(rel, b);
