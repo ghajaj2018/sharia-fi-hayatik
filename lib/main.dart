@@ -203,7 +203,7 @@ class BrandBar extends StatelessWidget implements PreferredSizeWidget {
             IconButton.filled(
               tooltip: s.t('search'),
               style: IconButton.styleFrom(backgroundColor: const Color(Brand.green)),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(focus: true))),
               icon: const Icon(Icons.search, color: Colors.white),
             ),
             const SizedBox(width: 6),

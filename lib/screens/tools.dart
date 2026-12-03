@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:math';
+import 'package:flutter/services.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+import '../logic/compass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geolocator/geolocator.dart';
@@ -390,70 +394,181 @@ class PrayerScreen extends StatelessWidget {
 }
 
 // ========== القبلة ==========
-class QiblaScreen extends StatelessWidget {
+class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
+  @override
+  State<QiblaScreen> createState() => _QiblaScreenState();
+}
+
+/// بوصلة القبلة الحية: تقرأ حسّاسَي المغناطيس والتسارع، فيدور القرص مع الهاتف،
+/// ويشير السهم الأخضر إلى الكعبة، وتظهر علامة خضراء ويهتزّ الهاتف عند مواجهة القبلة.
+class _QiblaScreenState extends State<QiblaScreen> {
+  StreamSubscription<AccelerometerEvent>? _acc;
+  StreamSubscription<MagnetometerEvent>? _mag;
+  List<double>? _a, _m;
+  double? _heading;
+  bool _noSensor = false, _facing = false, _locating = false;
+  Timer? _watch;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _acc = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
+        _a = [e.x, e.y, e.z];
+      }, onError: (_) => _fail());
+      _mag = magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
+        _m = [e.x, e.y, e.z];
+        _update();
+      }, onError: (_) => _fail());
+    } catch (_) {
+      _noSensor = true;
+    }
+    _watch = Timer(const Duration(seconds: 4), () {
+      if (mounted && _heading == null) setState(() => _noSensor = true);
+    });
+  }
+
+  void _fail() {
+    if (mounted) setState(() => _noSensor = true);
+  }
+
+  void _update() {
+    final a = _a, m = _m;
+    if (a == null || m == null || !mounted) return;
+    final h = headingFrom(a[0], a[1], a[2], m[0], m[1], m[2]);
+    if (h == null) return;
+    final s = AppScope.of(context);
+    final p = currentPlace(s);
+    final q = qiblaDegrees(p.lat, p.lng);
+    final next = smooth(_heading, h);
+    final facing = turnBy(next, q).abs() <= 4;
+    if (facing && !_facing) HapticFeedback.mediumImpact();
+    setState(() {
+      _heading = next;
+      _facing = facing;
+      _noSensor = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _acc?.cancel();
+    _mag?.cancel();
+    _watch?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    await useMyLocation(context);
+    if (mounted) setState(() => _locating = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final p = currentPlace(s);
     final q = qiblaDegrees(p.lat, p.lng);
+    final h = _heading;
+    final live = h != null;
+    final turn = live ? turnBy(h, q) : 0.0;
+    final hint = Theme.of(context).hintColor;
+    String status;
+    if (!live) {
+      status = _noSensor
+          ? (s.ar ? 'لا توجد بوصلة (حسّاس مغناطيسي) في هذا الهاتف: وجّه أعلى الهاتف نحو الشمال ثم اتجه حيث يشير السهم الأخضر.' : 'No compass sensor: point the top of the phone north, then face the green arrow.')
+          : (s.ar ? 'جارٍ تشغيل البوصلة…' : 'Starting the compass…');
+    } else if (_facing) {
+      status = s.ar ? 'أنت متّجه إلى القبلة ✓' : 'You are facing the Qibla ✓';
+    } else {
+      final d = digits(turn.abs().round(), s.ar);
+      status = turn > 0 ? (s.ar ? 'استدر يميناً $d°' : 'Turn right $d°') : (s.ar ? 'استدر يساراً $d°' : 'Turn left $d°');
+    }
     return AppPage(title: s.t('q_qibla'), icon: Icons.explore_rounded, subtitle: '${p.name} – ${s.t('qiblaIs')} ${digits(q.round(), s.ar)}° ${s.t('fromN')}', children: [
       Center(
         child: SizedBox(
-          width: 280,
-          height: 280,
-          child: CustomPaint(painter: _DialPainter(q, s.ar ? 'ش' : 'N', Theme.of(context).colorScheme.surface)),
+          width: 300,
+          height: 300,
+          child: CustomPaint(painter: _DialPainter(q, s.ar ? 'ش' : 'N', Theme.of(context).colorScheme.surface, heading: h ?? 0, facing: _facing)),
         ),
       ),
       const SizedBox(height: 12),
-      Text(s.t('qiblaNote'), style: TextStyle(color: Theme.of(context).hintColor)),
-      const SizedBox(height: 8),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: OutlinedButton(onPressed: () => go(context, const PrayerScreen()), child: Text('${s.t('city')}: ${p.name}')),
+      Card(
+        color: _facing ? const Color(0xFF1B7A3E) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Text(status,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: live ? 20 : 15, fontWeight: FontWeight.w800, color: _facing ? Colors.white : (live ? const Color(Brand.green) : null))),
+        ),
       ),
+      if (live)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(s.ar ? 'اتجاه الهاتف الآن: ${digits(h.round(), true)}° · ضع الهاتف مستوياً بعيداً عن المعادن، وإن اضطربت الإبرة فحرّك الهاتف في الهواء على شكل الرقم ٨.' : 'Phone heading: ${h.round()}° · hold it flat, away from metal; if the needle wanders, move the phone in a figure 8.',
+              textAlign: TextAlign.center, style: TextStyle(color: hint, fontSize: 12.5)),
+        ),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+        FilledButton.icon(
+          onPressed: _locating ? null : _locate,
+          icon: _locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
+          label: Text(s.ar ? 'استخدم موقعي الحالي' : 'Use my location'),
+        ),
+        OutlinedButton(onPressed: () => go(context, const PrayerScreen()), child: Text('${s.t('city')}: ${p.name}')),
+      ]),
     ]);
   }
 }
 
 class _DialPainter extends CustomPainter {
-  final double angle;
+  final double angle, heading;
   final String north;
   final Color face;
-  _DialPainter(this.angle, this.north, this.face);
+  final bool facing;
+  _DialPainter(this.angle, this.north, this.face, {this.heading = 0, this.facing = false});
   @override
   void paint(Canvas c, Size size) {
-    final o = size.center(Offset.zero), r = size.width / 2 - 6;
-    c.drawCircle(o, r, Paint()..color = face);
-    c.drawCircle(o, r, Paint()
-      ..color = const Color(Brand.gold)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3);
-    for (var i = 0; i < 72; i++) {
-      final a = i * 5 * pi / 180, big = i % 9 == 0;
-      final p1 = o + Offset(sin(a), -cos(a)) * (r - (big ? 16 : 10)), p2 = o + Offset(sin(a), -cos(a)) * (r - 4);
-      c.drawLine(p1, p2, Paint()
-        ..color = const Color(0xFFB89A6A)
-        ..strokeWidth = big ? 2 : 1);
-    }
-    final tp = TextPainter(text: TextSpan(text: north, style: const TextStyle(color: Color(Brand.maroon), fontSize: 18, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout();
-    tp.paint(c, o + Offset(-tp.width / 2, -r + 20));
+    final o = size.center(Offset.zero), r = size.width / 2 - 14;
+    // علامة أعلى الهاتف (ثابتة)
+    c.drawPath(Path()..moveTo(o.dx, 0)..lineTo(o.dx - 9, 12)..lineTo(o.dx + 9, 12)..close(), Paint()..color = facing ? const Color(0xFF1B7A3E) : const Color(Brand.maroon));
     c.save();
     c.translate(o.dx, o.dy);
+    // القرص يدور عكس اتجاه الهاتف فيبقى «ش» نحو الشمال الحقيقي
+    c.rotate(-heading * pi / 180);
+    c.drawCircle(Offset.zero, r, Paint()..color = face);
+    c.drawCircle(Offset.zero, r, Paint()
+      ..color = facing ? const Color(0xFF1B7A3E) : const Color(Brand.gold)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = facing ? 6 : 3);
+    for (var i = 0; i < 72; i++) {
+      final a = i * 5 * pi / 180, big = i % 18 == 0, mid = i % 9 == 0;
+      final p1 = Offset(sin(a), -cos(a)) * (r - (big ? 18 : (mid ? 14 : 9))), p2 = Offset(sin(a), -cos(a)) * (r - 4);
+      c.drawLine(p1, p2, Paint()
+        ..color = big ? const Color(Brand.maroon) : const Color(0xFFB89A6A)
+        ..strokeWidth = big ? 3 : (mid ? 2 : 1));
+    }
+    final tp = TextPainter(text: TextSpan(text: north, style: const TextStyle(color: Color(Brand.maroon), fontSize: 20, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(c, Offset(-tp.width / 2, -r + 22));
+    // سهم القبلة
     c.rotate(angle * pi / 180);
-    c.drawPath(Path()..moveTo(0, -r + 26)..lineTo(10, 0)..lineTo(-10, 0)..close(), Paint()..color = const Color(Brand.green));
-    c.drawPath(Path()..moveTo(0, r - 26)..lineTo(10, 0)..lineTo(-10, 0)..close(), Paint()..color = const Color(0xFFD8C9A8));
-    c.drawRect(Rect.fromCenter(center: Offset(0, -r + 18), width: 18, height: 18), Paint()..color = const Color(0xFF1D1D1D));
-    c.drawRect(Rect.fromCenter(center: Offset(0, -r + 18), width: 18, height: 18), Paint()
+    final tip = -r + 72;
+    c.drawPath(Path()..moveTo(0, tip)..lineTo(11, 0)..lineTo(-11, 0)..close(), Paint()..color = const Color(Brand.green));
+    c.drawPath(Path()..moveTo(0, r - 30)..lineTo(11, 0)..lineTo(-11, 0)..close(), Paint()..color = const Color(0xFFD8C9A8));
+    final kaaba = Rect.fromCenter(center: Offset(0, tip - 14), width: 22, height: 22);
+    c.drawRect(kaaba, Paint()..color = const Color(0xFF1D1D1D));
+    c.drawRect(Rect.fromLTWH(kaaba.left, kaaba.top + 6, kaaba.width, 3), Paint()..color = const Color(Brand.gold));
+    c.drawRect(kaaba, Paint()
       ..color = const Color(Brand.gold)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2);
     c.restore();
-    c.drawCircle(o, 6, Paint()..color = const Color(Brand.gold));
+    c.drawCircle(o, 7, Paint()..color = const Color(Brand.gold));
   }
 
   @override
-  bool shouldRepaint(_DialPainter old) => old.angle != angle || old.north != north || old.face != face;
+  bool shouldRepaint(_DialPainter old) => old.angle != angle || old.heading != heading || old.facing != facing || old.north != north || old.face != face;
 }
 
 // ========== دروس ومسارات ==========

@@ -19,6 +19,7 @@ dependencies:
   flutter_svg: ^2.0.10
   hijri: ^3.0.0
   geolocator: ^13.0.1
+  sensors_plus: ^6.1.1
   just_audio: ^0.9.46
   flutter_tts: ^4.2.0
   cached_network_image: ^3.4.1

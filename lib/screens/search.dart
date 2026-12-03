@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../config.dart';
 import '../data/repository.dart';
@@ -9,6 +10,7 @@ import 'sunnah.dart';
 import 'trade.dart';
 import 'ask.dart';
 import 'six_books.dart';
+import 'books.dart';
 
 /// هل المادة موجودة على الجهاز الآن؟ (قد يذكر المساعد مادة لم تصل حزمتها بعد)
 bool canOpen(Repository r, String ref) {
@@ -53,24 +55,86 @@ String refTitle(AppState s, String ref) {
 }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  /// تُفتح لوحة الكتابة مباشرة (عند الدخول من زر البحث، لا من تبويب «اكتشف»).
+  final bool focus;
+  const SearchScreen({super.key, this.focus = false});
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends State<SearchScreen> {
+  static const _max = 60;
+  static const _ideas = ['الصبر', 'بر الوالدين', 'الصلاة', 'الربا', 'الصدق', 'الزكاة', 'التوبة', 'البيع', 'الرزق', 'الدعاء'];
+  final _c = TextEditingController();
   String q = '';
   Section? only;
+  Timer? _t;
+  List<WaheedBook> _books = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WaheedBook.all().then((b) {
+      if (mounted) setState(() => _books = b);
+    }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _set(String v, {bool now = false}) {
+    _t?.cancel();
+    if (now) {
+      setState(() => q = v);
+    } else {
+      _t = Timer(const Duration(milliseconds: 300), () {
+        if (mounted) setState(() => q = v);
+      });
+    }
+  }
+
+  void _fill(String v) {
+    _c.text = v;
+    _c.selection = TextSelection.collapsed(offset: v.length);
+    _set(v, now: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final results = s.repo.search(q, only: only);
+    final nq = normalizeArabic(q);
+    final words = nq.isEmpty ? const <String>[] : nq.split(' ');
+    var results = s.repo.search(q, only: only);
+    // الآيات التي في نصها الكلمة أولاً، ثم ما جاء في تفسيرها
+    if (results.length > 1) {
+      final inText = <SearchEntry>[], other = <SearchEntry>[];
+      for (final e in results) {
+        (words.every(normalizeArabic(e.display).contains) ? inText : other).add(e);
+      }
+      results = [...inText, ...other];
+    }
+    final books = words.isEmpty || (only != null && only != Section.sunnah)
+        ? const <WaheedBook>[]
+        : _books.where((b) => words.every(normalizeArabic('${b.title} ${b.desc} ${b.author}').contains)).toList();
+    final shown = results.take(_max).toList();
     final filters = <(Section?, String)>[(null, s.t('all')), (Section.quran, s.t('quran')), (Section.sunnah, s.t('sunnah')), (Section.trade, s.t('trade'))];
     return AppPage(title: s.t('search'), icon: Icons.search_rounded, children: [
       TextField(
-        autofocus: false,
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.t('q'), border: const OutlineInputBorder()),
-        onChanged: (v) => setState(() => q = v),
+        controller: _c,
+        autofocus: widget.focus,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: s.t('q'),
+          border: const OutlineInputBorder(),
+          suffixIcon: q.isEmpty ? null : IconButton(tooltip: s.ar ? 'مسح' : 'Clear', icon: const Icon(Icons.close), onPressed: () => _fill('')),
+        ),
+        onChanged: _set,
+        onSubmitted: (v) => _set(v, now: true),
       ),
       const SizedBox(height: 10),
       Wrap(spacing: 6, children: [
@@ -78,17 +142,44 @@ class _SearchScreenState extends State<SearchScreen> {
           ChoiceChip(label: Text(label), selected: only == sec, onSelected: (_) => setState(() => only = sec)),
       ]),
       const SizedBox(height: 12),
-      if (normalizeArabic(q).isNotEmpty && results.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('none'), textAlign: TextAlign.center)),
-      if (normalizeArabic(q).isNotEmpty && (only == null || only == Section.sunnah))
+      if (nq.isEmpty) ...[
+        SectionTitle(s.ar ? 'جرّب البحث عن' : 'Try searching for'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final w in _ideas) ActionChip(avatar: const Icon(Icons.search, size: 18), label: Text(w), onPressed: () => _fill(w)),
+        ]),
+        const SizedBox(height: 10),
+        Text(s.ar ? 'يبحث في آيات القرآن وتفسيرها، والأحاديث، وفقه التجارة، وكتب الشيخ وحيد بالي، ومنه تنتقل إلى البحث في الكتب الستة أو إلى «اسأل».' : 'Searches the Quran and its tafsir, hadith, trade rulings and Sheikh Waheed Bali’s books.',
+            style: TextStyle(color: Theme.of(context).hintColor)),
+      ],
+      if (nq.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            results.isEmpty && books.isEmpty
+                ? s.t('none')
+                : (s.ar
+                    ? 'النتائج: ${digits(results.length + books.length, true)}${results.length > _max ? ' — تظهر أول ${digits(_max, true)}، أضف كلمة أخرى لتضييق البحث' : ''}'
+                    : 'Results: ${results.length + books.length}${results.length > _max ? ' — showing the first $_max; add a word to narrow' : ''}'),
+            style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText)),
+          ),
+        ),
+      for (final b in books)
+        ItemRow(
+          badge: '📖',
+          title: b.title,
+          subtitle: s.ar ? 'من كتب الشيخ وحيد بالي · ${b.author}' : 'Sheikh Waheed Bali’s books · ${b.author}',
+          onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b))),
+        ),
+      if (nq.isNotEmpty && (only == null || only == Section.sunnah))
         ItemRow(
           badge: '٦',
           title: s.ar ? 'ابحث عنه في الكتب الستة' : 'Search the Six Books',
           subtitle: q,
           onTap: () => go(context, SixBooksScreen(initial: q)),
         ),
-      if (normalizeArabic(q).isNotEmpty)
+      if (nq.isNotEmpty)
         ItemRow(badge: '؟', title: s.t('askThis'), subtitle: q, onTap: () => go(context, AskScreen(initial: q))),
-      for (final e in results)
+      for (final e in shown)
         Card(
           child: InkWell(
             onTap: () => openRef(context, e.ref),

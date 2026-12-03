@@ -222,6 +222,20 @@ tab "اكتشف" 40-discover; tab "دروس ومسارات" 41-paths; tab "ال�
 adb shell input swipe 540 1600 540 800 400; sleep 2; shot 42b-library
 more(){ gshot; tap_text "المزيد" g0 >/dev/null; sleep 3; shot g1; tap_text "$1" g1 >/dev/null && { sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
 more "مواقيت الصلاة" 43-prayer; more "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
+# ===== القبلة الحية، والبحث، و«اسأل» =====
+if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
+elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"
+else log "بوصلة القبلة لم تعمل ✗"; FAIL=1; fi
+gshot; tap_text "اكتشف" g0 >/dev/null; sleep 3; shot 70-search
+grep -q "جرّب البحث عن" $OUT/70-search.xml && log "شاشة البحث تعرض اقتراحات ✓" || { log "اقتراحات البحث لم تظهر ✗"; FAIL=1; }
+tap_text "الصبر" 70-search >/dev/null; sleep 3; shot 71-search-results; alive
+RES=$(grep -o -E "النتائج: [^\"—]+" $OUT/71-search-results.xml | head -1)
+[ -n "$RES" ] && log "البحث يعمل: كلمة «الصبر» ← $RES ✓" || { log "البحث لم يُظهر نتائج ✗"; FAIL=1; }
+tap_text "اسأل الموسوعة عن هذا" 71-search-results >/dev/null; sleep 3; shot 72-ask
+tap_text "إرسال" 72-ask >/dev/null; k=0; ANS=""
+until [ -n "$ANS" ] || [ $k -ge 30 ]; do sleep 2; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
+case "$ANS" in الجواب|"لا توجد مادة كافية") log "«اسأل الموسوعة» يجيب من الخادم: «$ANS» ✓";; *) log "«اسأل الموسوعة» لم يُجب: «${ANS:-لا رد}» (تنبيه)";; esac
+alive
 gshot; tap_text "فقه" g0 >/dev/null && { sleep 4; shot 49-trade; log "صورة للدليل: فقه المعاملات ✓"; } || log "صورة للدليل: فقه المعاملات لم تُلتقط (تنبيه)"
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
 # ===== نسخة الهواتف القديمة (الخفيفة) =====
