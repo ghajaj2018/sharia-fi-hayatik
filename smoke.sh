@@ -161,6 +161,7 @@ until [ $ok = 1 ] || [ $k -ge 10 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr
 shot 24c-playing
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 # ===== المسبحة الإلكترونية =====
+adb shell input swipe 540 1500 540 800 400; sleep 2; shot 16-home
 need "المسبحة الإلكترونية" 16-home; sleep 3; alive; shot 25-tasbih
 grep -q "من ٣٣" $OUT/25-tasbih.xml && log "المسبحة تفتح على «سبحان الله» من ٣٣ ✓" || { log "المسبحة لم تظهر ✗"; FAIL=1; }
 for i in 1 2 3; do tap_text "من ٣٣" 25-tasbih; sleep 1; done; shot 25b-count
