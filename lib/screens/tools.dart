@@ -22,6 +22,7 @@ import 'tasbih.dart';
 import 'downloads.dart';
 import 'books.dart';
 import 'learn.dart';
+import 'zakat.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {

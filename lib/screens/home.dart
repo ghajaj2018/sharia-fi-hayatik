@@ -20,6 +20,7 @@ import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'books.dart';
 import 'book_index.dart';
+import 'zakat.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
 TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = FontWeight.w700, double? height}) => ar
