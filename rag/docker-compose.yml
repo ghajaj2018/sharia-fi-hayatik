@@ -1,0 +1,50 @@
+# منظومة «البحث الذكي» (أوامر الشيخ وحيد بالي، المرحلة الثالثة) — برامج مجانية مفتوحة المصدر:
+#   Qdrant: البحث بالمعنى · PostgreSQL: النصوص والمراجع · Ollama: نموذج الذكاء الاصطناعي على جهازنا
+#   الواجهة (FastAPI + Sentence Transformers): تفهم السؤال وتسترجع النصوص وتصوغ الجواب من مصادرها فقط.
+# التشغيل: docker compose up -d   ثم   docker compose exec api python -m app.ingest   (مرة واحدة)
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    volumes: [qdrant:/qdrant/storage]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-library-local-only}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library"]
+      interval: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      qdrant: {condition: service_started}
+      ollama: {condition: service_started}
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      PG_DSN: postgresql://library:${PG_PASSWORD:-library-local-only}@postgres:5432/library
+      OLLAMA_URL: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      EMBED_MODEL: ${EMBED_MODEL:-intfloat/multilingual-e5-small}
+      LIBRARY: /library
+    volumes:
+      - ../assets:/library/assets:ro
+      - ../tools/smart:/library/smart:ro
+      - hf:/root/.cache/huggingface
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes: {qdrant: {}, pg: {}, ollama: {}, hf: {}}

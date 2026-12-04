@@ -1,0 +1,53 @@
+# اختبار منظومة «البحث الذكي» (المرحلة الثالثة) على خوادم GitHub المجانية:
+# تشغيل Qdrant وPostgreSQL وOllama والواجهة، وإدخال المكتبة، وسؤالها بأمثلة الشيخ، وحفظ النتائج في فرع rag-results
+name: rag
+on:
+  push:
+    branches: [main]
+    paths: ['rag/**', '.github/workflows/rag.yml']
+  workflow_dispatch:
+    inputs:
+      model: {description: 'نموذج Ollama', default: 'qwen2.5:3b'}
+permissions:
+  contents: write
+jobs:
+  rag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LLM_MODEL: ${{ github.event.inputs.model || 'qwen2.5:3b' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: "rag\nassets\ntools\n.github", sparse-checkout-cone-mode: true}
+      - name: تشغيل المنظومة
+        working-directory: rag
+        run: |
+          python3 ../tools/smart/build_index.py >/dev/null 2>&1 || true
+          docker compose up -d --build
+          docker compose ps
+      - name: تنزيل نموذج الذكاء الاصطناعي
+        working-directory: rag
+        run: docker compose exec -T ollama ollama pull "$LLM_MODEL"
+      - name: إدخال مكتبة التطبيق
+        working-directory: rag
+        run: time docker compose exec -T api python -m app.ingest
+      - name: أسئلة الشيخ
+        working-directory: rag
+        run: |
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 5; done
+          pip install -q httpx
+          python3 tests/examples.py http://127.0.0.1:8000 results
+          cat results/results.md
+          free -h; docker stats --no-stream
+      - name: سجلات عند الفشل
+        if: failure()
+        working-directory: rag
+        run: docker compose logs --tail 80
+      - name: حفظ النتائج في فرع rag-results
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r rag/results/* /tmp/out/ 2>/dev/null || echo "لا نتائج" > /tmp/out/none.txt
+          cd /tmp/out && git init -q && git checkout -q -b rag-results
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add -A && git commit -q -m "نتائج البحث الذكي ${{ github.run_number }} ($LLM_MODEL)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rag-results
