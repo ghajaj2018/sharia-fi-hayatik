@@ -190,24 +190,33 @@ def generate(prompt: str) -> str:
         # خوادم Google المجانية تردّ أحياناً 503 (ضغط) أو 429 (حدّ الطلبات): نعيد المحاولة ثم ننتقل لنموذج بديل
         last = None
         for model in GEMINI_FALLBACKS:
-            for attempt in range(2):
+            # النماذج «المفكِّرة» تصرف حدّ الكلمات في التفكير فيُقطع الجواب: نطفئ التفكير ونرفع الحد
+            gen = {'temperature': 0.2, 'maxOutputTokens': 4096, 'thinkingConfig': {'thinkingBudget': 0}}
+            for attempt in range(3):
                 try:
                     r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', timeout=90,
                                    headers={'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json'},
                                    json={'systemInstruction': {'parts': [{'text': SYSTEM}]},
                                          'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-                                         'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1500}})
+                                         'generationConfig': gen})
                     if r.status_code in (429, 500, 502, 503, 504):
                         last = f'{model}: {r.status_code}'
                         time.sleep(2 + 3 * attempt)
+                        continue
+                    if r.status_code == 400 and 'thinkingConfig' in gen:
+                        gen = {'temperature': 0.2, 'maxOutputTokens': 8192}
                         continue
                     if r.status_code == 404:
                         last = f'{model}: 404'
                         break
                     r.raise_for_status()
-                    c = r.json()['candidates'][0]['content']['parts']
+                    cand = r.json()['candidates'][0]
+                    text = ''.join(p.get('text', '') for p in cand.get('content', {}).get('parts', []) if not p.get('thought')).strip()
+                    if cand.get('finishReason') == 'MAX_TOKENS' and 'thinkingConfig' in gen:
+                        gen = {'temperature': 0.2, 'maxOutputTokens': 8192}
+                        continue
                     MODEL_NAME = model
-                    return ''.join(p.get('text', '') for p in c).strip()
+                    return text
                 except (httpx.TimeoutException, httpx.TransportError) as e:
                     last = f'{model}: {e}'
         raise RuntimeError(f'خوادم Gemini مشغولة الآن، أعد المحاولة بعد قليل ({last})')
