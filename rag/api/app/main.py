@@ -7,6 +7,7 @@
 import json
 import os
 import re
+import threading
 import time
 
 import httpx
@@ -17,6 +18,7 @@ from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
 from qdrant_client.models import FieldCondition, Filter, MatchValue
 
+from . import publish
 from .common import COLLECTION, LIBRARY, LLM_MODEL, OLLAMA_URL, PG_DSN, QDRANT_URL, embed_query, norm
 
 app = FastAPI(title='البحث الذكي – تطبيق الشريعة في حياتك')
@@ -24,10 +26,20 @@ app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET', 'P
 qd = QdrantClient(url=QDRANT_URL, timeout=30)
 
 # خريطة المواضيع نفسها التي في التطبيق: تقوّي فهم الأسئلة الشائعة بآياتها وأحاديثها الأصلية
-try:
-    TOPICS = json.load(open(os.path.join(LIBRARY, 'assets/smart/topics.json'), encoding='utf-8'))['topics']
-except Exception:
-    TOPICS = []
+TOPICS = []
+for _p in (os.path.join(LIBRARY, 'assets/smart/topics.json'), os.path.join(os.path.dirname(__file__), 'topics.json')):
+    try:
+        TOPICS = json.load(open(_p, encoding='utf-8'))['topics']
+        break
+    except Exception:
+        pass
+
+
+@app.on_event('startup')
+def _startup():
+    publish.start()
+    # تحميل نموذج التمثيل مبكراً حتى يكون أول سؤال سريعاً
+    threading.Thread(target=lambda: embed_query('بسم الله'), daemon=True).start()
 
 
 def core(w: str) -> str:
@@ -97,7 +109,7 @@ def health():
             n = dict(pg.execute('SELECT kind, count(*) FROM docs GROUP BY kind').fetchall())
     except Exception as e:
         raise HTTPException(503, f'قاعدة البيانات غير جاهزة: {e}')
-    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER}
+    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'publish_error': publish.state['error']}
 
 
 @app.post('/search')
@@ -206,6 +218,10 @@ def answer(inp: AnswerIn):
         text = generate(prompt)
     except Exception as e:
         raise HTTPException(503, f'نموذج الذكاء الاصطناعي غير متاح: {e}')
+    raw = text
+    # توحيد أشكال الإحالة: (١) 【١】 [المصدر ١] [مصدر 1] ← [١]
+    text = re.sub(r'[\(\[【「]\s*(?:المصدر|مصدر|رقم)?\s*([٠-٩0-9]+(?:\s*[،,و]\s*[٠-٩0-9]+)*)\s*[\)\]】」]',
+                  lambda mo: '[' + re.sub(r'\s*[،,و]\s*', '، ', mo.group(1)) + ']', text)
     # التحقق: أرقام المصادر المذكورة يجب أن تكون من المصادر المعطاة، وغيرها يُحذف
     to_int = lambda s: int(s.translate(str.maketrans(AR, '0123456789')))
     def fix(mo):
@@ -216,7 +232,9 @@ def answer(inp: AnswerIn):
     cited = sorted({to_int(x) for x in re.findall('[٠-٩0-9]+', ' '.join(re.findall(r'\[([٠-٩0-9،,\s]+)\]', text)))})
     if not cited and 'لم أجد' not in text:
         # جواب بلا أي مرجع لا يُعرض، حتى لا يُنسب إلى المكتبة ما ليس فيها
-        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}
+        print('جواب بلا مراجع رُفض:', raw[:500].replace('\n', ' '), flush=True)
+        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': MODEL_NAME, 'rejected': raw[:1500],
+                'ms': int((time.time() - t0) * 1000)}
     return {'answer': text, 'cited': [{'n': ar(i), 'id': srcs[i - 1]['id'], 'ref': srcs[i - 1]['ref']} for i in cited],
             'sources': [{'n': ar(i), 'id': d['id'], 'ref': d['ref']} for i, d in enumerate(srcs, 1)],
             'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}

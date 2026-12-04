@@ -27,6 +27,8 @@ for q in QS:
     md.append('- الأبواب: ' + ' | '.join(x['ref'] + ' ' + x['title'] for x in s['chapters']) + '\n')
     md.append('- الدروس: ' + ' | '.join(x['title'] for x in s['lessons']) + '\n')
     md.append('\n**الجواب:**\n\n' + a.get('answer', str(a)) + '\n\n**المراجع المذكورة:** ' + ' | '.join(f"[{x['n']}] {x['ref']}" for x in a.get('cited', [])) + '\n')
+    if a.get('rejected'):
+        md.append('\n<details><summary>نص النموذج المرفوض (بلا مراجع)</summary>\n\n' + a['rejected'] + '\n\n</details>\n')
     print(q, '→', len(s['ayat']), 'آيات', len(s['hadith']), 'أحاديث', f'{t1 - t0:.1f}s', f'{t2 - t1:.1f}s', flush=True)
 import os
 os.makedirs(OUT, exist_ok=True)
