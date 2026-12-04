@@ -1,0 +1,24 @@
+@echo off
+title Smart Search Server - Gemini Key
+cd /d "%~dp0.."
+echo.
+echo ===== PUT THE GEMINI KEY =====
+echo.
+echo 1) Copy the NEW key from aistudio.google.com/apikey  (copy icon)
+echo 2) Click inside this black window, press Ctrl+V, then press Enter.
+echo    (The key will not be shown to anyone. It is saved only on this laptop.)
+echo.
+set "K="
+set /p "K=Key: "
+if "%K%"=="" (
+  echo [!] Nothing was pasted. Run this file again.
+  pause
+  exit /b
+)
+> ".env" echo GEMINI_API_KEY=%K%
+set "K="
+cls
+echo.
+echo ===== DONE: the key is saved in the .env file =====
+echo Now run  1-Start  file.
+pause
