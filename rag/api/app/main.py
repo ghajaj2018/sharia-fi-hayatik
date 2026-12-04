@@ -213,7 +213,8 @@ def answer(inp: AnswerIn):
             ctx.append(f"[{ar(i)}] حديث – {d['ref']} – الدرجة: {m['grade']}: {d['body'][:900]}")
         else:
             ctx.append(f"[{ar(i)}] {d['title']}: {d['body'][:600]}")
-    prompt = f"المصادر:\n\n" + '\n\n'.join(ctx) + f"\n\nسؤال المستخدم: {inp.q}"
+    prompt = (f"المصادر:\n\n" + '\n\n'.join(ctx) + f"\n\nسؤال المستخدم: {inp.q}\n\n"
+              "تذكير: كل جملة فيها معلومة يجب أن تنتهي برقم مصدرها مثل [١]. لا تكتب آية أو حديثاً أو نصيحة ليس لها رقم من المصادر أعلاه.")
     try:
         text = generate(prompt)
     except Exception as e:

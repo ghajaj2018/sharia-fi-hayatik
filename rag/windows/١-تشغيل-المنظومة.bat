@@ -1,16 +1,16 @@
 @echo off
-chcp 65001 >nul
-title منظومة البحث الذكي - تطبيق الشريعة في حياتك
+title Smart Search Server - Sharia Fi Hayatik
 cd /d "%~dp0.."
+if exist "%ProgramFiles%\Docker\Docker\resources\bin\docker.exe" set "PATH=%ProgramFiles%\Docker\Docker\resources\bin;%PATH%"
 
 echo.
-echo ===== منظومة البحث الذكي: التشغيل =====
+echo ===== SMART SEARCH SERVER: START =====
 echo.
 
 where docker >nul 2>&1
 if errorlevel 1 (
-  echo [!] برنامج Docker Desktop غير مثبت.
-  echo     سيفتح الآن موقع التنزيل: نزّله وثبّته، ثم أعد تشغيل الجهاز، ثم شغّل هذا الملف مرة أخرى.
+  echo [!] STEP 0 FAILED: Docker Desktop is NOT installed.
+  echo     Install it, restart the laptop, then run this file again.
   start https://www.docker.com/products/docker-desktop/
   pause
   exit /b
@@ -18,38 +18,38 @@ if errorlevel 1 (
 
 docker info >nul 2>&1
 if errorlevel 1 (
-  echo [!] برنامج Docker Desktop مثبت لكنه غير مفتوح.
-  echo     افتحه من قائمة ابدأ وانتظر حتى يظهر "Engine running" ثم شغّل هذا الملف مرة أخرى.
+  echo [!] STEP 0 FAILED: Docker Desktop is installed but NOT running.
+  echo     Open Docker Desktop, wait for "Engine running", then run this file again.
   pause
   exit /b
 )
 
 if not exist ".env" (
   copy ".env.example" ".env" >nul
-  echo [1] سيفتح الآن ملف المفاتيح .env في المفكرة:
-  echo     ضع مفتاح Gemini بعد GEMINI_API_KEY=  ومفتاح GitHub بعد GITHUB_TOKEN=
-  echo     ثم احفظ (Ctrl+S) وأغلق المفكرة، ثم شغّل هذا الملف مرة أخرى.
+  echo [1] Notepad will open the keys file.
+  echo     Paste the Gemini key right after  GEMINI_API_KEY=
+  echo     Save with Ctrl+S, close Notepad, then run this file again.
   notepad ".env"
   pause
   exit /b
 )
 
-echo [2] تشغيل البرامج (المرة الأولى تنزّل نحو ٢ جيجابايت وقد تستغرق ٢٠ إلى ٤٠ دقيقة)...
+echo [2] Starting the server. First time downloads about 2 GB: 20 to 40 minutes. Do not close.
 docker compose --profile tunnel up -d --build
 if errorlevel 1 (
-  echo [!] تعذّر التشغيل. صوّر هذه الشاشة وأرسلها.
+  echo [!] STEP 2 FAILED. Take a photo of this screen and send it.
   pause
   exit /b
 )
 
-echo [3] انتظار جاهزية الواجهة...
+echo [3] Waiting for the server to be ready...
 set /a n=0
 :wait
 set /a n+=1
 curl -s -f http://127.0.0.1:8000/health >nul 2>&1
 if errorlevel 1 (
   if %n% GEQ 60 (
-    echo [!] الواجهة لم تجهز بعد. صوّر هذه الشاشة وأرسلها.
+    echo [!] STEP 3 FAILED: server not ready. Take a photo of this screen and send it.
     docker compose logs --tail 30 api
     pause
     exit /b
@@ -59,10 +59,10 @@ if errorlevel 1 (
 )
 
 if not exist "windows\library-ready.txt" (
-  echo [4] تنزيل المكتبة الجاهزة: الآيات والتفسير والأحاديث والأبواب (مرة واحدة)...
+  echo [4] Downloading the ready library, one time only: about 120 MB...
   docker compose exec -T api python -m app.restore
   if errorlevel 1 (
-    echo [!] تعذّر تنزيل المكتبة. صوّر هذه الشاشة وأرسلها.
+    echo [!] STEP 4 FAILED. Take a photo of this screen and send it.
     pause
     exit /b
   )
@@ -70,11 +70,10 @@ if not exist "windows\library-ready.txt" (
 )
 
 echo.
-echo [5] حالة المنظومة:
+echo [5] Server status:
 curl -s http://127.0.0.1:8000/health
 echo.
 echo.
-echo ===== تمّ بحمد الله =====
-echo المنظومة تعمل الآن، وتعود وحدها كلما فُتح الجهاز وفُتح Docker Desktop.
-echo لا تغلق الجهاز ولا تجعله ينام إن أردت أن يصل إليه التطبيق.
+echo ===== DONE - Alhamdulillah =====
+echo The server is running. Keep the laptop on and awake.
 pause

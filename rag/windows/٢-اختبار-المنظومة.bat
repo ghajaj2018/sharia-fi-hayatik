@@ -1,11 +1,10 @@
 @echo off
-chcp 65001 >nul
-title اختبار البحث الذكي
+title Smart Search Server - Test
 cd /d "%~dp0.."
-echo ===== حالة المنظومة =====
+echo ===== SERVER STATUS =====
 curl -s http://127.0.0.1:8000/health
 echo.
 echo.
-echo ستفتح صفحة التجربة في المتصفح: اختر POST /search ثم Try it out واكتب سؤالك.
+echo The test page will open in the browser.
 start http://127.0.0.1:8000/docs
 pause
