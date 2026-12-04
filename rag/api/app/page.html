@@ -30,11 +30,12 @@ const ex=document.getElementById('ex');
 EX.forEach(t=>{const b=document.createElement('button');b.className='s';b.textContent=t;b.onclick=()=>{q.value=t;ask()};ex.appendChild(b)});
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error((await r.text()).slice(0,300));return r.json()}
+let seq=0;
 async function ask(){
- const out=document.getElementById('out'),t=q.value.trim(); if(t.length<3)return;
+ const out=document.getElementById('out'),t=q.value.trim(); if(t.length<3)return; const my=++seq;
  out.innerHTML='<div class="card wait">جارٍ البحث في مكتبة التطبيق…</div>';
  try{
-  const s=await post('search',{q:t});
+  const s=await post('search',{q:t}); if(my!==seq)return;
   const ids=[...s.ayat.slice(0,4),...s.hadith.slice(0,4)].map(x=>x.id);
   let h='';
   h+='<div class="card" id="a"><h2>الجواب من مكتبة التطبيق</h2><div class="wait">جارٍ صياغة الجواب من النصوص… (بحث '+(s.ms/1000).toFixed(1)+' ث)</div></div>';
@@ -42,11 +43,11 @@ async function ask(){
   h+='<div class="card"><h2>الأحاديث (المقبولة فقط)</h2>'+s.hadith.map(a=>'<div class="src">'+esc(a.text).slice(0,600)+'<div class="ref">'+esc(a.takhrij)+' · <span class="g">'+esc(a.grade)+'</span></div></div>').join('')+'</div>';
   if(s.chapters.length)h+='<div class="card"><h2>من كتب الشيخ</h2>'+s.chapters.map(a=>'<div class="src">'+esc(a.title)+'<div class="ref">'+esc(a.ref)+'</div></div>').join('')+'</div>';
   out.innerHTML=h;
-  let a; try{a=await post('answer',{q:t,ids})}catch(e){document.getElementById('a').innerHTML='<h2>الجواب من مكتبة التطبيق</h2><div>تعذّرت صياغة الجواب الآن (خوادم Google مشغولة). النصوص أدناه صحيحة؛ اضغط «اسأل» مرة أخرى بعد قليل.</div><div class="ref">'+esc(e.message).slice(0,200)+'</div>';return}
+  let a; try{a=await post('answer',{q:t,ids}); if(my!==seq)return}catch(e){if(my!==seq)return;document.getElementById('a').innerHTML='<h2>الجواب من مكتبة التطبيق</h2><div>تعذّرت صياغة الجواب الآن (خوادم Google مشغولة). النصوص أدناه صحيحة؛ اضغط «اسأل» مرة أخرى بعد قليل.</div><div class="ref">'+esc(e.message).slice(0,200)+'</div>';return}
   let ah='<h2>الجواب من مكتبة التطبيق</h2><div class="ans">'+esc(a.answer)+'</div>';
   if(a.cited&&a.cited.length)ah+='<h2 style="margin-top:10px">المراجع</h2>'+a.cited.map(c=>'<div class="ref">['+c.n+'] '+esc(c.ref)+'</div>').join('');
   ah+='<div class="ref" style="margin-top:8px">صاغه الذكاء الاصطناعي ('+esc(a.model)+') من النصوص المذكورة فقط · '+(a.ms/1000).toFixed(1)+' ث</div>';
   document.getElementById('a').innerHTML=ah;
- }catch(e){out.innerHTML='<div class="card">تعذّر: '+esc(e.message)+'</div>'}
+ }catch(e){if(my===seq)out.innerHTML='<div class="card">تعذّر: '+esc(e.message)+'</div>'}
 }
 </script></body></html>
