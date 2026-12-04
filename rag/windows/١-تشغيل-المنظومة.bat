@@ -46,11 +46,11 @@ echo [3] Waiting for the server to be ready...
 set /a n=0
 :wait
 set /a n+=1
-curl -s -f http://127.0.0.1:8000/health >nul 2>&1
+curl -s -f http://127.0.0.1:8000/docs >nul 2>&1
 if errorlevel 1 (
   if %n% GEQ 60 (
     echo [!] STEP 3 FAILED: server not ready. Take a photo of this screen and send it.
-    docker compose logs --tail 30 api
+    docker compose logs --tail 15 api
     pause
     exit /b
   )
