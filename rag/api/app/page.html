@@ -42,7 +42,7 @@ async function ask(){
   h+='<div class="card"><h2>الأحاديث (المقبولة فقط)</h2>'+s.hadith.map(a=>'<div class="src">'+esc(a.text).slice(0,600)+'<div class="ref">'+esc(a.takhrij)+' · <span class="g">'+esc(a.grade)+'</span></div></div>').join('')+'</div>';
   if(s.chapters.length)h+='<div class="card"><h2>من كتب الشيخ</h2>'+s.chapters.map(a=>'<div class="src">'+esc(a.title)+'<div class="ref">'+esc(a.ref)+'</div></div>').join('')+'</div>';
   out.innerHTML=h;
-  const a=await post('answer',{q:t,ids});
+  let a; try{a=await post('answer',{q:t,ids})}catch(e){document.getElementById('a').innerHTML='<h2>الجواب من مكتبة التطبيق</h2><div>تعذّرت صياغة الجواب الآن (خوادم Google مشغولة). النصوص أدناه صحيحة؛ اضغط «اسأل» مرة أخرى بعد قليل.</div><div class="ref">'+esc(e.message).slice(0,200)+'</div>';return}
   let ah='<h2>الجواب من مكتبة التطبيق</h2><div class="ans">'+esc(a.answer)+'</div>';
   if(a.cited&&a.cited.length)ah+='<h2 style="margin-top:10px">المراجع</h2>'+a.cited.map(c=>'<div class="ref">['+c.n+'] '+esc(c.ref)+'</div>').join('');
   ah+='<div class="ref" style="margin-top:8px">صاغه الذكاء الاصطناعي ('+esc(a.model)+') من النصوص المذكورة فقط · '+(a.ms/1000).toFixed(1)+' ث</div>';

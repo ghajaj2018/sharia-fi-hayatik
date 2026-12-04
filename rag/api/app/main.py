@@ -181,16 +181,36 @@ PROVIDER = 'gemini' if GEMINI_KEY else 'ollama'
 MODEL_NAME = GEMINI_MODEL if PROVIDER == 'gemini' else LLM_MODEL
 
 
+GEMINI_FALLBACKS = [m for m in dict.fromkeys([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']) if m]
+
+
 def generate(prompt: str) -> str:
+    global MODEL_NAME
     if PROVIDER == 'gemini':
-        r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent', timeout=90,
-                       headers={'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json'},
-                       json={'systemInstruction': {'parts': [{'text': SYSTEM}]},
-                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-                             'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1200}})
-        r.raise_for_status()
-        c = r.json()['candidates'][0]['content']['parts']
-        return ''.join(p.get('text', '') for p in c).strip()
+        # خوادم Google المجانية تردّ أحياناً 503 (ضغط) أو 429 (حدّ الطلبات): نعيد المحاولة ثم ننتقل لنموذج بديل
+        last = None
+        for model in GEMINI_FALLBACKS:
+            for attempt in range(2):
+                try:
+                    r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', timeout=90,
+                                   headers={'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json'},
+                                   json={'systemInstruction': {'parts': [{'text': SYSTEM}]},
+                                         'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                                         'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1500}})
+                    if r.status_code in (429, 500, 502, 503, 504):
+                        last = f'{model}: {r.status_code}'
+                        time.sleep(2 + 3 * attempt)
+                        continue
+                    if r.status_code == 404:
+                        last = f'{model}: 404'
+                        break
+                    r.raise_for_status()
+                    c = r.json()['candidates'][0]['content']['parts']
+                    MODEL_NAME = model
+                    return ''.join(p.get('text', '') for p in c).strip()
+                except (httpx.TimeoutException, httpx.TransportError) as e:
+                    last = f'{model}: {e}'
+        raise RuntimeError(f'خوادم Gemini مشغولة الآن، أعد المحاولة بعد قليل ({last})')
     r = httpx.post(f'{OLLAMA_URL}/api/chat', timeout=600, json={
         'model': MODEL_NAME, 'stream': False,
         'options': {'temperature': 0.2, 'num_predict': 700, 'num_ctx': 6144},
