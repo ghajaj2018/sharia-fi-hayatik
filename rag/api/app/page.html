@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة البحث الذكي – الشريعة في حياتك</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f6f3ea;margin:0;color:#222}
+header{background:#1f6b45;color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:20px} header p{margin:4px 0 0;font-size:13px;opacity:.9}
+main{max-width:820px;margin:0 auto;padding:16px}
+textarea{width:100%;box-sizing:border-box;font-size:17px;padding:10px;border:1px solid #bbb;border-radius:8px;min-height:70px;font-family:inherit}
+button{background:#1f6b45;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:16px;cursor:pointer;margin:6px 0 6px 6px}
+button.s{background:#e7e1cf;color:#333;font-size:14px;padding:7px 12px}
+.card{background:#fff;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002;line-height:1.9}
+.ans{white-space:pre-wrap;font-size:17px}
+h2{font-size:16px;color:#1f6b45;margin:0 0 6px}
+.src{border-right:4px solid #c9a227;padding:6px 10px;margin:8px 0;background:#fbf8ef}
+.ref{color:#666;font-size:13px}
+.g{color:#1f6b45;font-weight:bold;font-size:13px}
+.wait{color:#888}
+</style></head><body>
+<header><h1>تجربة البحث الذكي</h1><p>تطبيق «الشريعة في حياتك» · تحت إشراف الشيخ وحيد بالي · وقفٌ لله تعالى وصدقة جارية</p></header>
+<main>
+<textarea id="q" placeholder="اكتب مشكلتك أو سؤالك هنا…"></textarea>
+<div><button onclick="ask()">اسأل</button></div>
+<div id="ex"></div>
+<div id="out"></div>
+</main>
+<script>
+const EX=['أشعر بضعف إيماني، وأريد أن أقوي إيماني','أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟','أريد طريقة صحيحة لتربية أولادي تربية إسلامية','أنا سريع الغضب ولا أستطيع التحكم في نفسي','ما حكم تداول العملات الرقمية'];
+const ex=document.getElementById('ex');
+EX.forEach(t=>{const b=document.createElement('button');b.className='s';b.textContent=t;b.onclick=()=>{q.value=t;ask()};ex.appendChild(b)});
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error((await r.text()).slice(0,300));return r.json()}
+async function ask(){
+ const out=document.getElementById('out'),t=q.value.trim(); if(t.length<3)return;
+ out.innerHTML='<div class="card wait">جارٍ البحث في مكتبة التطبيق…</div>';
+ try{
+  const s=await post('search',{q:t});
+  const ids=[...s.ayat.slice(0,4),...s.hadith.slice(0,4)].map(x=>x.id);
+  let h='';
+  h+='<div class="card" id="a"><h2>الجواب من مكتبة التطبيق</h2><div class="wait">جارٍ صياغة الجواب من النصوص… (بحث '+(s.ms/1000).toFixed(1)+' ث)</div></div>';
+  h+='<div class="card"><h2>الآيات</h2>'+s.ayat.map(a=>'<div class="src"><b>'+esc(a.text)+'</b><div class="ref">'+esc(a.ref)+'</div>'+(a.tafsir?'<div>'+esc(a.tafsir)+'</div>':'')+'</div>').join('')+'</div>';
+  h+='<div class="card"><h2>الأحاديث (المقبولة فقط)</h2>'+s.hadith.map(a=>'<div class="src">'+esc(a.text).slice(0,600)+'<div class="ref">'+esc(a.takhrij)+' · <span class="g">'+esc(a.grade)+'</span></div></div>').join('')+'</div>';
+  if(s.chapters.length)h+='<div class="card"><h2>من كتب الشيخ</h2>'+s.chapters.map(a=>'<div class="src">'+esc(a.title)+'<div class="ref">'+esc(a.ref)+'</div></div>').join('')+'</div>';
+  out.innerHTML=h;
+  const a=await post('answer',{q:t,ids});
+  let ah='<h2>الجواب من مكتبة التطبيق</h2><div class="ans">'+esc(a.answer)+'</div>';
+  if(a.cited&&a.cited.length)ah+='<h2 style="margin-top:10px">المراجع</h2>'+a.cited.map(c=>'<div class="ref">['+c.n+'] '+esc(c.ref)+'</div>').join('');
+  ah+='<div class="ref" style="margin-top:8px">صاغه الذكاء الاصطناعي ('+esc(a.model)+') من النصوص المذكورة فقط · '+(a.ms/1000).toFixed(1)+' ث</div>';
+  document.getElementById('a').innerHTML=ah;
+ }catch(e){out.innerHTML='<div class="card">تعذّر: '+esc(e.message)+'</div>'}
+}
+</script></body></html>

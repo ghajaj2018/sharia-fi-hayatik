@@ -5,6 +5,6 @@ echo ===== SERVER STATUS =====
 curl -s http://127.0.0.1:8000/health
 echo.
 echo.
-echo The test page will open in the browser.
-start http://127.0.0.1:8000/docs
+echo The Arabic test page will open in the browser.
+start http://127.0.0.1:8000/ask
 pause

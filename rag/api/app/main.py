@@ -13,6 +13,7 @@ import time
 import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
@@ -110,6 +111,13 @@ def health():
     except Exception as e:
         raise HTTPException(503, f'قاعدة البيانات غير جاهزة: {e}')
     return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'publish_error': publish.state['error']}
+
+
+@app.get('/', response_class=HTMLResponse)
+@app.get('/ask', response_class=HTMLResponse)
+def page():
+    """صفحة تجربة بالعربية: يكتب فيها المالك سؤالاً ويرى الجواب ومراجعه."""
+    return open(os.path.join(os.path.dirname(__file__), 'page.html'), encoding='utf-8').read()
 
 
 @app.post('/search')
