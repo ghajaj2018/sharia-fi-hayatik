@@ -97,7 +97,7 @@ def health():
             n = dict(pg.execute('SELECT kind, count(*) FROM docs GROUP BY kind').fetchall())
     except Exception as e:
         raise HTTPException(503, f'قاعدة البيانات غير جاهزة: {e}')
-    return {'ok': True, 'docs': n, 'model': LLM_MODEL}
+    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER}
 
 
 @app.post('/search')
@@ -154,6 +154,30 @@ SYSTEM = """أنت مساعد في تطبيق «الشريعة في حياتك»
 - إن كانت المسألة تحتاج فتوى في حالة خاصة فانصح بسؤال أهل العلم."""
 
 AR = '٠١٢٣٤٥٦٧٨٩'
+# مَن يصوغ الجواب: Gemini (خدمة Google AI Studio المجانية بمفتاح المالك) إن وُجد مفتاحه، وإلا Ollama على الجهاز
+GEMINI_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-flash-latest')
+PROVIDER = 'gemini' if GEMINI_KEY else 'ollama'
+MODEL_NAME = GEMINI_MODEL if PROVIDER == 'gemini' else LLM_MODEL
+
+
+def generate(prompt: str) -> str:
+    if PROVIDER == 'gemini':
+        r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent', timeout=90,
+                       headers={'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json'},
+                       json={'systemInstruction': {'parts': [{'text': SYSTEM}]},
+                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                             'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1200}})
+        r.raise_for_status()
+        c = r.json()['candidates'][0]['content']['parts']
+        return ''.join(p.get('text', '') for p in c).strip()
+    r = httpx.post(f'{OLLAMA_URL}/api/chat', timeout=600, json={
+        'model': MODEL_NAME, 'stream': False,
+        'options': {'temperature': 0.2, 'num_predict': 700, 'num_ctx': 6144},
+        'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': prompt}],
+    })
+    r.raise_for_status()
+    return r.json()['message']['content'].strip()
 
 
 def ar(n: int) -> str:
@@ -167,7 +191,7 @@ def answer(inp: AnswerIn):
         got = {d['id']: d for d in rows(pg, 'id = ANY(%s)', (inp.ids,))}
     srcs = [got[i] for i in inp.ids if i in got and (got[i]['kind'] != 'hadith' or got[i]['meta'].get('accepted'))]
     if not srcs:
-        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': LLM_MODEL, 'ms': 0}
+        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': MODEL_NAME, 'ms': 0}
     ctx = []
     for i, d in enumerate(srcs, 1):
         m = d['meta']
@@ -179,13 +203,7 @@ def answer(inp: AnswerIn):
             ctx.append(f"[{ar(i)}] {d['title']}: {d['body'][:600]}")
     prompt = f"المصادر:\n\n" + '\n\n'.join(ctx) + f"\n\nسؤال المستخدم: {inp.q}"
     try:
-        r = httpx.post(f'{OLLAMA_URL}/api/chat', timeout=300, json={
-            'model': LLM_MODEL, 'stream': False,
-            'options': {'temperature': 0.2, 'num_predict': 700, 'num_ctx': 6144},
-            'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': prompt}],
-        })
-        r.raise_for_status()
-        text = r.json()['message']['content'].strip()
+        text = generate(prompt)
     except Exception as e:
         raise HTTPException(503, f'نموذج الذكاء الاصطناعي غير متاح: {e}')
     # التحقق: أرقام المصادر المذكورة يجب أن تكون من المصادر المعطاة، وغيرها يُحذف
@@ -198,7 +216,7 @@ def answer(inp: AnswerIn):
     cited = sorted({to_int(x) for x in re.findall('[٠-٩0-9]+', ' '.join(re.findall(r'\[([٠-٩0-9،,\s]+)\]', text)))})
     if not cited and 'لم أجد' not in text:
         # جواب بلا أي مرجع لا يُعرض، حتى لا يُنسب إلى المكتبة ما ليس فيها
-        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': LLM_MODEL, 'ms': int((time.time() - t0) * 1000)}
+        return {'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'cited': [], 'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}
     return {'answer': text, 'cited': [{'n': ar(i), 'id': srcs[i - 1]['id'], 'ref': srcs[i - 1]['ref']} for i in cited],
             'sources': [{'n': ar(i), 'id': d['id'], 'ref': d['ref']} for i, d in enumerate(srcs, 1)],
-            'model': LLM_MODEL, 'ms': int((time.time() - t0) * 1000)}
+            'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}

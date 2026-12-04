@@ -7,6 +7,7 @@ services:
     image: qdrant/qdrant:v1.12.4
     restart: unless-stopped
     volumes: [qdrant:/qdrant/storage]
+    ports: ["127.0.0.1:6333:6333"]
 
   postgres:
     image: postgres:16-alpine
@@ -21,9 +22,11 @@ services:
       interval: 5s
       retries: 20
 
+  # Ollama اختياري: يعمل فقط مع  --profile ollama  (اللابتوب يستعمل Gemini فلا يحتاجه)
   ollama:
     image: ollama/ollama:latest
     restart: unless-stopped
+    profiles: [ollama]
     volumes: [ollama:/root/.ollama]
 
   api:
@@ -32,7 +35,6 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
       qdrant: {condition: service_started}
-      ollama: {condition: service_started}
     environment:
       QDRANT_URL: http://qdrant:6333
       PG_DSN: postgresql://library:${PG_PASSWORD:-library-local-only}@postgres:5432/library
@@ -40,6 +42,9 @@ services:
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
       EMBED_MODEL: ${EMBED_MODEL:-intfloat/multilingual-e5-small}
       LIBRARY: /library
+      # مفتاح Google AI Studio يضعه المالك بنفسه في ملف .env بجانب هذا الملف (لا يُرفع إلى المستودع)
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
     volumes:
       - ../assets:/library/assets:ro
       - ../tools/smart:/library/smart:ro

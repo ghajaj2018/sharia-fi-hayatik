@@ -23,14 +23,24 @@ jobs:
         working-directory: rag
         run: |
           python3 ../tools/smart/build_index.py >/dev/null 2>&1 || true
-          docker compose up -d --build
+          docker compose --profile ollama up -d --build
           docker compose ps
       - name: تنزيل نموذج الذكاء الاصطناعي
         working-directory: rag
-        run: docker compose exec -T ollama ollama pull "$LLM_MODEL"
+        run: docker compose --profile ollama exec -T ollama ollama pull "$LLM_MODEL"
       - name: إدخال مكتبة التطبيق
         working-directory: rag
         run: time docker compose exec -T api python -m app.ingest
+      - name: نشر المكتبة الجاهزة (حزمة rag-data) لتنزّلها الأجهزة
+        working-directory: rag
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          docker compose exec -T api python -m app.export /tmp
+          docker compose cp api:/tmp/qdrant.snapshot ./qdrant.snapshot
+          docker compose cp api:/tmp/docs.jsonl.gz ./docs.jsonl.gz
+          ls -la qdrant.snapshot docs.jsonl.gz
+          gh release view rag-data >/dev/null 2>&1 || gh release create rag-data --prerelease --title "مكتبة البحث الذكي الجاهزة" --notes "تُنزّلها أجهزة الخادم بالأمر: docker compose exec api python -m app.restore"
+          gh release upload rag-data qdrant.snapshot docs.jsonl.gz --clobber
       - name: أسئلة الشيخ
         working-directory: rag
         run: |
