@@ -9,7 +9,7 @@ echo [1] Downloading the latest version...
 set "U=https://github.com/ghajaj2018/sharia-fi-hayatik/raw/laptop/smart-server.zip"
 del "%TEMP%\smart-server.zip" >nul 2>&1
 curl -L -f -sS --ssl-no-revoke -o "%TEMP%\smart-server.zip" "%U%"
-if errorlevel 1 powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing '%U%' -OutFile $env:TEMP'\smart-server.zip'"
+if errorlevel 1 powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing '%U%' -OutFile (Join-Path $env:TEMP 'smart-server.zip')"
 if not exist "%TEMP%\smart-server.zip" (
   echo [!] Download failed. Check the internet, then run this file again.
   pause
