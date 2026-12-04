@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title منظومة البحث الذكي - تطبيق الشريعة في حياتك
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo.
 echo ===== منظومة البحث الذكي: التشغيل =====
@@ -58,7 +58,7 @@ if errorlevel 1 (
   goto wait
 )
 
-if not exist "library-ready.txt" (
+if not exist "windows\library-ready.txt" (
   echo [4] تنزيل المكتبة الجاهزة: الآيات والتفسير والأحاديث والأبواب (مرة واحدة)...
   docker compose exec -T api python -m app.restore
   if errorlevel 1 (
@@ -66,7 +66,7 @@ if not exist "library-ready.txt" (
     pause
     exit /b
   )
-  echo done> "library-ready.txt"
+  echo done> "windows\library-ready.txt"
 )
 
 echo.
