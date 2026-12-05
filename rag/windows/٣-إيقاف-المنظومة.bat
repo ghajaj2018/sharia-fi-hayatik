@@ -9,5 +9,5 @@ if not exist "docker-compose.yml" (
 )
 if exist "%ProgramFiles%\Docker\Docker\resources\bin\docker.exe" set "PATH=%ProgramFiles%\Docker\Docker\resources\bin;%PATH%"
 echo Stopping the smart search server (nothing is deleted)...
-docker compose --profile tunnel stop
+docker compose stop
 pause

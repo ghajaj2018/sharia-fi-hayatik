@@ -110,7 +110,7 @@ def health():
             n = dict(pg.execute('SELECT kind, count(*) FROM docs GROUP BY kind').fetchall())
     except Exception as e:
         raise HTTPException(503, f'قاعدة البيانات غير جاهزة: {e}')
-    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'publish_error': publish.state['error']}
+    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'published': publish.state['published'] == publish.state['url'] and bool(publish.state['url']), 'tunnel': publish.state['tunnel'], 'publish_error': publish.state['error']}
 
 
 @app.get('/', response_class=HTMLResponse)

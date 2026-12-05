@@ -41,7 +41,7 @@ if not exist ".env" (
 )
 
 echo [2] Starting the server. First time downloads about 2 GB: 20 to 40 minutes. Do not close.
-docker compose --profile tunnel up -d --build
+docker compose up -d --build --remove-orphans
 if errorlevel 1 (
   echo [!] STEP 2 FAILED. Take a photo of this screen and send it.
   pause

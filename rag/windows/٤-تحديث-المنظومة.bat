@@ -30,7 +30,7 @@ if errorlevel 1 (
   exit /b
 )
 echo [3] Restarting the server with the new version...
-docker compose --profile tunnel up -d --build
+docker compose up -d --build --remove-orphans
 if errorlevel 1 (
   echo [!] Restart failed. Take a photo of this screen and send it.
   pause
