@@ -116,7 +116,7 @@ need "الأحاديث النبوية" 13-home-again; sleep 5; alive; shot 15-su
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
-grep -q "تحت إشراف وحيد بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
+grep -q "تحت إشراف الشيخ وحيد بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
 grep -q "فكرة الشيخ" $OUT/14c-six.xml && { log "ما زالت كلمة «فكرة» ظاهرة ✗"; FAIL=1; }
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
@@ -298,6 +298,10 @@ grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البح�
 need "البحث الذكي" 110-home; sleep 4; shot 111-smart
 tap_text "فما علاج الهم" 111-smart >/dev/null; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
 grep -q "علاج الهم والحزن" $OUT/112-smart-res.xml && grep -q "هدايات من القرآن الكريم" $OUT/112-smart-res.xml && log "البحث الذكي فهم «أنا مهموم…» وأظهر آيات القرآن بتفسيرها ✓" || { log "البحث الذكي لم يفهم سؤال الهم ✗"; FAIL=1; }
+# الإصدار ٢٦: الجواب المُصاغ من خادم اللابتوب (المرحلة الثالثة). يُنتظر حتى ٩٠ ثانية؛ وغيابه تنبيه لا فشل، فالخادم قد يكون مطفأً
+k=0; until grep -q "الجواب من مكتبة التطبيق" $OUT/112b-smart-answer.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 3; shot 112b-smart-answer; k=$((k+1)); done
+if grep -q "الجواب من مكتبة التطبيق" $OUT/112b-smart-answer.xml; then log "«الجواب من مكتبة التطبيق» وصل من خادم اللابتوب بمراجعه ✓"; grep -q "المراجع:" $OUT/112b-smart-answer.xml && log "مراجع الجواب ظاهرة ✓" || log "مراجع الجواب خارج الصورة (تنبيه)"; else log "جواب الخادم لم يصل خلال ٩٠ ثانية (تنبيه: الخادم مطفأ أو بطيء)"; fi
+grep -q "لا تكتب اسمك أو معلومات شخصية" $OUT/111-smart.xml && log "تنبيه «لا تكتب اسمك» ظاهر ✓" || log "تنبيه «لا تكتب اسمك» لم يظهر (تنبيه)"
 k=0; until grep -q "التخريج:" $OUT/113-smart-hadith.xml 2>/dev/null || [ $k -ge 18 ]; do adb shell input swipe 25 1700 25 600 300; sleep 1; shot 113-smart-hadith; k=$((k+1)); done
 grep -q "التخريج:" $OUT/113-smart-hadith.xml && log "أحاديث البحث الذكي بتخريجها ودرجتها: $(grep -o 'التخريج: [^&]*' $OUT/113-smart-hadith.xml | head -1) ✓" || { log "أحاديث البحث الذكي بتخريجها لم تظهر ✗"; FAIL=1; }
 k=0; until grep -q "خطوات عملية" $OUT/114-smart-steps.xml 2>/dev/null || [ $k -ge 18 ]; do adb shell input swipe 25 1700 25 600 300; sleep 1; shot 114-smart-steps; k=$((k+1)); done

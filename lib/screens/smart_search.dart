@@ -5,6 +5,7 @@ import '../config.dart';
 import '../data/manar.dart';
 import '../data/models.dart';
 import '../logic/smart_search.dart';
+import '../logic/smart_server.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -31,6 +32,10 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
   List<(String, int)> _adab = const [];
   List<Lesson> _lessons = const [];
   WaheedBook? _adabBook;
+  // الجواب المُصاغ من الخادم (المرحلة الثالثة)
+  bool _ansBusy = false;
+  Map<String, dynamic>? _ans;
+  int _seq = 0;
 
   @override
   void initState() {
@@ -89,7 +94,84 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       _adab = adab;
       _lessons = lessons;
       _busy = false;
+      _ans = null;
     });
+    _askServer(q);
+  }
+
+  /// يطلب من الخادم جواباً مُصاغاً من نصوص المكتبة؛ وإن لم يكن متاحاً لا يظهر شيء.
+  Future<void> _askServer(String q) async {
+    final my = ++_seq;
+    if (await SmartServer.url() == null || !mounted) return;
+    setState(() => _ansBusy = true);
+    final found = await SmartServer.search(q);
+    Map<String, dynamic>? a;
+    if (found != null) {
+      final ids = [
+        for (final x in (found['ayat'] as List? ?? const []).take(4)) '${(x as Map)['id']}',
+        for (final x in (found['hadith'] as List? ?? const []).take(4)) '${(x as Map)['id']}',
+      ];
+      if (ids.isNotEmpty) a = await SmartServer.answer(q, ids);
+      if (a != null) a['_found'] = found;
+    }
+    if (!mounted || my != _seq) return;
+    setState(() => (_ansBusy = false, _ans = a));
+  }
+
+  Widget _answerCard(BuildContext context) {
+    final hint = Theme.of(context).hintColor;
+    if (_ansBusy) {
+      return Card(
+        color: const Color(0x140E5A32),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 10),
+            Expanded(child: Text('أصوغ لك جواباً من نصوص المكتبة…', style: TextStyle(color: hint))),
+          ]),
+        ),
+      );
+    }
+    final a = _ans;
+    if (a == null || '${a['answer'] ?? ''}'.isEmpty) return const SizedBox.shrink();
+    final found = a['_found'] as Map<String, dynamic>? ?? const {};
+    final byId = <String, Map>{for (final k in const ['ayat', 'hadith']) for (final x in (found[k] as List? ?? const [])) '${(x as Map)['id']}': x};
+    final cited = [for (final c in (a['cited'] as List? ?? const [])) c as Map];
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(Brand.goldLight), width: 1.5)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Row(children: [
+            Icon(Icons.auto_awesome_rounded, color: SectionColors.heading, size: 20),
+            SizedBox(width: 6),
+            Expanded(child: Text('الجواب من مكتبة التطبيق', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: SectionColors.heading))),
+          ]),
+          const SizedBox(height: 6),
+          SelectableText('${a['answer']}', style: const TextStyle(fontSize: 16, height: 1.9)),
+          if (cited.isNotEmpty) ...[
+            const Divider(height: 18),
+            Text('المراجع:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
+            for (final c in cited)
+              Builder(builder: (context) {
+                final d = byId['${c['id']}'];
+                final isAyah = '${c['id']}'.startsWith('ayah:');
+                return InkWell(
+                  onTap: isAyah && d != null ? () => go(context, AyahScreen(surah: d['surah'] as int, ayah: d['fromAyah'] as int)) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text('[${c['n']}] ${c['ref']}${d != null && d['grade'] != null ? ' — الدرجة: ${d['grade']}' : ''}',
+                        style: TextStyle(fontSize: 13.5, color: isAyah ? const Color(Brand.green) : null, fontWeight: FontWeight.w600)),
+                  ),
+                );
+              }),
+          ],
+          const SizedBox(height: 6),
+          Text('صاغه الذكاء الاصطناعي من النصوص المذكورة وحدها؛ والنصوص بمراجعها تحته. وما يخصّ حالك يُسأل فيه أهل العلم.', style: TextStyle(color: hint, fontSize: 12)),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -152,6 +234,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
         textInputAction: TextInputAction.search,
         decoration: const InputDecoration(
           hintText: 'ما الذي تريد البحث عنه؟ مثل: أشعر بضعف إيماني',
+          helperText: 'لا تكتب اسمك أو معلومات شخصية',
           border: OutlineInputBorder(),
         ),
         onSubmitted: (_) => _go(),
@@ -183,6 +266,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       ],
       if (r != null) ...[
         const SizedBox(height: 12),
+        _answerCard(context),
         if (r.topics.isNotEmpty)
           Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text('فهمتُ أن سؤالك عن:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
