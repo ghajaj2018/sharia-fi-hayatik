@@ -257,6 +257,7 @@ def answer(inp: AnswerIn):
     except Exception as e:
         raise HTTPException(503, f'نموذج الذكاء الاصطناعي غير متاح: {e}')
     raw = text
+    text = re.sub(r'\*\*|^#+\s*', '', text, flags=re.M)  # إزالة رموز التنسيق (** و #) لتظهر نصاً نظيفاً في التطبيق
     # توحيد أشكال الإحالة: (١) 【١】 [المصدر ١] [مصدر 1] ← [١]
     text = re.sub(r'[\(\[【「]\s*(?:المصدر|مصدر|رقم)?\s*([٠-٩0-9]+(?:\s*[،,و]\s*[٠-٩0-9]+)*)\s*[\)\]】」]',
                   lambda mo: '[' + re.sub(r'\s*[،,و]\s*', '، ', mo.group(1)) + ']', text)
