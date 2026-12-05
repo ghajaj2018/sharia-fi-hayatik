@@ -15,7 +15,7 @@ if "%K%"=="" (
   pause
   exit /b
 )
-powershell -NoProfile -Command "$f='D:\smart\rag\.env'; $l=@(); if(Test-Path $f){$l=Get-Content $f | Where-Object {$_ -notmatch '^GITHUB_TOKEN='}}; $l+=('GITHUB_TOKEN='+$env:K); Set-Content -Path $f -Value $l -Encoding ASCII"
+powershell -NoProfile -Command "$f='D:\smart\rag\.env'; $l=@(); if(Test-Path $f){$l=@(Get-Content $f | Where-Object {$_ -notmatch '^GITHUB_TOKEN='})}; $l+=('GITHUB_TOKEN='+$env:K); Set-Content -Path $f -Value $l -Encoding ASCII"
 set "K="
 cls
 echo.
