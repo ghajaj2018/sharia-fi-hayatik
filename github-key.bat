@@ -20,7 +20,7 @@ set "K="
 cls
 echo.
 echo [1] Key saved. Restarting the server...
-docker compose --profile tunnel up -d
+docker compose up -d --remove-orphans
 echo.
 echo [2] Waiting one minute for the address to be published...
 timeout /t 70 >nul
