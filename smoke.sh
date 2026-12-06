@@ -175,7 +175,7 @@ need "الإعدادات" 17-more; sleep 4; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
 k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
-grep -q "اتصل بنا" $OUT/18b-contact.xml && grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
+grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && grep -q "راسلنا بالبريد" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings
@@ -288,11 +288,6 @@ k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.x
 adb shell input swipe 25 1600 25 1000 300; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
 grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
-grep -q "آخر ساعة من يوم الجمعة" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
-F=122-silent; grep -q "جرّب تنبيه الجمعة الآن" $OUT/$F.xml || F=121-adhan
-tap_text "جرّب تنبيه الجمعة الآن" $F >/dev/null; sleep 3
-adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
-shot 122-silent
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
 tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 3; shot 123-silent-on
 A=$(adb shell settings get global mode_ringer | tr -d '\r')
@@ -300,6 +295,11 @@ Z=$(adb shell settings get global zen_mode | tr -d '\r')
 [ "$A" = "0" ] || [ "$Z" != "0" ] && log "زر تجربة الصامت جعل الهاتف صامتاً (الرنين قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✓" || { log "الهاتف لم يصبح صامتاً (قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✗"; FAIL=1; }
 sleep 70; R2=$(adb shell settings get global mode_ringer | tr -d '\r')
 [ "$R2" = "$B" ] && log "عاد صوت الهاتف إلى وضعه السابق بعد دقيقة (${R2}) ✓" || log "وضع الرنين بعد دقيقة: $R2 (كان $B) (تنبيه)"
+# الإصدار ٢٧: تنبيه «آخر ساعة من يوم الجمعة» (البطاقة تحت الصامت)
+k=0; until grep -q "جرّب تنبيه الجمعة الآن" $OUT/124-friday.xml 2>/dev/null || [ $k -ge 10 ]; do adb shell input swipe 25 1700 25 900 300; sleep 1; shot 124-friday; k=$((k+1)); done
+grep -q "آخر ساعة من يوم الجمعة" $OUT/124-friday.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
+tap_text "جرّب تنبيه الجمعة الآن" 124-friday >/dev/null; sleep 3
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home
