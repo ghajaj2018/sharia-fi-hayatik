@@ -16,6 +16,14 @@
     <TextView android:id="@+id/w_next" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="2dp" android:layout_marginBottom="6dp" android:text="افتح التطبيق لتحديث المواقيت"
         android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:gravity="center" android:maxLines="1" />
+    <!-- أمر المالك (٥ ديسمبر): كم مضى على الأذان، وكم بقي على الصلاة القادمة (عدّاد يعمل وحده) -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:layout_marginTop="-4dp" android:layout_marginBottom="5dp">
+        <Chronometer android:id="@+id/w_since" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#E2C072" android:textSize="11.5sp" android:gravity="center" android:maxLines="1" android:visibility="gone" />
+        <Chronometer android:id="@+id/w_left" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" android:gravity="center" android:maxLines="1" android:visibility="gone" />
+    </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
         <LinearLayout android:id="@+id/w_c0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:layout_marginStart="1.5dp" android:layout_marginEnd="1.5dp" android:background="@drawable/widget_cell"

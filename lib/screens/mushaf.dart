@@ -507,7 +507,7 @@ class _MushafScreenState extends State<MushafScreen> {
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(2),
           child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox()),
         ),
       );
@@ -543,7 +543,7 @@ class _MushafScreenState extends State<MushafScreen> {
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(2),
           child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage),
         ),
       );

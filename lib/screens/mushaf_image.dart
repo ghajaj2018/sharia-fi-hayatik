@@ -20,23 +20,36 @@ class MushafImagePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final crop = boxes.crop;
     return Center(
       child: AspectRatio(
-        aspectRatio: boxes.aspect,
+        aspectRatio: boxes.shownAspect,
         child: LayoutBuilder(builder: (context, c) {
           final size = Size(c.maxWidth, c.maxHeight);
+          // الصفحة كاملة بحجم أكبر، ويظهر منها إطارها المزخرف فقط (الهوامش البيضاء خارج الشاشة)
+          final fw = size.width / crop.width, fh = size.height / crop.height;
           return GestureDetector(
             onTapUp: (d) {
-              final k = boxes.hit(Offset(d.localPosition.dx / size.width, d.localPosition.dy / size.height));
+              final k = boxes.hit(boxes.toPage(Offset(d.localPosition.dx / size.width, d.localPosition.dy / size.height)));
               if (k != null) onTapAyah(k);
             },
-            child: Stack(fit: StackFit.expand, children: [
-              if (Flavor.lite)
-                _LitePage(page: page, ext: boxes.ext, fallback: fallback)
-              else
-                Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
-              if (highlight != null) CustomPaint(painter: _Pointer(boxes.rectsFor(highlight!))),
-            ]),
+            child: ClipRect(
+              child: Stack(clipBehavior: Clip.hardEdge, children: [
+                Positioned(
+                  left: -crop.left * fw,
+                  top: -crop.top * fh,
+                  width: fw,
+                  height: fh,
+                  child: Stack(fit: StackFit.expand, children: [
+                    if (Flavor.lite)
+                      _LitePage(page: page, ext: boxes.ext, fallback: fallback)
+                    else
+                      Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
+                    if (highlight != null) CustomPaint(painter: _Pointer(boxes.rectsFor(highlight!))),
+                  ]),
+                ),
+              ]),
+            ),
           );
         }),
       ),

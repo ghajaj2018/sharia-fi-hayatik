@@ -33,6 +33,7 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30; alive; shot 1-home
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
 grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
+grep -q "مضى على أذان" $OUT/1-home.xml && log "بطاقة الصلاة: $(grep -o 'مضى على أذان [^"&]*' $OUT/1-home.xml | head -1) ✓" || { log "«مضى على الأذان» لم يظهر في بطاقة الصلاة ✗"; FAIL=1; }
 # ===== أوامر الشيخ وحيد (المرحلة الأولى): الأيقونات الأربع =====
 for w in "تفسير – تطبيق" "شرح – تطبيق" "صحيح الآداب الإسلامية" "بداية المتفقه"; do grep -q "$w" $OUT/1-home.xml && log "الرئيسية فيها «$w» ✓" || { log "«$w» لم يظهر في الرئيسية ✗"; FAIL=1; }; done
 grep -q "فقه المعاملات" $OUT/1-home.xml && { log "أيقونة فقه المعاملات ما زالت في الرئيسية ✗"; FAIL=1; } || log "أيقونة فقه المعاملات حُذفت من الرئيسية ✓"
@@ -173,6 +174,9 @@ need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
+k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
+grep -q "اتصل بنا" $OUT/18b-contact.xml && grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
+for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings
 k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 1; shot 19-update-check; RES=$(grep -o -E "لديك أحدث إصدار|تحديث جديد متاح|تعذّر الفحص الآن|لا يوجد اتصال" $OUT/19-update-check.xml | head -1); k=$((k+1)); done
@@ -284,6 +288,11 @@ k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.x
 adb shell input swipe 25 1600 25 1000 300; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
 grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
+grep -q "آخر ساعة من يوم الجمعة" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
+F=122-silent; grep -q "جرّب تنبيه الجمعة الآن" $OUT/$F.xml || F=121-adhan
+tap_text "جرّب تنبيه الجمعة الآن" $F >/dev/null; sleep 3
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
+shot 122-silent
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
 tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 3; shot 123-silent-on
 A=$(adb shell settings get global mode_ringer | tr -d '\r')

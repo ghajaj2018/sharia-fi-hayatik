@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import '../config.dart';
 import '../logic/updater.dart';
@@ -136,6 +138,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: () => Updater.uninstall(context, ar: s.ar),
                 icon: const Icon(Icons.delete_outline),
                 label: Text(s.ar ? 'إزالة تثبيت التطبيق' : 'Uninstall the app'),
+              ),
+            ]),
+          ),
+          // أمر المالك (٥ ديسمبر): «اتصل بنا» ببريده
+          LabeledCard(
+            label: s.ar ? 'اتصل بنا' : 'Contact us',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.ar ? 'لاقتراح أو ملاحظة أو خطأ وجدته، راسلنا على البريد:' : 'For a suggestion, note or error you found, write to us:', style: const TextStyle(height: 1.7)),
+              const SizedBox(height: 4),
+              SelectableText(AppConfig.contactEmail, textDirection: TextDirection.ltr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(Brand.green))),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () async {
+                  final ok = await launchUrl(Uri(scheme: 'mailto', path: AppConfig.contactEmail, query: 'subject=${Uri.encodeComponent(AppConfig.nameAr)}'), mode: LaunchMode.externalApplication);
+                  if (!ok && context.mounted) {
+                    await Clipboard.setData(const ClipboardData(text: AppConfig.contactEmail));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.ar ? 'نُسخ البريد، الصقه في تطبيق البريد' : 'Email copied')));
+                  }
+                },
+                icon: const Icon(Icons.email_rounded),
+                label: Text(s.ar ? 'راسلنا بالبريد' : 'Email us'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(const ClipboardData(text: AppConfig.contactEmail));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.ar ? 'نُسخ البريد' : 'Email copied')));
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: Text(s.ar ? 'نسخ البريد' : 'Copy email'),
               ),
             ]),
           ),

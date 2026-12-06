@@ -10,6 +10,9 @@ class AppConfig {
 
   static String name(bool ar) => ar ? nameAr : nameEn;
 
+  /// بريد «اتصل بنا» في الإعدادات (أمر المالك ٥ ديسمبر).
+  static const contactEmail = 'ghajaj2018@gmail.com';
+
   /// رقم الإصدار الظاهر في صفحة «عن التطبيق» (يطابق version في pubspec.yaml).
   static const version = '0.4.0';
 }

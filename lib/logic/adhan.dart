@@ -115,6 +115,24 @@ class Adhan {
     ),
   );
 
+  // ===== تنبيه آخر ساعة من يوم الجمعة (أمر المالك ٥ ديسمبر) =====
+  // «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)
+  static const _friBase = 7400; // 7400–7406
+  static bool fridayOn(SharedPreferences p) => p.getBool('fri_on') ?? true;
+  static const fridayTitle = 'آخر ساعة من يوم الجمعة';
+  static const fridayBody = 'بقيت ساعة على أذان المغرب، وهي ساعة يُرجى فيها قبول الدعاء؛ فأكثِر من الدعاء والذكر والصلاة على النبي ﷺ. «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)';
+  static const _friDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'friday_hour_v1',
+      'آخر ساعة من الجمعة',
+      channelDescription: 'تذكير بساعة الإجابة قبل مغرب الجمعة',
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: BigTextStyleInformation(fridayBody),
+      ticker: 'ساعة الجمعة',
+    ),
+  );
+
   /// يرتّب تنبيهات الأيام السبعة القادمة: الأذان (٣٥ على الأكثر)، والتنبيه قبله،
   /// ثم الصامت بعده، ويحدّث مصغّرة المواقيت. يعيد عدد تنبيهات الأذان.
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
@@ -124,6 +142,9 @@ class Adhan {
       await _plugin.cancel(_base + i);
       await _plugin.cancel(_preBase + i);
     }
+    for (var i = 0; i < 7; i++) {
+      await _plugin.cancel(_friBase + i);
+    }
     final mode = (await exactAllowed()) ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final now = DateTime.now().toUtc();
     final pre = preMinutes(p);
@@ -131,6 +152,13 @@ class Adhan {
     for (var d = 0; d < 7; d++) {
       final day = DateTime.now().add(Duration(days: d));
       final t = prayerTimes(day, place.lat, place.lng, place.tz, place.method);
+      if (day.weekday == DateTime.friday && fridayOn(p)) {
+        final mg = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t['maghrib']! - place.tz) * 60).round()));
+        final at = mg.subtract(const Duration(hours: 1));
+        if (at.isAfter(now.add(const Duration(seconds: 30)))) {
+          await _plugin.zonedSchedule(_friBase + d, fridayTitle, fridayBody, tz.TZDateTime.from(at, tz.UTC), _friDetails, androidScheduleMode: mode);
+        }
+      }
       for (final k in prayers) {
         if (!prayerOn(p, k)) continue;
         final at = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round()));
@@ -183,6 +211,21 @@ class Adhan {
     await init();
     final l = await _plugin.pendingNotificationRequests();
     return l.where((x) => x.id >= _preBase && x.id < _preBase + 100).length;
+  }
+
+  /// عدد تنبيهات «آخر ساعة من الجمعة» المرتّبة.
+  static Future<int> fridayPendingCount() async {
+    if (!supported) return 0;
+    await init();
+    final l = await _plugin.pendingNotificationRequests();
+    return l.where((x) => x.id >= _friBase && x.id < _friBase + 7).length;
+  }
+
+  /// تجربة تنبيه الجمعة فوراً.
+  static Future<void> testFriday() async {
+    if (!supported) return;
+    await init();
+    await _plugin.show(_friBase + 7, fridayTitle, fridayBody, _friDetails);
   }
 
   /// تجربة: أذان بعد [seconds] ثانية (أو فوراً) بصوت المؤذن المختار.

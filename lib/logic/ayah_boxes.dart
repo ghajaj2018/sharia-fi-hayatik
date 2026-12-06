@@ -12,7 +12,16 @@ class PageBoxes {
   final double r; // نصف قطر الدائرة نسبةً إلى العرض
   final double aspect; // العرض ÷ الارتفاع
   final String ext;
-  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg']);
+  /// إطار الصفحة المزخرف داخل الصورة (أمر الشيخ وحيد: تكبير الصفحة لتملأ المساحة البيضاء).
+  /// يُعرض هذا الجزء مكبّراً، والصورة نفسها لا تُمسّ. الافتراضي: الصورة كلها.
+  final Rect crop;
+  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg', this.crop = const Rect.fromLTRB(0, 0, 1, 1)]);
+
+  /// نسبة العرض إلى الارتفاع للجزء المعروض بعد التكبير.
+  double get shownAspect => aspect * crop.width / crop.height;
+
+  /// نقطة لمس داخل الجزء المعروض (0..1) ← موضعها في الصفحة كلها (0..1).
+  Offset toPage(Offset shown) => Offset(crop.left + shown.dx * crop.width, crop.top + shown.dy * crop.height);
 
   factory PageBoxes.fromJson(Map v) => PageBoxes(
         [
@@ -26,6 +35,9 @@ class PageBoxes {
         (v['r'] as num).toDouble(),
         (v['w'] as num) / (v['h'] as num),
         (v['ext'] as String?) ?? 'jpg',
+        v['crop'] is List && (v['crop'] as List).length == 4
+            ? Rect.fromLTRB(((v['crop'] as List)[0] as num).toDouble(), ((v['crop'] as List)[1] as num).toDouble(), ((v['crop'] as List)[2] as num).toDouble(), ((v['crop'] as List)[3] as num).toDouble())
+            : const Rect.fromLTRB(0, 0, 1, 1),
       );
 
   /// مستطيلات الآية رقم k في الصفحة: من بداية نصها إلى دائرتها (والقراءة من اليمين إلى اليسار).

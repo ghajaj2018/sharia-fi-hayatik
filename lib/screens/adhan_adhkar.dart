@@ -519,6 +519,29 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
         ]),
       ),
       LabeledCard(
+        icon: Icons.notifications_active_rounded,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'آخر ساعة من يوم الجمعة',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.fridayOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    if (v) await Adhan.requestPermissions();
+                    await p.setBool('fri_on', v);
+                    setState(() {});
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(Adhan.fridayOn(p) ? 'تنبيه كل جمعة قبل المغرب بساعة' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('ساعة يُرجى فيها قبول الدعاء: «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)'),
+          ),
+          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
+        ]),
+      ),
+      LabeledCard(
         icon: Icons.volume_off_rounded,
         accent: SectionColors.message,
         titleColor: SectionColors.heading,

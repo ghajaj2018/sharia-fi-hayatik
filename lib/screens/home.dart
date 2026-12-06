@@ -383,6 +383,13 @@ class _PrayerCardState extends State<_PrayerCard> {
     final leftTxt = ar
         ? 'بعد ${lh > 0 ? '${digits(lh, true)} ساعة و' : ''}${digits(lm, true)} دقيقة'
         : 'in ${lh > 0 ? '${lh}h ' : ''}${lm}m';
+    // أمر المالك (٥ ديسمبر): كم مضى على آخر أذان، إلى جانب ما بقي على القادم
+    final prev = five.lastWhere((k) => t[k]! <= local, orElse: () => 'isha');
+    final since = ((local - t[prev]!) % 24 + 24) % 24;
+    final sh = since.floor(), sm = ((since - sh) * 60).floor().clamp(0, 59);
+    final sinceTxt = ar
+        ? 'مضى على أذان ${s.t('p_$prev')} ${sh > 0 ? '${digits(sh, true)} ساعة و' : ''}${digits(sm, true)} دقيقة'
+        : '${s.t('p_$prev')} adhan was ${sh > 0 ? '${sh}h ' : ''}${sm}m ago';
     const white = Colors.white;
     return Material(
       color: Colors.transparent,
@@ -407,6 +414,7 @@ class _PrayerCardState extends State<_PrayerCard> {
             const SizedBox(height: 6),
             Text(ar ? 'الصلاة القادمة' : 'Next prayer', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 13)),
             Text('${s.t('p_$next')}  ${fmtHour(t[next]!, ar)}', textAlign: TextAlign.center, style: display(ar, size: 30, color: white, height: 1.3)),
+            Text(sinceTxt, textAlign: TextAlign.center, style: const TextStyle(color: Color(Brand.goldLight), fontSize: 12.5, fontWeight: FontWeight.w700)),
             Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 2, bottom: 10),

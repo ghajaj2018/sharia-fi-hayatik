@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -87,6 +89,26 @@ class PrayerWidget : AppWidgetProvider() {
                         nextName = ""; nextTime = ""; nextMs = now + 3600_000L
                     }
                     v.setTextViewText(R.id.w_next, if (nextName.isEmpty()) "افتح التطبيق لتحديث المواقيت" else "الصلاة القادمة: $nextName  $nextTime")
+                    // كم مضى على آخر أذان، وكم بقي على القادم (أمر المالك ٥ ديسمبر)
+                    var prevName = ""; var prevMs = 0L
+                    for (i in 0 until t.length()) {
+                        val x = t.getJSONObject(i)
+                        if (x.optString("k") != "sunrise" && x.getLong("ms") <= now) { prevName = x.getString("n"); prevMs = x.getLong("ms") }
+                    }
+                    if (prevMs == 0L && di > 0) {
+                        val y = days.getJSONObject(di - 1).getJSONArray("t")
+                        val x = y.getJSONObject(y.length() - 1); prevName = x.getString("n"); prevMs = x.getLong("ms")
+                    }
+                    val boot = SystemClock.elapsedRealtime()
+                    if (prevMs in 1..now) {
+                        v.setChronometer(R.id.w_since, boot - (now - prevMs), "مضى على أذان $prevName %s", true)
+                        v.setViewVisibility(R.id.w_since, View.VISIBLE)
+                    } else v.setViewVisibility(R.id.w_since, View.GONE)
+                    if (nextName.isNotEmpty() && Build.VERSION.SDK_INT >= 24) {
+                        v.setChronometer(R.id.w_left, boot + (nextMs - now), "بقي على $nextName %s", true)
+                        v.setChronometerCountDown(R.id.w_left, true)
+                        v.setViewVisibility(R.id.w_left, View.VISIBLE)
+                    } else v.setViewVisibility(R.id.w_left, View.GONE)
                     for (i in 0 until minOf(6, t.length())) {
                         val x = t.getJSONObject(i)
                         val hl = i == next || (next < 0 && i == 0)
