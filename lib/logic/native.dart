@@ -32,6 +32,11 @@ class NativeBridge {
   static Future<bool> silentNow(int minutes) async => await _call<bool>('silentNow', {'minutes': minutes}) ?? false;
   static Future<int?> ringerMode() => _call<int>('ringerMode');
 
+  // ===== تثبيت التحديث من داخل التطبيق (أمر المالك ٦ ديسمبر) =====
+  static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
+  static Future<void> installPermission() async => _call('installPermission');
+  static Future<bool> installApk(String path) async => await _call<bool>('installApk', {'path': path}) ?? false;
+
   /// فترات الصامت للأيام السبعة القادمة: من (الوقت + ٥ دقائق) إلى (ذلك + المدة المختارة).
   static List<(int, int)> silentSlots(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place, {DateTime? from}) {
     final now = (from ?? DateTime.now()).toUtc();

@@ -6,7 +6,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** قناة بين التطبيق وأندرويد: الصامت بعد الأذان، ومصغّرة مواقيت الصلاة. */
+/** قناة بين التطبيق وأندرويد: الصامت بعد الأذان، ومصغّرة مواقيت الصلاة، وتثبيت التحديث. */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,6 +32,9 @@ class MainActivity : FlutterActivity() {
                         result.success(PrayerWidget.count(this))
                     }
                     "widgetCount" -> result.success(PrayerWidget.count(this))
+                    "canInstall" -> result.success(ApkInstaller.canInstall(this))
+                    "installPermission" -> { ApkInstaller.openPermission(this); result.success(true) }
+                    "installApk" -> result.success(ApkInstaller.install(this, call.argument<String>("path") ?: ""))
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

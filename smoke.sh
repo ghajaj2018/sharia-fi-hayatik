@@ -183,6 +183,15 @@ k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 1; shot 19-update-ch
 [ -n "$RES" ] && log "البحث عن تحديث يعمل، والنتيجة: «$RES» ✓" || { log "البحث عن تحديث لم يُظهر نتيجة ✗"; FAIL=1; }
 grep -q "تحديث جديد متاح" $OUT/19-update-check.xml && { tap_text "لاحقاً" 19-update-check; sleep 2; }
 sleep 4; shot 20-settings2
+# الإصدار ٢٨ (أمر المالك ٦ ديسمبر): «تحميل أحدث نسخة» ينزّل الإصدار برقمه داخل التطبيق ثم يفتح التثبيت
+shot 20-settings2
+tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; sleep 5; shot 20b-install
+grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && log "التحديث يطلب إذن «السماح من هذا المصدر» مرة واحدة ✓" || log "نافذة إذن التثبيت لم تظهر (تنبيه)"
+grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && { tap_text "لاحقاً" 20b-install >/dev/null; sleep 2; }
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
+shot 20-settings2; tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; k=0; until grep -q -E "تنزيل الإصدار|٪" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
+grep -q "تنزيل الإصدار" $OUT/20c-download.xml && log "يُنزَّل أحدث إصدار داخل التطبيق برقمه: $(grep -o 'تنزيل الإصدار [^"&]*' $OUT/20c-download.xml | head -1) ✓" || { log "تنزيل التحديث داخل التطبيق لم يبدأ ✗"; FAIL=1; }
+tap_text "إلغاء" 20c-download >/dev/null; sleep 2; alive
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
 need "إلغاء" 21-uninstall-confirm; sleep 2; alive

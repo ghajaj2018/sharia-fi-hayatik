@@ -122,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: Updater.download,
+                onPressed: () => Updater.installLatest(context, ar: s.ar),
                 icon: const Icon(Icons.download),
                 label: Text(s.ar ? 'تحميل أحدث نسخة' : 'Download latest version'),
               ),

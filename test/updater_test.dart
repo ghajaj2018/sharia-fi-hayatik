@@ -11,7 +11,7 @@ void main() {
     expect(releaseOfTag('v5.40'), 5);
     expect(buildOfTag('v5.40'), 40);
     expect(releaseOfTag('v1.0.39'), null);
-    expect(releaseLabel(5, 40, true), 'الإصدار 5');
+    expect(releaseLabel(5, 40, true), 'الإصدار ٥');
     expect(releaseLabel(null, 39, true), 'رقم 39');
   });
   test('ملف الهواتف الحديثة والقديمة', () {
