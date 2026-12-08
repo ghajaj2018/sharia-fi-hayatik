@@ -177,14 +177,22 @@ class SpreadGeometry {
       ox = (box.width - crop.width * sc) / 2;
       oy = 0;
       g = 0;
+      pad = 0;
     } else {
       s = sc;
       ox = (box.width - crop.width * sc) / 2;
-      final extra = box.height / sc - crop.height;
+      // يبقى فوق الإطار وتحته هامش أبيض صغير مثل جانبيه، وما بقي يملأ الصفحة:
+      // تباعد طبيعي بين الأسطر، ثم يمتد الإطار فوق السطر الأول وتحت الأخير
+      final avail = box.height - 2 * box.width * margin * .5;
+      final extra = (avail / sc - crop.height).clamp(0.0, double.infinity);
       g = (extra / 14).clamp(0.0, (sp.bottom - sp.top) / 15 * .3);
-      oy = (box.height - (crop.height + 14 * g) * sc) / 2;
+      pad = (extra - 14 * g) / 2;
+      oy = (box.height - (crop.height + add) * sc) / 2;
     }
   }
+
+  /// كل ما أُضيف إلى طول أرضية النص: فراغات الأسطر والامتداد فوق الأول وتحت الأخير.
+  double get add => 14 * g + 2 * pad;
 
   double get midHeight => sp.bottom - sp.top + add;
 
