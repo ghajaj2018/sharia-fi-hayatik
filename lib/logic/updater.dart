@@ -162,7 +162,8 @@ class Updater {
         if (cancel.value) break;
         sink.add(chunk);
         got += chunk.length;
-        if (total > 0) progress.value = got / total;
+        // تحديث الشريط عند كل ١٪ فقط، حتى تبقى الشاشة خفيفة ويستجيب زر «إلغاء» فوراً
+        if (total > 0 && got / total - progress.value >= .01) progress.value = got / total;
       }
       await sink.close();
       if (!cancel.value && (total == 0 || got == total)) path = f.path;

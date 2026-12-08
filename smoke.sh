@@ -191,7 +191,9 @@ grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && { tap_tex
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
 shot 20-settings2; tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; k=0; until grep -q -E "تنزيل الإصدار|٪" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
 grep -q "تنزيل الإصدار" $OUT/20c-download.xml && log "يُنزَّل أحدث إصدار داخل التطبيق برقمه: $(grep -o 'تنزيل الإصدار [^"&]*' $OUT/20c-download.xml | head -1) ✓" || { log "تنزيل التحديث داخل التطبيق لم يبدأ ✗"; FAIL=1; }
-tap_text "إلغاء" 20c-download >/dev/null; sleep 2; alive
+k=0; while [ $k -lt 4 ]; do tap_text "إلغاء" 20c-download >/dev/null; sleep 3; shot 20c-download; grep -q "تنزيل الإصدار" $OUT/20c-download.xml || break; k=$((k+1)); done
+grep -q "تنزيل الإصدار" $OUT/20c-download.xml && { log "زر «إلغاء» لم يوقف التنزيل ✗"; FAIL=1; } || log "زر «إلغاء» يوقف التنزيل ويغلق النافذة ✓"
+alive
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
 need "إلغاء" 21-uninstall-confirm; sleep 2; alive
@@ -292,7 +294,7 @@ adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 120-home
 need "الأذان" 120-home; sleep 4; shot 121-adhan
 # التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 25 1700 25 900 300; sleep 1; shot 122-silent; k=$((k+1)); done
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 25 1900 25 700 250; sleep 2; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 25 1600 25 1000 300; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
