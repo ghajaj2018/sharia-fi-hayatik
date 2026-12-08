@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../data/quran_remote.dart';
@@ -13,6 +14,8 @@ import '../config.dart';
 import 'quran.dart';
 import 'mushaf_image.dart';
 import '../logic/ayah_boxes.dart';
+import '../logic/mushaf_spread.dart';
+import '../logic/native.dart';
 import '../nav.dart';
 import '../data/tafsir_videos.dart';
 
@@ -53,6 +56,9 @@ class _MushafScreenState extends State<MushafScreen> {
   final _failed = <int>{};
   final _loading = <int>{};
   Map<int, PageBoxes> _boxes = const {};
+  Map<int, PageSpread> _spread = const {};
+  /// أمر المالك (ط): الصفحة ملء الشاشة، والأزرار تظهر وتختفي باللمس خارج الكتابة.
+  bool _bars = true;
   late int _page = widget.page;
   (int, int)? _selected;
   bool _seekDone = false;
@@ -81,12 +87,19 @@ class _MushafScreenState extends State<MushafScreen> {
     AyahBoxes.load().then((b) {
       if (mounted) setState(() => _boxes = b);
     });
+    MushafSpread.load().then((b) {
+      if (mounted) setState(() => _spread = b);
+    });
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
+
+  void _toggleBars() => setState(() => _bars = !_bars);
 
   @override
   void dispose() {
     _sub?.cancel();
     _pc.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
@@ -225,7 +238,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _ayahMenu(PageAyah a) {
     final s = AppScope.of(context);
-    setState(() => _selected = (a.surah, a.ayah));
+    setState(() => (_selected = (a.surah, a.ayah), _bars = true));
     s.markRead(a.surah, a.ayah);
     showModalBottomSheet(
       context: context,
@@ -255,11 +268,24 @@ class _MushafScreenState extends State<MushafScreen> {
               Navigator.pop(c);
               s.toggleFav('ayah:${a.surah}:${a.ayah}');
             }),
+            _menuTile(Icons.share_rounded, const Color(0xFF2A9D8F), s.ar ? 'مشاركة الآية' : 'Share ayah', null, () {
+              Navigator.pop(c);
+              _share(a);
+            }),
             const SizedBox(height: 8),
           ]),
         ),
       ),
     );
+  }
+
+  Future<void> _share(PageAyah a) async {
+    final s = AppScope.of(context);
+    final txt = '${a.text}\n﴿${s.repo.surah(a.surah).name(true)}: ${digits(a.ayah, true)}﴾\n— تطبيق الشريعة في حياتك';
+    if (!await NativeBridge.shareText(txt)) {
+      await Clipboard.setData(ClipboardData(text: txt));
+      if (mounted) toast(context, s.ar ? 'نُسخت الآية، الصقها حيث تشاء' : 'Ayah copied');
+    }
   }
 
   @override
@@ -268,9 +294,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final list = _pages[_page];
     final head = list == null || list.isEmpty ? null : list.first;
-    return Scaffold(
-      backgroundColor: dark ? const Color(0xFF0E151C) : const Color(0xFFEFF4FA),
-      appBar: AppBar(
+    final appBar = AppBar(
         backgroundColor: MushafColors.blueDeep,
         foregroundColor: Colors.white,
         leadingWidth: 116,
@@ -281,18 +305,24 @@ class _MushafScreenState extends State<MushafScreen> {
             IconButton(tooltip: s.ar ? 'تفسير الشيخ وحيد بالي' : 'Tafsir by Sheikh Waheed Bali', icon: const Icon(Icons.ondemand_video), onPressed: _tafsirVideo),
           IconButton(tooltip: s.t('surahIndex'), icon: const Icon(Icons.menu_book), onPressed: _surahIndex),
           IconButton(tooltip: s.t('goPage'), icon: const Icon(Icons.format_list_numbered), onPressed: _pickPage),
+          IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
-      ),
+      );
+    // عند إخفاء الشريطين تملأ الصفحة الشاشة كلها (أمر المالك ط)، وعند ظهورهما لا يغطيان شيئاً من الكتابة
+    return Scaffold(
+      backgroundColor: dark ? const Color(0xFF0E151C) : const Color(0xFFEFF4FA),
+      appBar: _bars ? appBar : null,
       body: Directionality(
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
         child: PageView.builder(
           controller: _pc,
           itemCount: mushafPages,
           onPageChanged: _onPage,
-          itemBuilder: (context, i) => _pageView(i + 1, dark),
+          // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
+          itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
         ),
       ),
-      bottomNavigationBar: _bar(s),
+      bottomNavigationBar: _bars ? _bar(s) : null,
     );
   }
 
@@ -504,11 +534,18 @@ class _MushafScreenState extends State<MushafScreen> {
     if (list == null && bx0 != null) {
       // الصفحة الحقيقية مضمّنة في التطبيق: تُعرض فوراً حتى بلا إنترنت، ويظهر المؤشر حين تصل بيانات الآيات.
       if (!_failed.contains(p)) Future.microtask(() => _ensure(p));
+      final sp = _spread[p];
+      if (sp != null) {
+        return InteractiveViewer(
+          maxScale: 3,
+          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+        );
+      }
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox()),
+          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars),
         ),
       );
     }
@@ -540,11 +577,18 @@ class _MushafScreenState extends State<MushafScreen> {
     if (bx != null && bx.markers.length == list.length) {
       final cur = _playing ?? _selected;
       final k = cur == null ? -1 : list.indexWhere((a) => a.surah == cur.$1 && a.ayah == cur.$2);
+      final sp = _spread[p];
+      if (sp != null) {
+        return InteractiveViewer(
+          maxScale: 3,
+          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+        );
+      }
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage),
+          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars),
         ),
       );
     }

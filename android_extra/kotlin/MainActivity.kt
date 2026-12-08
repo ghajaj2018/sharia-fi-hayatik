@@ -35,6 +35,12 @@ class MainActivity : FlutterActivity() {
                     "canInstall" -> result.success(ApkInstaller.canInstall(this))
                     "installPermission" -> { ApkInstaller.openPermission(this); result.success(true) }
                     "installApk" -> result.success(ApkInstaller.install(this, call.argument<String>("path") ?: ""))
+                    "shareText" -> {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                        startActivity(android.content.Intent.createChooser(send, null))
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

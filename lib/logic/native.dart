@@ -36,6 +36,8 @@ class NativeBridge {
   static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
   static Future<void> installPermission() async => _call('installPermission');
   static Future<bool> installApk(String path) async => await _call<bool>('installApk', {'path': path}) ?? false;
+  /// مشاركة نص (آية) عبر قائمة المشاركة في أندرويد.
+  static Future<bool> shareText(String text) async => await _call<bool>('shareText', {'text': text}) ?? false;
 
   /// فترات الصامت للأيام السبعة القادمة: من (الوقت + ٥ دقائق) إلى (ذلك + المدة المختارة).
   static List<(int, int)> silentSlots(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place, {DateTime? from}) {

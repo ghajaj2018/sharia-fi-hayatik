@@ -98,6 +98,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// خط المصحف (أمر المالك ي): سميك أسود (الأصل) أو عادي كما في الصورة.
+  bool get mushafBold => prefs.getBool('mushafBold') ?? true;
+  void setMushafBold(bool v) {
+    prefs.setBool('mushafBold', v);
+    notifyListeners();
+  }
+
   String get reciter => prefs.getString('reciter') ?? 'alafasy';
   void setReciter(String id) {
     prefs.setString('reciter', id);

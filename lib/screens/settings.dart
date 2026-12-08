@@ -84,6 +84,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: quranStyle(s.quranFont, context)),
             ]),
           ),
+          // أمر المالك (٨ ديسمبر، ي): خط المصحف أسود سميك واضح، والأصل «سميك»
+          LabeledCard(
+            label: s.ar ? 'خط المصحف' : 'Mushaf script',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(s.ar ? 'عادي' : 'Normal')),
+                  ButtonSegment(value: true, icon: const Icon(Icons.format_bold), label: Text(s.ar ? 'سميك' : 'Bold')),
+                ],
+                selected: {s.mushafBold},
+                onSelectionChanged: (v) => s.setMushafBold(v.first),
+              ),
+              const SizedBox(height: 6),
+              Text(s.ar ? '«سميك»: الكتابة سوداء أوضح للقراءة، وصفحة مصحف المدينة نفسها لا تتغيّر.' : 'Bold: darker, clearer script; the Madinah page itself is unchanged.',
+                  style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+            ]),
+          ),
           LabeledCard(
             label: s.t('contentL'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
