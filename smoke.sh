@@ -68,6 +68,11 @@ tap_exact "رجوع" 2d-forward; sleep 3; shot 2c-quran
 need "اقرأ في المصحف" 2c-quran; sleep 10; alive; shot 3-mushaf
 adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
+# الإصدار ٢٩ (أمر المالك ط): ملء الشاشة — الأيقونات تختفي ثم تعود باللمس خارج الكتابة
+tap_text "ملء الشاشة" 5-prev >/dev/null; sleep 3; shot 5b-full
+grep -q "فهرس السور" $OUT/5b-full.xml && { log "زر «ملء الشاشة» لم يُخفِ الأيقونات ✗"; FAIL=1; } || log "المصحف ملء الشاشة: الأيقونات اختفت ✓"
+adb shell input tap 30 1200; sleep 3; shot 5-prev
+grep -q "فهرس السور" $OUT/5-prev.xml && log "اللمس خارج الكتابة يُظهر الأيقونات ✓" || { log "الأيقونات لم تعد باللمس ✗"; FAIL=1; }
 need "فهرس السور" 5-prev; sleep 3; shot 6-index
 need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
 grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
@@ -97,7 +102,9 @@ grep -q '582' $OUT/11c-goto.xml && log "كتابة رقم الصفحة ✓" || l
 tap_exact "انتقل" 11c-goto; sleep 8; shot 11d-naba
 grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر تفسير الشيخ وحيد ظاهر في سورة النبأ ✓" || { log "زر تفسير الشيخ وحيد لم يظهر في سورة النبأ ✗"; FAIL=1; }
 # تفسير آية من «التفسير الإيماني العملي»: الضغط على آية في الصفحة ثم «التفسير والتطبيق»
-adb shell input tap 560 1150; sleep 3; shot 11e-menu
+# الضغط على آية (بعد تباعد الأسطر قد يقع اللمس في فراغ بين سطرين فنجرّب موضعاً آخر)
+for y in 1150 1200 1100 1250 1050; do adb shell input tap 560 $y; sleep 3; shot 11e-menu; grep -q "التفسير والتطبيق" $OUT/11e-menu.xml && break; done
+grep -q "مشاركة الآية" $OUT/11e-menu.xml && log "قائمة الآية فيها «مشاركة الآية» ✓" || { log "«مشاركة الآية» لم تظهر في قائمة الآية ✗"; FAIL=1; }
 need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
@@ -172,6 +179,10 @@ grep -q "عدّ مفتوح" $OUT/25d-added.xml && grep -q 'test' $OUT/25d-added.
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
+# الإصدار ٢٩ (أمر المالك ي): «خط المصحف: عادي / سميك»
+cp $OUT/18-settings.xml $OUT/18a-font.xml; k=0; until grep -q "خط المصحف" $OUT/18a-font.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1000 400; sleep 2; shot 18a-font; k=$((k+1)); done
+grep -q "خط المصحف" $OUT/18a-font.xml && grep -q "سميك" $OUT/18a-font.xml && log "الإعدادات فيها «خط المصحف: عادي / سميك» ✓" || { log "«خط المصحف» لم يظهر في الإعدادات ✗"; FAIL=1; }
+for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
 k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
@@ -189,11 +200,20 @@ tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; sleep 5; shot 2
 grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && log "التحديث يطلب إذن «السماح من هذا المصدر» مرة واحدة ✓" || log "نافذة إذن التثبيت لم تظهر (تنبيه)"
 grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && { tap_text "لاحقاً" 20b-install >/dev/null; sleep 2; }
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
-shot 20-settings2; tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; k=0; until grep -q -E "تنزيل الإصدار|٪" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
-grep -q "تنزيل الإصدار" $OUT/20c-download.xml && log "يُنزَّل أحدث إصدار داخل التطبيق برقمه: $(grep -o 'تنزيل الإصدار [^"&]*' $OUT/20c-download.xml | head -1) ✓" || { log "تنزيل التحديث داخل التطبيق لم يبدأ ✗"; FAIL=1; }
-k=0; while [ $k -lt 4 ]; do tap_text "إلغاء" 20c-download >/dev/null; sleep 3; shot 20c-download; grep -q "تنزيل الإصدار" $OUT/20c-download.xml || break; k=$((k+1)); done
-grep -q "تنزيل الإصدار" $OUT/20c-download.xml && { log "زر «إلغاء» لم يوقف التنزيل ✗"; FAIL=1; } || log "زر «إلغاء» يوقف التنزيل ويغلق النافذة ✓"
-alive
+shot 20-settings2; tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; k=0; until grep -q -E "تنزيل الإصدار|update this app|تحديث هذا التطبيق" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
+grep -q -E "تنزيل الإصدار|update this app|تحديث هذا التطبيق" $OUT/20c-download.xml || { log "تنزيل التحديث داخل التطبيق لم يبدأ ✗"; FAIL=1; }
+if grep -q "تنزيل الإصدار" $OUT/20c-download.xml; then
+  log "يُنزَّل أحدث إصدار داخل التطبيق برقمه: $(grep -o 'تنزيل الإصدار [^"&]*' $OUT/20c-download.xml | head -1) ✓"
+  k=0; while [ $k -lt 4 ]; do tap_text "إلغاء" 20c-download >/dev/null; sleep 3; shot 20c-download; grep -q "تنزيل الإصدار" $OUT/20c-download.xml || break; k=$((k+1)); done
+  grep -q "تنزيل الإصدار" $OUT/20c-download.xml && { log "زر «إلغاء» لم يوقف التنزيل ✗"; FAIL=1; } || log "زر «إلغاء» يوقف التنزيل ويغلق النافذة ✓"
+fi
+# إن اكتمل التنزيل سريعاً تظهر نافذة التثبيت من أندرويد: هذا نجاح التحديث كاملاً، ثم «إلغاء» حتى لا يُثبَّت في الاختبار
+if grep -q -E "update this app|تحديث هذا التطبيق" $OUT/20c-download.xml; then
+  log "اكتمل تنزيل الإصدار وظهرت نافذة التثبيت من أندرويد ✓"
+  tap_exact "Cancel" 20c-download; tap_exact "إلغاء" 20c-download; sleep 2
+fi
+shot 20c-after; grep -q -E "update this app|تحديث هذا التطبيق" $OUT/20c-after.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 4; alive; shot 20-settings2
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
 need "إلغاء" 21-uninstall-confirm; sleep 2; alive
@@ -294,9 +314,9 @@ adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 120-home
 need "الأذان" 120-home; sleep 4; shot 121-adhan
 # التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 14 ]; do adb shell input swipe 25 1900 25 700 250; sleep 2; shot 122-silent; k=$((k+1)); done
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 20 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 400; sleep 2; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
-adb shell input swipe 25 1600 25 1000 300; sleep 1; shot 122-silent
+adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
 grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
