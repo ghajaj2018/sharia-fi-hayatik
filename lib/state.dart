@@ -98,6 +98,52 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ===== قائمة «القرآن الكريم» (أمر المالك ٩ ديسمبر) =====
+  bool _b(String k, bool d) => prefs.getBool(k) ?? d;
+  void _setB(String k, bool v) {
+    prefs.setBool(k, v);
+    notifyListeners();
+  }
+
+  /// القراءة الليلية: صفحة داكنة وكتابة فاتحة.
+  bool get mushafNight => _b('mushafNight', false);
+  void setMushafNight(bool v) => _setB('mushafNight', v);
+
+  /// إخفاء الآيات وعودتها (للمراجعة والحفظ): تُخفى الأسطر وتظهر سطراً سطراً باللمس.
+  bool get mushafHide => _b('mushafHide', false);
+  void setMushafHide(bool v) => _setB('mushafHide', v);
+
+  /// عدم إطفاء الشاشة أثناء القراءة.
+  bool get keepScreenOn => _b('keepScreenOn', true);
+  void setKeepScreenOn(bool v) => _setB('keepScreenOn', v);
+
+  /// اتجاه المصحف: 0 تلقائي، 1 عمودي، 2 أفقي.
+  int get mushafOrientation => prefs.getInt('mushafOrient') ?? 0;
+  void setMushafOrientation(int v) {
+    prefs.setInt('mushafOrient', v);
+    notifyListeners();
+  }
+
+  /// الختمة: الصفحات المقروءة في الختمة الحالية، وعدد الختمات المكتملة.
+  Set<int> get khatmaPages => {for (final x in prefs.getStringList('khatmaPages') ?? const <String>[]) int.tryParse(x) ?? 0}..remove(0);
+  int get khatmaDone => prefs.getInt('khatmaDone') ?? 0;
+  void markKhatmaPage(int p) {
+    final l = prefs.getStringList('khatmaPages') ?? <String>[];
+    if (l.contains('$p')) return;
+    l.add('$p');
+    if (l.length >= 604) {
+      prefs.setInt('khatmaDone', khatmaDone + 1);
+      prefs.setStringList('khatmaPages', <String>[]);
+    } else {
+      prefs.setStringList('khatmaPages', l);
+    }
+  }
+
+  void resetKhatma() {
+    prefs.setStringList('khatmaPages', <String>[]);
+    notifyListeners();
+  }
+
   /// «لوّن مصحفك» (أمر المالك ٩ ديسمبر): ٠ الأزرق الأصلي، ثم ألوان mushafTints.
   int get mushafTint => prefs.getInt('mushafTint') ?? 0;
   void setMushafTint(int v) {

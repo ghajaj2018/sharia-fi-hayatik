@@ -35,6 +35,11 @@ class MainActivity : FlutterActivity() {
                     "canInstall" -> result.success(ApkInstaller.canInstall(this))
                     "installPermission" -> { ApkInstaller.openPermission(this); result.success(true) }
                     "installApk" -> result.success(ApkInstaller.install(this, call.argument<String>("path") ?: ""))
+                    "keepScreenOn" -> {
+                        if (call.argument<Boolean>("on") == true) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(true)
+                    }
                     "shareText" -> {
                         val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(android.content.Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")

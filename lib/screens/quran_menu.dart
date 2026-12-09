@@ -1,0 +1,248 @@
+import 'package:flutter/material.dart';
+import '../logic/mushaf.dart';
+import '../logic/mushaf_tint.dart';
+import '../state.dart';
+import '../util/arabic.dart';
+import '../widgets.dart';
+import 'bookmarks.dart';
+import 'downloads.dart';
+import 'memorize.dart';
+import 'mushaf.dart';
+
+/// قائمة «القرآن الكريم» داخل المصحف (أمر المالك ٩ ديسمبر ١٠:٤٧ ص، بترتيبه نفسه):
+/// القرآن، فهرس السور، الأجزاء، العلامة المرجعية، التحفيظ، القراء والتلاوات، الختمة، القراءة الليلية،
+/// إخفاء الآيات وعودتها، عدم إطفاء الشاشة، المعاني، اتجاه المصحف، لون المصحف، التفاسير.
+class QuranMenu extends StatelessWidget {
+  final int page;
+  final void Function(int page) goPage;
+  final VoidCallback surahIndex, tafsir;
+  final VoidCallback? meanings;
+  const QuranMenu({super.key, required this.page, required this.goPage, required this.surahIndex, required this.tafsir, this.meanings});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    void close() => Navigator.pop(context);
+    Widget item(IconData icon, Color c, String title, {String? sub, Widget? trailing, VoidCallback? onTap}) => ListTile(
+          dense: true,
+          leading: CircleAvatar(radius: 17, backgroundColor: c, child: Icon(icon, color: Colors.white, size: 19)),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          subtitle: sub == null ? null : Text(sub),
+          trailing: trailing,
+          onTap: onTap,
+        );
+    final orient = [ar ? 'تلقائي' : 'Auto', ar ? 'عمودي' : 'Portrait', ar ? 'أفقي' : 'Landscape'];
+    final k = s.khatmaPages.length;
+    return Drawer(
+      child: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          Container(
+            width: double.infinity,
+            color: MushafColors.blueDeep,
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 16, 14),
+            child: Text(ar ? 'القرآن الكريم' : 'The Holy Quran', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+          ),
+          Expanded(
+            child: ListView(padding: EdgeInsets.zero, children: [
+              item(Icons.auto_stories_rounded, MushafColors.blueDeep, ar ? 'القرآن (المصحف)' : 'Quran', sub: ar ? 'صفحة ${digits(page, true)}' : 'Page $page', onTap: close),
+              item(Icons.format_list_bulleted_rounded, const Color(0xFF0E5A32), ar ? 'فهرس السور' : 'Surah index', onTap: () {
+                close();
+                surahIndex();
+              }),
+              item(Icons.grid_view_rounded, const Color(0xFF2E7D32), ar ? 'الأجزاء' : 'Juz', onTap: () async {
+                close();
+                final p = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const JuzScreen()));
+                if (p != null) goPage(p);
+              }),
+              item(Icons.bookmark_rounded, const Color(0xFFB8860B), ar ? 'العلامة المرجعية' : 'Bookmarks', onTap: () {
+                close();
+                go(context, const BookmarksScreen());
+              }),
+              item(Icons.repeat_rounded, const Color(0xFF6A1B9A), ar ? 'التحفيظ' : 'Memorize', onTap: () {
+                close();
+                go(context, const MemorizeScreen());
+              }),
+              item(Icons.headphones_rounded, const Color(0xFF1565C0), ar ? 'القراء والتلاوات الصوتية' : 'Reciters & audio', sub: ar ? 'تحميل أو استماع' : 'Download or listen', onTap: () {
+                close();
+                go(context, const DownloadsScreen());
+              }),
+              item(Icons.task_alt_rounded, const Color(0xFF8A4B0F), ar ? 'الختمة' : 'Khatma',
+                  sub: ar ? '${digits((k * 100 / 604).floor(), true)}٪ – ${digits(k, true)} من ٦٠٤ صفحة' : '${(k * 100 / 604).floor()}%', onTap: () async {
+                close();
+                final p = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const KhatmaScreen()));
+                if (p != null) goPage(p);
+              }),
+              item(Icons.dark_mode_rounded, const Color(0xFF263238), ar ? 'القراءة الليلية' : 'Night reading',
+                  trailing: Switch(value: s.mushafNight, onChanged: s.setMushafNight), onTap: () => s.setMushafNight(!s.mushafNight)),
+              item(Icons.visibility_off_rounded, const Color(0xFF455A64), ar ? 'إخفاء الآيات وعودتها' : 'Hide ayahs',
+                  sub: ar ? 'تظهر سطراً سطراً بلمس الصفحة' : 'Tap to reveal line by line',
+                  trailing: Switch(value: s.mushafHide, onChanged: s.setMushafHide), onTap: () => s.setMushafHide(!s.mushafHide)),
+              item(Icons.light_mode_rounded, const Color(0xFFF9A825), ar ? 'عدم إطفاء الشاشة' : 'Keep screen on',
+                  trailing: Switch(value: s.keepScreenOn, onChanged: s.setKeepScreenOn), onTap: () => s.setKeepScreenOn(!s.keepScreenOn)),
+              if (meanings != null)
+                item(Icons.translate_rounded, const Color(0xFF00838F), ar ? 'المعاني' : 'Meanings', sub: ar ? 'معاني الكلمات وترجمات المعاني' : 'Word meanings & translations', onTap: () {
+                  close();
+                  meanings!();
+                }),
+              item(Icons.screen_rotation_rounded, const Color(0xFF5D4037), ar ? 'اتجاه المصحف' : 'Orientation',
+                  sub: orient[s.mushafOrientation.clamp(0, 2)], onTap: () => s.setMushafOrientation((s.mushafOrientation + 1) % 3)),
+              item(Icons.palette_outlined, const Color(0xFF46928E), ar ? 'لون المصحف' : 'Mushaf colour',
+                  trailing: CircleAvatar(radius: 10, backgroundColor: mushafTints[s.mushafTint.clamp(0, mushafTints.length - 1)].swatch), onTap: () => _colors(context)),
+              item(Icons.menu_book_rounded, const Color(0xFF0E5A32), ar ? 'التفاسير' : 'Tafsir', onTap: () {
+                close();
+                tafsir();
+              }),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _colors(BuildContext context) {
+    final s = AppScope.of(context);
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(s.ar ? 'لوّن مصحفك' : 'Mushaf colour', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
+              for (var i = 0; i < mushafTints.length; i++)
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    s.setMushafTint(i);
+                    Navigator.pop(c);
+                  },
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: s.mushafTint == i ? mushafTints[i].swatch : Colors.transparent, width: 2.5)),
+                    child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: mushafTints[i].swatch)),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            Text(s.ar ? 'الأزرق هو الأصل، ويبقى حتى تختار غيره.' : 'Blue is the default.', style: TextStyle(color: Theme.of(c).hintColor)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// الأجزاء الثلاثون: الضغط يفتح أول صفحة في الجزء.
+class JuzScreen extends StatelessWidget {
+  const JuzScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return Scaffold(
+      body: Directionality(
+        textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(title: s.ar ? 'الأجزاء' : 'Juz', subtitle: s.ar ? 'اضغط الجزء لتفتح أول صفحة فيه' : 'Tap a juz to open it', icon: Icons.grid_view_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: GridView.count(
+              padding: const EdgeInsets.all(12),
+              crossAxisCount: 3,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.5,
+              children: [
+                for (var j = 1; j <= 30; j++)
+                  Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(context, juzStartPage[j - 1]),
+                      child: Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(s.ar ? 'الجزء ${digits(j, true)}' : 'Juz $j', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          Text(s.ar ? 'صفحة ${digits(juzStartPage[j - 1], true)}' : 'Page ${juzStartPage[j - 1]}', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// الختمة: كل صفحة تُفتح في المصحف تُحسب، فإذا اكتملت الصفحات ٦٠٤ تُعدّ ختمة.
+class KhatmaScreen extends StatelessWidget {
+  const KhatmaScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final read = s.khatmaPages;
+    final next = [for (var p = 1; p <= 604; p++) p].firstWhere((p) => !read.contains(p), orElse: () => 1);
+    final pct = read.length / 604;
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(title: ar ? 'الختمة' : 'Khatma', subtitle: ar ? 'تُحسب كل صفحة تقرؤها في المصحف' : 'Every page you read counts', icon: Icons.task_alt_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(children: [
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: Stack(alignment: Alignment.center, children: [
+                        SizedBox.expand(child: CircularProgressIndicator(value: pct, strokeWidth: 12, backgroundColor: const Color(0x22000000))),
+                        Text(ar ? '${digits((pct * 100).floor(), true)}٪' : '${(pct * 100).floor()}%', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(ar ? 'قرأت ${digits(read.length, true)} صفحة من ٦٠٤' : '${read.length} of 604 pages', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    if (s.khatmaDone > 0) Text(ar ? 'الختمات المكتملة: ${digits(s.khatmaDone, true)}' : 'Completed: ${s.khatmaDone}', style: TextStyle(color: Theme.of(context).hintColor)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(context, next),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(ar ? 'واصل الختمة من صفحة ${digits(next, true)}' : 'Continue from page $next'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text(ar ? 'ختمة جديدة' : 'New khatma'),
+                      content: Text(ar ? 'تبدأ العدّ من الصفر. هل تريد المتابعة؟' : 'Start counting from zero?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+                        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ar ? 'ابدأ' : 'Start')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) s.resetKhatma();
+                },
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: Text(ar ? 'ابدأ ختمة جديدة' : 'Start a new khatma'),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}

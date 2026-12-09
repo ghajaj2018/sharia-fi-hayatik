@@ -83,10 +83,17 @@ adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ
 tap_text "ملء الشاشة" 5-prev >/dev/null; sleep 3; shot 5b-full
 # رسالة أندرويد لأول مرة «Viewing full screen»: يضغطها المستخدم مرة واحدة
 grep -q "Got it" $OUT/5b-full.xml && { tap_exact "Got it" 5b-full; sleep 2; shot 5b-full; log "رسالة أندرويد لملء الشاشة (أول مرة) أُغلقت ✓"; }
-grep -q "فهرس السور" $OUT/5b-full.xml && { log "زر «ملء الشاشة» لم يُخفِ الأيقونات ✗"; FAIL=1; } || log "المصحف ملء الشاشة: الأيقونات اختفت ✓"
+grep -q "انتقل إلى صفحة" $OUT/5b-full.xml && { log "زر «ملء الشاشة» لم يُخفِ الأيقونات ✗"; FAIL=1; } || log "المصحف ملء الشاشة: الأيقونات اختفت ✓"
 adb shell input tap 30 1200; sleep 3; shot 5-prev
-grep -q "فهرس السور" $OUT/5-prev.xml && log "اللمس خارج الكتابة يُظهر الأيقونات ✓" || { log "الأيقونات لم تعد باللمس ✗"; FAIL=1; }
-need "فهرس السور" 5-prev; sleep 3; shot 6-index
+grep -q "انتقل إلى صفحة" $OUT/5-prev.xml && log "اللمس خارج الكتابة يُظهر الأيقونات ✓" || { log "الأيقونات لم تعد باللمس ✗"; FAIL=1; }
+# الإصدار ٣٣ (أمر المالك ٩ ديسمبر): كل ما يخص القرآن في «القائمة» داخل المصحف
+tap_exact "القائمة" 5-prev; sleep 3; shot 5c-menu
+ok=1; for w in "فهرس السور" "الأجزاء" "العلامة المرجعية" "التحفيظ" "القراء والتلاوات الصوتية" "الختمة" "القراءة الليلية" "إخفاء الآيات وعودتها" "عدم إطفاء الشاشة"; do grep -q "$w" $OUT/5c-menu.xml || { ok=0; log "«$w» ليس في قائمة القرآن ✗"; }; done
+adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5d-menu2
+for w in "اتجاه المصحف" "لون المصحف" "التفاسير"; do grep -q "$w" $OUT/5c-menu.xml $OUT/5d-menu2.xml || { ok=0; log "«$w» ليس في قائمة القرآن ✗"; }; done
+[ $ok = 1 ] && log "قائمة «القرآن الكريم» فيها البنود بترتيب المالك ✓" || FAIL=1
+adb shell input swipe 300 700 300 1800 400; sleep 2; shot 5c-menu
+need "فهرس السور" 5c-menu; sleep 3; shot 6-index
 need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
 grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
 need "أستمع لقارئ" 7-anfal; sleep 3; shot 8-listen

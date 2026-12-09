@@ -19,6 +19,7 @@ import '../logic/native.dart';
 import '../nav.dart';
 import '../data/tafsir_videos.dart';
 import 'memorize.dart';
+import 'quran_menu.dart';
 
 /// ألوان المصحف الأزرق
 class MushafColors {
@@ -91,7 +92,30 @@ class _MushafScreenState extends State<MushafScreen> {
     MushafSpread.load().then((b) {
       if (mounted) setState(() => _spread = b);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyDevice());
   }
+
+  /// عدم إطفاء الشاشة واتجاه المصحف (قائمة القرآن الكريم).
+  bool? _keepOn;
+  int? _orient;
+  void _applyDevice() {
+    if (!mounted) return;
+    final s = AppScope.of(context);
+    if (_keepOn != s.keepScreenOn) {
+      _keepOn = s.keepScreenOn;
+      NativeBridge.keepScreenOn(s.keepScreenOn);
+    }
+    if (_orient != s.mushafOrientation) {
+      _orient = s.mushafOrientation;
+      SystemChrome.setPreferredOrientations(switch (s.mushafOrientation) {
+        1 => const [DeviceOrientation.portraitUp],
+        2 => const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+        _ => const <DeviceOrientation>[],
+      });
+    }
+  }
+
+  void _goPage(int p) => _pc.jumpToPage((p - 1).clamp(0, mushafPages - 1));
 
   /// إخفاء الأزرار = ملء الشاشة: يختفي معها شريط الساعة والبطارية، ويعودان معاً.
   /// (لا يُخفى شريط الهاتف عند فتح المصحف حتى لا تظهر رسالة أندرويد «Viewing full screen» لكل مستخدم.)
@@ -108,6 +132,8 @@ class _MushafScreenState extends State<MushafScreen> {
     _sub?.cancel();
     _pc.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    NativeBridge.keepScreenOn(false);
+    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
     super.dispose();
   }
 
@@ -174,6 +200,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final p = i + 1;
     setState(() => _page = p);
     AppScope.of(context).setLastPage(p);
+    AppScope.of(context).markKhatmaPage(p); // الختمة
     _ensure(p).then((_) {
       _seekFocus(p);
       final l = _pages[p];
@@ -315,7 +342,8 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyDevice());
+    final dark = Theme.of(context).brightness == Brightness.dark || s.mushafNight;
     final list = _pages[_page];
     final head = list == null || list.isEmpty ? null : list.first;
     final appBar = AppBar(
@@ -327,7 +355,7 @@ class _MushafScreenState extends State<MushafScreen> {
         actions: [
           if (_videosHere.isNotEmpty)
             IconButton(tooltip: s.ar ? 'تفسير الشيخ وحيد بالي' : 'Tafsir by Sheikh Waheed Bali', icon: const Icon(Icons.ondemand_video), onPressed: _tafsirVideo),
-          IconButton(tooltip: s.t('surahIndex'), icon: const Icon(Icons.menu_book), onPressed: _surahIndex),
+          Builder(builder: (c) => IconButton(tooltip: s.ar ? 'القائمة' : 'Menu', icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openDrawer())),
           IconButton(tooltip: s.t('goPage'), icon: const Icon(Icons.format_list_numbered), onPressed: _pickPage),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
@@ -336,6 +364,8 @@ class _MushafScreenState extends State<MushafScreen> {
     return Scaffold(
       backgroundColor: dark ? const Color(0xFF0E151C) : const Color(0xFFEFF4FA),
       appBar: _bars ? appBar : null,
+      drawerEnableOpenDragGesture: false, // السحب يقلّب الصفحات ولا يفتح القائمة
+      drawer: QuranMenu(page: _page, goPage: _goPage, surahIndex: _surahIndex, tafsir: _openTafsir),
       body: Directionality(
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
         child: PageView.builder(
@@ -562,7 +592,7 @@ class _MushafScreenState extends State<MushafScreen> {
       if (sp != null) {
         return InteractiveViewer(
           maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
         );
       }
       return InteractiveViewer(
@@ -605,7 +635,7 @@ class _MushafScreenState extends State<MushafScreen> {
       if (sp != null) {
         return InteractiveViewer(
           maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
         );
       }
       return InteractiveViewer(

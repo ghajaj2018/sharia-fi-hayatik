@@ -83,10 +83,12 @@ class MushafSpreadPage extends StatefulWidget {
   final int? highlight;
   final bool bold;
   final int tint; // «لوّن مصحفك»
+  final bool night; // القراءة الليلية
+  final bool hide; // إخفاء الآيات وعودتها: الأسطر تظهر سطراً سطراً باللمس
   final void Function(int index) onTapAyah;
   final VoidCallback onTapEmpty; // لمس خارج الكتابة: إظهار الأزرار أو إخفاؤها
   final Widget fallback;
-  const MushafSpreadPage({super.key, required this.page, required this.boxes, required this.spread, required this.highlight, required this.bold, required this.onTapAyah, required this.onTapEmpty, required this.fallback, this.tint = 0});
+  const MushafSpreadPage({super.key, required this.page, required this.boxes, required this.spread, required this.highlight, required this.bold, required this.onTapAyah, required this.onTapEmpty, required this.fallback, this.tint = 0, this.night = false, this.hide = false});
   @override
   State<MushafSpreadPage> createState() => _MushafSpreadPageState();
 }
@@ -94,6 +96,7 @@ class MushafSpreadPage extends StatefulWidget {
 class _MushafSpreadPageState extends State<MushafSpreadPage> {
   ui.Image? _img;
   bool _failed = false;
+  int _shown = 0; // عدد الأسطر الظاهرة حين تكون الآيات مخفية
   ImageStream? _stream;
   ImageStreamListener? _listener;
 
@@ -107,6 +110,7 @@ class _MushafSpreadPageState extends State<MushafSpreadPage> {
   void didUpdateWidget(MushafSpreadPage old) {
     super.didUpdateWidget(old);
     if (old.page != widget.page) _load();
+    if (old.page != widget.page || old.hide != widget.hide) _shown = 0;
   }
 
   Future<void> _load() async {
@@ -154,13 +158,17 @@ class _MushafSpreadPageState extends State<MushafSpreadPage> {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) {
+          if (widget.hide && _shown < 15) {
+            setState(() => _shown++); // يظهر السطر التالي
+            return;
+          }
           final q = g.toSource(d.localPosition);
           final k = q == null ? null : widget.boxes.hit(Offset(q.dx / img.width, q.dy / img.height));
           k == null ? widget.onTapEmpty() : widget.onTapAyah(k);
         },
         child: CustomPaint(
           size: Size(c.maxWidth, c.maxHeight),
-          painter: _SpreadPainter(img, g, widget.boxes, widget.highlight == null ? const [] : widget.boxes.rectsFor(widget.highlight!), widget.bold, widget.tint),
+          painter: _SpreadPainter(img, g, widget.boxes, widget.highlight == null ? const [] : widget.boxes.rectsFor(widget.highlight!), widget.bold, widget.tint, widget.night, widget.hide ? _shown : 99),
         ),
       );
     });
@@ -223,7 +231,12 @@ class _SpreadPainter extends CustomPainter {
   final List<Rect> hl;
   final bool bold;
   final int tint;
-  _SpreadPainter(this.img, this.geo, this.boxes, this.hl, this.bold, this.tint);
+  final bool night;
+  final int shown; // الأسطر من هذا الرقم فما بعده مخفية (عناوين السور تبقى)
+  _SpreadPainter(this.img, this.geo, this.boxes, this.hl, this.bold, this.tint, this.night, this.shown);
+
+  // القراءة الليلية: عكس الإضاءة ثم إعادة درجات الألوان، فتصير الورقة داكنة والكتابة فاتحة.
+  static const _invert = ColorFilter.matrix(<double>[-1, 0, 0, 0, 255, 0, -1, 0, 0, 255, 0, 0, -1, 0, 255, 0, 0, 0, 1, 0]);
 
   // حبر الكتابة وحده أسود: الشفافية تزيد كلما كان البكسل أغمق، فالأرضية والزخارف الفاتحة لا تتأثر.
   static const _inkOnly = ColorFilter.matrix(<double>[
@@ -240,6 +253,10 @@ class _SpreadPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     // «لوّن مصحفك»: كل الرسم يمرّ بتدوير اللون (الأبيض والأسود كما هما)
+    if (night) {
+      canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = ColorFilter.matrix(hueMatrix(180)));
+      canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = _invert);
+    }
     final tf = tintFilter(tint);
     if (tf != null) canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = tf);
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFFFFF)); // ورق الصفحة: الهامش الأبيض
@@ -307,6 +324,7 @@ class _SpreadPainter extends CustomPainter {
       ..filterQuality = FilterQuality.medium
       ..colorFilter = _inkOnly;
     for (var i = 0; i < 15; i++) {
+      if (i >= shown && !sp.isHeader(i)) continue; // آية مخفية: تبقى أرضية الصفحة وحدها
       final path = sp.linePath(i);
       canvas.save();
       canvas.translate(0, pad + i * g);
@@ -331,11 +349,15 @@ class _SpreadPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndRadius(px.shift(Offset(0, dy)), const Radius.circular(6)), fill);
     }
     if (tf != null) canvas.restore();
+    if (night) {
+      canvas.restore();
+      canvas.restore();
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_SpreadPainter o) => o.img != img || o.hl != hl || o.bold != bold || o.tint != tint || o.geo.s != geo.s || o.geo.g != geo.g || o.geo.pad != geo.pad || o.geo.oy != geo.oy;
+  bool shouldRepaint(_SpreadPainter o) => o.img != img || o.hl != hl || o.bold != bold || o.tint != tint || o.night != night || o.shown != shown || o.geo.s != geo.s || o.geo.g != geo.g || o.geo.pad != geo.pad || o.geo.oy != geo.oy;
 }
 
 class _Pointer extends CustomPainter {

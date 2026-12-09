@@ -36,6 +36,8 @@ class NativeBridge {
   static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
   static Future<void> installPermission() async => _call('installPermission');
   static Future<bool> installApk(String path) async => await _call<bool>('installApk', {'path': path}) ?? false;
+  /// عدم إطفاء الشاشة أثناء قراءة المصحف.
+  static Future<void> keepScreenOn(bool on) async => _call('keepScreenOn', {'on': on});
   /// مشاركة نص (آية) عبر قائمة المشاركة في أندرويد.
   static Future<bool> shareText(String text) async => await _call<bool>('shareText', {'text': text}) ?? false;
 
