@@ -562,14 +562,14 @@ class _MushafScreenState extends State<MushafScreen> {
       if (sp != null) {
         return InteractiveViewer(
           maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
         );
       }
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars),
+          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars, tint: s.mushafTint),
         ),
       );
     }
@@ -605,14 +605,14 @@ class _MushafScreenState extends State<MushafScreen> {
       if (sp != null) {
         return InteractiveViewer(
           maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
         );
       }
       return InteractiveViewer(
         maxScale: 3,
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars),
+          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars, tint: s.mushafTint),
         ),
       );
     }

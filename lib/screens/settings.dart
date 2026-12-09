@@ -10,6 +10,7 @@ import '../nav.dart';
 import 'downloads.dart';
 import 'adhan_adhkar.dart' show AdhanScreen;
 import '../widgets.dart';
+import '../logic/mushaf_tint.dart';
 
 /// الإعدادات و«عن التطبيق»: اللغة، السمة، خط المصحف، تحديث المادة، الإسناد والحقوق.
 class SettingsScreen extends StatefulWidget {
@@ -82,6 +83,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 IconButton(onPressed: () => s.changeFont(2), icon: const Icon(Icons.text_increase)),
               ]),
               Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: quranStyle(s.quranFont, context)),
+            ]),
+          ),
+          // أمر المالك (٩ ديسمبر): «لوّن مصحفك» بالألوان الستة التي في صورته
+          LabeledCard(
+            label: s.ar ? 'لوّن مصحفك' : 'Mushaf colour',
+            icon: Icons.palette_outlined,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceEvenly, spacing: 8, runSpacing: 8, children: [
+                for (var i = 0; i < mushafTints.length; i++)
+                  Semantics(
+                    button: true,
+                    selected: s.mushafTint == i,
+                    label: s.ar ? mushafTints[i].ar : mushafTints[i].en,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => s.setMushafTint(i),
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: s.mushafTint == i ? mushafTints[i].swatch : Colors.transparent, width: 2.5)),
+                        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: mushafTints[i].swatch)),
+                      ),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              Text(s.ar ? 'اللون المختار: ${mushafTints[s.mushafTint.clamp(0, mushafTints.length - 1)].ar}. يتغيّر لون الإطار والورقة عند العرض فقط، والكتابة وصفحة مصحف المدينة كما هي.' : 'Only the frame and page colour change on screen.',
+                  style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
             ]),
           ),
           // أمر المالك (٨ ديسمبر، ي): خط المصحف أسود سميك واضح، والأصل «سميك»

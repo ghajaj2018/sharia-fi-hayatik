@@ -6,6 +6,7 @@ import '../config.dart';
 import '../logic/ayah_boxes.dart';
 import '../logic/downloads.dart';
 import '../logic/mushaf_spread.dart';
+import '../logic/mushaf_tint.dart';
 
 /// صفحة المصحف الحقيقية: صورة الصفحة من طبعة مصحف المدينة النبوية (المجمع) كما هي بايتاً ببايت،
 /// مضمّنة في التطبيق (تعمل بلا إنترنت)،
@@ -17,7 +18,8 @@ class MushafImagePage extends StatelessWidget {
   final void Function(int index) onTapAyah;
   final Widget fallback; // عند غياب الصورة
   final VoidCallback? onTapEmpty; // لمس خارج الآيات: إظهار الأزرار أو إخفاؤها
-  const MushafImagePage({super.key, required this.page, required this.boxes, required this.highlight, required this.onTapAyah, required this.fallback, this.onTapEmpty});
+  final int tint; // «لوّن مصحفك»
+  const MushafImagePage({super.key, required this.page, required this.boxes, required this.highlight, required this.onTapAyah, required this.fallback, this.onTapEmpty, this.tint = 0});
 
   static String asset(int p, String ext) => 'assets/mushaf/pages/page${p.toString().padLeft(3, '0')}.$ext';
 
@@ -48,7 +50,14 @@ class MushafImagePage extends StatelessWidget {
                   width: fw,
                   height: fh,
                   child: Stack(fit: StackFit.expand, children: [
-                    if (Flavor.lite)
+                    if (tintFilter(tint) != null)
+                      ColorFiltered(
+                        colorFilter: tintFilter(tint)!,
+                        child: Flavor.lite
+                            ? _LitePage(page: page, ext: boxes.ext, fallback: fallback)
+                            : Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
+                      )
+                    else if (Flavor.lite)
                       _LitePage(page: page, ext: boxes.ext, fallback: fallback)
                     else
                       Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
@@ -73,10 +82,11 @@ class MushafSpreadPage extends StatefulWidget {
   final PageSpread spread;
   final int? highlight;
   final bool bold;
+  final int tint; // «لوّن مصحفك»
   final void Function(int index) onTapAyah;
   final VoidCallback onTapEmpty; // لمس خارج الكتابة: إظهار الأزرار أو إخفاؤها
   final Widget fallback;
-  const MushafSpreadPage({super.key, required this.page, required this.boxes, required this.spread, required this.highlight, required this.bold, required this.onTapAyah, required this.onTapEmpty, required this.fallback});
+  const MushafSpreadPage({super.key, required this.page, required this.boxes, required this.spread, required this.highlight, required this.bold, required this.onTapAyah, required this.onTapEmpty, required this.fallback, this.tint = 0});
   @override
   State<MushafSpreadPage> createState() => _MushafSpreadPageState();
 }
@@ -150,7 +160,7 @@ class _MushafSpreadPageState extends State<MushafSpreadPage> {
         },
         child: CustomPaint(
           size: Size(c.maxWidth, c.maxHeight),
-          painter: _SpreadPainter(img, g, widget.boxes, widget.highlight == null ? const [] : widget.boxes.rectsFor(widget.highlight!), widget.bold),
+          painter: _SpreadPainter(img, g, widget.boxes, widget.highlight == null ? const [] : widget.boxes.rectsFor(widget.highlight!), widget.bold, widget.tint),
         ),
       );
     });
@@ -212,7 +222,8 @@ class _SpreadPainter extends CustomPainter {
   final PageBoxes boxes;
   final List<Rect> hl;
   final bool bold;
-  _SpreadPainter(this.img, this.geo, this.boxes, this.hl, this.bold);
+  final int tint;
+  _SpreadPainter(this.img, this.geo, this.boxes, this.hl, this.bold, this.tint);
 
   // حبر الكتابة وحده أسود: الشفافية تزيد كلما كان البكسل أغمق، فالأرضية والزخارف الفاتحة لا تتأثر.
   static const _inkOnly = ColorFilter.matrix(<double>[
@@ -228,6 +239,9 @@ class _SpreadPainter extends CustomPainter {
     final paint = Paint()..filterQuality = FilterQuality.medium;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
+    // «لوّن مصحفك»: كل الرسم يمرّ بتدوير اللون (الأبيض والأسود كما هما)
+    final tf = tintFilter(tint);
+    if (tf != null) canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = tf);
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFFFFF)); // ورق الصفحة: الهامش الأبيض
     canvas.translate(geo.ox, geo.oy);
     canvas.scale(geo.s);
@@ -316,11 +330,12 @@ class _SpreadPainter extends CustomPainter {
       final dy = sp.shift(px.center.dy, g, pad);
       canvas.drawRRect(RRect.fromRectAndRadius(px.shift(Offset(0, dy)), const Radius.circular(6)), fill);
     }
+    if (tf != null) canvas.restore();
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_SpreadPainter o) => o.img != img || o.hl != hl || o.bold != bold || o.geo.s != geo.s || o.geo.g != geo.g || o.geo.pad != geo.pad || o.geo.oy != geo.oy;
+  bool shouldRepaint(_SpreadPainter o) => o.img != img || o.hl != hl || o.bold != bold || o.tint != tint || o.geo.s != geo.s || o.geo.g != geo.g || o.geo.pad != geo.pad || o.geo.oy != geo.oy;
 }
 
 class _Pointer extends CustomPainter {

@@ -197,6 +197,7 @@ need "الإعدادات" 17-more; sleep 4; shot 18-settings
 # الإصدار ٢٩ (أمر المالك ي): «خط المصحف: عادي / سميك»
 cp $OUT/18-settings.xml $OUT/18a-font.xml; k=0; until grep -q "خط المصحف" $OUT/18a-font.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1000 400; sleep 2; shot 18a-font; k=$((k+1)); done
 grep -q "خط المصحف" $OUT/18a-font.xml && grep -q "سميك" $OUT/18a-font.xml && log "الإعدادات فيها «خط المصحف: عادي / سميك» ✓" || { log "«خط المصحف» لم يظهر في الإعدادات ✗"; FAIL=1; }
+grep -q "لوّن مصحفك" $OUT/18-settings.xml $OUT/18a-font.xml && log "الإعدادات فيها «لوّن مصحفك» بالألوان الستة ✓" || { log "«لوّن مصحفك» لم يظهر في الإعدادات ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
@@ -348,6 +349,9 @@ k=0; until grep -q "جرّب تنبيه الجمعة الآن" $OUT/124-friday.x
 grep -q "آخر ساعة من يوم الجمعة" $OUT/124-friday.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
 tap_text "جرّب تنبيه الجمعة الآن" 124-friday >/dev/null; sleep 3
 adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
+# الإصدار ٣٢: «التحكم بالإشعارات» بعد بطاقة الجمعة
+cp $OUT/124-friday.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
+grep -q "التحكم بالإشعارات" $OUT/125-reminders.xml $OUT/124-friday.xml && grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم بالإشعارات»: الورد اليومي والكهف والملك والتحفيظ ✓" || { log "«التحكم بالإشعارات» لم يظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home

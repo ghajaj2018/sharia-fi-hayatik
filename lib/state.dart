@@ -98,6 +98,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// «لوّن مصحفك» (أمر المالك ٩ ديسمبر): ٠ الأزرق الأصلي، ثم ألوان mushafTints.
+  int get mushafTint => prefs.getInt('mushafTint') ?? 0;
+  void setMushafTint(int v) {
+    prefs.setInt('mushafTint', v);
+    notifyListeners();
+  }
+
   /// خط المصحف (أمر المالك ي): سميك أسود (الأصل) أو عادي كما في الصورة.
   bool get mushafBold => prefs.getBool('mushafBold') ?? true;
   void setMushafBold(bool v) {

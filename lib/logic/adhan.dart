@@ -133,6 +133,55 @@ class Adhan {
     ),
   );
 
+  // ===== التحكم بالإشعارات (أمر المالك ٩ ديسمبر، كالصورة المرسلة) =====
+  // الورد اليومي، وسورة الكهف يوم الجمعة، وسورة الملك، والتحفيظ — لكل منها تشغيل ووقت.
+  static const _remBase = 7500; // 7500–7527
+  static const reminders = <(String key, String title, String body, bool fridayOnly, int defMin)>[
+    ('wird', 'الورد اليومي', 'حان وقت وردك اليومي من القرآن الكريم، افتح المصحف على صفحتك الأخيرة.', false, 18 * 60),
+    ('kahf', 'سورة الكهف', 'اليوم الجمعة: تذكير بقراءة سورة الكهف.', true, 11 * 60),
+    ('mulk', 'سورة الملك', 'تذكير بقراءة سورة الملك قبل النوم.', false, 22 * 60),
+    ('hifz', 'التحفيظ', 'حان وقت جلسة التحفيظ: افتح «التحفيظ» وراجع آياتك.', false, 15 * 60),
+  ];
+  static bool remOn(SharedPreferences p, String k) => p.getBool('rem_${k}_on') ?? false;
+  static int remMinute(SharedPreferences p, String k) => p.getInt('rem_${k}_min') ?? reminders.firstWhere((r) => r.$1 == k).$5;
+  static const _remDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'quran_reminders_v1',
+      'تذكير القرآن',
+      channelDescription: 'الورد اليومي وسورة الكهف وسورة الملك والتحفيظ',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'تذكير',
+    ),
+  );
+
+  /// ترتيب تذكيرات الأيام السبعة القادمة بالتوقيت المحلي للهاتف.
+  static Future<void> _scheduleReminders(SharedPreferences p, AndroidScheduleMode mode) async {
+    for (var i = 0; i < 28; i++) {
+      await _plugin.cancel(_remBase + i);
+    }
+    final now = DateTime.now();
+    for (final (ri, r) in reminders.indexed) {
+      if (!remOn(p, r.$1)) continue;
+      final m = remMinute(p, r.$1);
+      for (var d = 0; d < 7; d++) {
+        final day = now.add(Duration(days: d));
+        if (r.$4 && day.weekday != DateTime.friday) continue;
+        final at = DateTime(day.year, day.month, day.day, m ~/ 60, m % 60);
+        if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
+        await _plugin.zonedSchedule(_remBase + ri * 7 + d, r.$2, r.$3, tz.TZDateTime.from(at.toUtc(), tz.UTC), _remDetails, androidScheduleMode: mode);
+      }
+    }
+  }
+
+  /// عدد التذكيرات المرتّبة.
+  static Future<int> remPendingCount() async {
+    if (!supported) return 0;
+    await init();
+    final l = await _plugin.pendingNotificationRequests();
+    return l.where((x) => x.id >= _remBase && x.id < _remBase + 28).length;
+  }
+
   /// يرتّب تنبيهات الأيام السبعة القادمة: الأذان (٣٥ على الأكثر)، والتنبيه قبله،
   /// ثم الصامت بعده، ويحدّث مصغّرة المواقيت. يعيد عدد تنبيهات الأذان.
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
@@ -188,6 +237,7 @@ class Adhan {
         }
       }
     }
+    await _scheduleReminders(p, mode);
     await NativeBridge.scheduleSilent(p, place);
     await NativeBridge.updateWidget(place);
     return n;

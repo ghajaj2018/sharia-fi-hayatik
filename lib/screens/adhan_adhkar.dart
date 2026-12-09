@@ -12,7 +12,7 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import 'tasbih.dart';
-import 'tools.dart' show currentPlace, PlacePicker;
+import 'tools.dart' show currentPlace, PlacePicker, fmtHour;
 
 // ========== الأذان ==========
 
@@ -603,6 +603,43 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
             subtitle: const Text('ساعة يُرجى فيها قبول الدعاء: «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)'),
           ),
           OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
+        ]),
+      ),
+      // أمر المالك (٩ ديسمبر): «التحكم بالإشعارات»
+      LabeledCard(
+        icon: Icons.notifications_rounded,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'التحكم بالإشعارات',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final r in Adhan.reminders) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: Adhan.remOn(p, r.$1),
+              onChanged: Adhan.supported
+                  ? (v) async {
+                      if (v) await Adhan.requestPermissions();
+                      await p.setBool('rem_${r.$1}_on', v);
+                      setState(() {});
+                      await widget.apply();
+                    }
+                  : null,
+              title: Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: InkWell(
+                onTap: () async {
+                  final m = Adhan.remMinute(p, r.$1);
+                  final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+                  if (t == null) return;
+                  await p.setInt('rem_${r.$1}_min', t.hour * 60 + t.minute);
+                  setState(() {});
+                  await widget.apply();
+                },
+                child: Text('${r.$4 ? 'يوم الجمعة' : 'يومياً'} | الساعة ${fmtHour(Adhan.remMinute(p, r.$1) / 60, true)} ✎',
+                    style: const TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+          Text('اضغط على الوقت لتغييره.', style: TextStyle(color: hint, fontSize: 13)),
         ]),
       ),
       LabeledCard(
