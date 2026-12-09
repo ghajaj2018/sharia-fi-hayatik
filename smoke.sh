@@ -111,7 +111,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
 tap_exact "القائمة" 5-prev; sleep 3; shot 5c-menu
 need "فهرس السور" 5c-menu; sleep 3; shot 6-index
 need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
-grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
+grep -q "الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
 need "أستمع لقارئ" 7-anfal; sleep 3; shot 8-listen
 need "استمع من هنا" 8-listen; sleep 3; alive; shot 9-playing
 if grep -q 'content-desc="إيقاف"' $OUT/9-playing.xml; then log "بعد الضغط مباشرة يظهر الانتظار/الإيقاف ✓"; else log "لا يظهر أي تجاوب بعد الضغط ✗"; FAIL=1; fi

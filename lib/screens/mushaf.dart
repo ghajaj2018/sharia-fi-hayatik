@@ -351,7 +351,13 @@ class _MushafScreenState extends State<MushafScreen> {
         foregroundColor: Colors.white,
         leadingWidth: 116,
         leading: const NavArrows(light: true, always: true),
-        title: Text(head == null ? s.t('mushaf') : '${s.ar ? 'سورة ' : ''}${s.repo.surah(head.surah).name(s.ar)}', style: GoogleFonts.amiri(fontWeight: FontWeight.w700, fontSize: 21)),
+        titleSpacing: 4,
+        // اسم السورة كاملاً دائماً: يصغر الخط إن ضاق المكان بجانب زر «القائمة» بدل أن يُقطع
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(head == null ? s.t('mushaf') : s.repo.surah(head.surah).name(s.ar), style: GoogleFonts.amiri(fontWeight: FontWeight.w700, fontSize: 21)),
+        ),
         actions: [
           if (_videosHere.isNotEmpty)
             IconButton(tooltip: s.ar ? 'تفسير الشيخ وحيد بالي' : 'Tafsir by Sheikh Waheed Bali', icon: const Icon(Icons.ondemand_video), onPressed: _tafsirVideo),
