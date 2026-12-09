@@ -13,6 +13,7 @@ import '../data/manar.dart';
 import 'quran_search.dart';
 import 'bookmarks.dart';
 import 'memorize.dart';
+import 'extra_texts.dart';
 
 class SurahIndexScreen extends StatefulWidget {
   const SurahIndexScreen({super.key});
@@ -63,6 +64,8 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
       const SizedBox(height: 8),
       if (ayahSearch) AyahSearchResults(query: q),
       FeatureGrid(columns: 2, items: [
+        Feature(Icons.format_list_numbered_rtl_rounded, 0xFF0E5A32, s.ar ? 'سور القرآن الكريم' : 'Surahs', () => go(context, const SurahListScreen()),
+            sub: s.ar ? '١١٤ سورة' : '114 surahs'),
         Feature(Icons.auto_stories_rounded, 0xFF123E73, s.t('openMushaf'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
             sub: '${s.t('page')} ${digits(s.lastPage, s.ar)}'),
@@ -76,7 +79,9 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         Feature(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
         Feature(Icons.flag_rounded, 0xFF8A4B0F, s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),
-      SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),
+      // أمر المالك (٩ ديسمبر ١١:٣٠ ص): السور خلف أيقونة؛ وتظهر هنا فقط نتائج البحث باسم السورة
+      if (nq.isNotEmpty) SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),
+      if (nq.isNotEmpty)
       for (final x in list)
         ItemRow(
           badge: digits(x.number, s.ar),
@@ -338,6 +343,7 @@ class AyahScreen extends StatelessWidget {
               style: TextStyle(fontSize: 16.5, height: 1.9, color: SectionColors.text(context, SectionColors.apply))),
         ),
         if (t.source != Manar.source) const SampleNote(),
+        ExtraTextsCards(surah: surah, ayah: ayah), // التفسير الإضافي والمعاني (أمر المالك ٩ ديسمبر)
         if (surah == 114 && ayah == last && Manar.doc(114).isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -407,5 +413,24 @@ class ManarDocScreen extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+
+/// «سور القرآن الكريم» (أمر المالك ٩ ديسمبر): أيقونة تفتح قائمة السور.
+class SurahListScreen extends StatelessWidget {
+  const SurahListScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return AppPage(title: s.ar ? 'سور القرآن الكريم' : 'Surahs', subtitle: s.ar ? 'اضغط السورة لتفتحها في المصحف' : 'Tap to open in the mushaf', icon: Icons.format_list_numbered_rtl_rounded, children: [
+      for (final x in s.repo.surahs)
+        ItemRow(
+          badge: digits(x.number, s.ar),
+          title: x.name(s.ar),
+          subtitle: '${digits(x.ayahCount, s.ar)} ${s.t('ayahs')} – ${s.t('page')} ${digits(startPageOf(x.number), s.ar)}',
+          onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: startPageOf(x.number)))),
+        ),
+    ]);
   }
 }

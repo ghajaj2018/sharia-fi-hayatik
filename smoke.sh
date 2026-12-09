@@ -66,6 +66,10 @@ until [ $ok = 1 ] || [ $k -ge 12 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr
 shot 2o-session
 [ $ok = 1 ] && grep -q "جلسة التحفيظ" $OUT/2o-session.xml && log "جلسة التحفيظ تتلو الآيات ✓" || { log "جلسة التحفيظ لم تبدأ التلاوة ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 2-quran
+# أمر المالك (٩ ديسمبر ١١:٣٠ ص): «سور القرآن الكريم» أيقونة تفتح قائمة السور
+need "سور القرآن الكريم" 2-quran; sleep 3; shot 2p-surahs
+grep -q "البقرة" $OUT/2p-surahs.xml && grep -q "آل عمران" $OUT/2p-surahs.xml && log "أيقونة «سور القرآن الكريم» تفتح قائمة السور ✓" || { log "قائمة السور لم تفتح من الأيقونة ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 2-quran
 # تفسير «التفسير الإيماني العملي»: المقدمة
 need "مقدمة «التفسير الإيماني العملي»" 2-quran; sleep 4; alive; shot 2b-intro
 grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «التفسير الإيماني العملي» تفتح ✓" || { log "مقدمة «التفسير الإيماني العملي» لم تظهر ✗"; FAIL=1; }
@@ -93,6 +97,18 @@ adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5d-menu2
 for w in "اتجاه المصحف" "لون المصحف" "التفاسير"; do grep -q "$w" $OUT/5c-menu.xml $OUT/5d-menu2.xml || { ok=0; log "«$w» ليس في قائمة القرآن ✗"; }; done
 [ $ok = 1 ] && log "قائمة «القرآن الكريم» فيها البنود بترتيب المالك ✓" || FAIL=1
 adb shell input swipe 300 700 300 1800 400; sleep 2; shot 5c-menu
+# الإصدار ٣٤: «التفاسير» و«المعاني» من القائمة
+tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
+need "التفاسير" 5e-menu; sleep 3; shot 5f-tafsirs
+grep -q "التفسير الإيماني العملي" $OUT/5f-tafsirs.xml && grep -q "تفسير السعدي" $OUT/5f-tafsirs.xml && log "صفحة «التفاسير»: التفسير الإيماني العملي أولاً ثم الميسر والسعدي وابن كثير… ✓" || { log "صفحة التفاسير لم تظهر ✗"; FAIL=1; }
+tap_text "التفسير الميسر" 5f-tafsirs >/dev/null; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
+tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
+need "المعاني" 5e-menu; sleep 3; shot 5g-meanings
+grep -q "معاني الكلمات الغريبة" $OUT/5g-meanings.xml && grep -q "English" $OUT/5g-meanings.xml && log "صفحة «المعاني»: معاني الكلمات وترجمات المعاني ✓" || { log "صفحة المعاني لم تظهر ✗"; FAIL=1; }
+tap_text "English" 5g-meanings >/dev/null; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
+tap_exact "القائمة" 5-prev; sleep 3; shot 5c-menu
 need "فهرس السور" 5c-menu; sleep 3; shot 6-index
 need "الأنفال" 6-index; sleep 8; alive; shot 7-anfal
 grep -q "سورة الأنفال" $OUT/7-anfal.xml && log "الفهرس فتح سورة الأنفال ✓" || { log "الفهرس لم يفتح الأنفال ✗"; FAIL=1; }
@@ -129,6 +145,9 @@ grep -q "إضافة علامة مرجعية" $OUT/11e-menu.xml && grep -q "اح�
 need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
+k=0; until grep -q "Allah" $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
+grep -q "التفسير الميسر" $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || log "التفسير الميسر لم يظهر في الصورة (تنبيه)"
+grep -q "Allah" $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || log "الترجمة الإنجليزية لم تظهر في الصورة (تنبيه)"
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
 grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back

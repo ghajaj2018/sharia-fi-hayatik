@@ -144,6 +144,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// التفسير الإضافي المختار (null: التفسير الإيماني العملي وحده)، وترجمة المعاني، ومعاني الكلمات.
+  String? get extraTafsir => prefs.getString('xTafsir');
+  String? get extraTrans => prefs.getString('xTrans');
+  bool get extraGharibOn => prefs.getBool('xGharib') ?? false;
+  void setExtra(String key, String? v) {
+    v == null ? prefs.remove(key) : prefs.setString(key, v);
+    notifyListeners();
+  }
+
+  void setGharib(bool v) => _setB('xGharib', v);
+
   /// «لوّن مصحفك» (أمر المالك ٩ ديسمبر): ٠ الأزرق الأصلي، ثم ألوان mushafTints.
   int get mushafTint => prefs.getInt('mushafTint') ?? 0;
   void setMushafTint(int v) {

@@ -6,6 +6,7 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'bookmarks.dart';
 import 'downloads.dart';
+import 'extra_texts.dart';
 import 'memorize.dart';
 import 'mushaf.dart';
 
@@ -81,18 +82,17 @@ class QuranMenu extends StatelessWidget {
                   trailing: Switch(value: s.mushafHide, onChanged: s.setMushafHide), onTap: () => s.setMushafHide(!s.mushafHide)),
               item(Icons.light_mode_rounded, const Color(0xFFF9A825), ar ? 'عدم إطفاء الشاشة' : 'Keep screen on',
                   trailing: Switch(value: s.keepScreenOn, onChanged: s.setKeepScreenOn), onTap: () => s.setKeepScreenOn(!s.keepScreenOn)),
-              if (meanings != null)
-                item(Icons.translate_rounded, const Color(0xFF00838F), ar ? 'المعاني' : 'Meanings', sub: ar ? 'معاني الكلمات وترجمات المعاني' : 'Word meanings & translations', onTap: () {
-                  close();
-                  meanings!();
-                }),
+              item(Icons.translate_rounded, const Color(0xFF00838F), ar ? 'المعاني' : 'Meanings', sub: ar ? 'معاني الكلمات وترجمات المعاني' : 'Word meanings & translations', onTap: () {
+                close();
+                go(context, const MeaningsScreen());
+              }),
               item(Icons.screen_rotation_rounded, const Color(0xFF5D4037), ar ? 'اتجاه المصحف' : 'Orientation',
                   sub: orient[s.mushafOrientation.clamp(0, 2)], onTap: () => s.setMushafOrientation((s.mushafOrientation + 1) % 3)),
               item(Icons.palette_outlined, const Color(0xFF46928E), ar ? 'لون المصحف' : 'Mushaf colour',
                   trailing: CircleAvatar(radius: 10, backgroundColor: mushafTints[s.mushafTint.clamp(0, mushafTints.length - 1)].swatch), onTap: () => _colors(context)),
-              item(Icons.menu_book_rounded, const Color(0xFF0E5A32), ar ? 'التفاسير' : 'Tafsir', onTap: () {
+              item(Icons.menu_book_rounded, const Color(0xFF0E5A32), ar ? 'التفاسير' : 'Tafsir', sub: ar ? 'التفسير الإيماني العملي وتفاسير أخرى' : null, onTap: () {
                 close();
-                tafsir();
+                go(context, const TafsirsScreen());
               }),
             ]),
           ),
