@@ -344,9 +344,13 @@ class _SpreadPainter extends CustomPainter {
     // الخط الأسود الأسمك فوق اللون المختار، فتبقى الكتابة سوداء في كل الألوان
     if (bold) {
       canvas.save();
-      canvas.translate(geo.ox, geo.oy);
-      canvas.scale(geo.s);
-      canvas.translate(-c.left, -c.top);
+      // إن كانت طبقة اللون قد أُغلقت فقد زال معها التكبير والإزاحة فيُعادان؛
+      // وفي اللون الأزرق الأصلي (بلا طبقة) ما زالا قائمين فلا يُعادان (كان إعادتهما يرسم صورة مصغّرة فوق الصفحة)
+      if (tf != null) {
+        canvas.translate(geo.ox, geo.oy);
+        canvas.scale(geo.s);
+        canvas.translate(-c.left, -c.top);
+      }
       for (var i = 0; i < 15; i++) {
         if (i >= shown || sp.isHeader(i)) continue;
         final path = sp.linePath(i);
