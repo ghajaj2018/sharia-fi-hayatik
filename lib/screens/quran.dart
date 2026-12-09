@@ -11,6 +11,8 @@ import '../data/tafsir_videos.dart';
 import 'downloads.dart';
 import '../data/manar.dart';
 import 'quran_search.dart';
+import 'bookmarks.dart';
+import 'memorize.dart';
 
 class SurahIndexScreen extends StatefulWidget {
   const SurahIndexScreen({super.key});
@@ -66,6 +68,11 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
             sub: '${s.t('page')} ${digits(s.lastPage, s.ar)}'),
         Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'تحميل التلاوات' : 'Download recitations', () => go(context, const DownloadsScreen()),
             sub: s.ar ? 'للاستماع دون إنترنت' : 'Listen offline'),
+        // أمر المالك (٩ ديسمبر): العلامات المرجعية ثم التحفيظ
+        Feature(Icons.bookmark_rounded, 0xFFB8860B, s.ar ? 'العلامات المرجعية' : 'Bookmarks', () => go(context, const BookmarksScreen()),
+            sub: s.bookmarks.isEmpty ? (s.ar ? 'من قائمة الآية في المصحف' : 'From the ayah menu') : (s.ar ? '${digits(s.bookmarks.length, true)} علامة' : '${s.bookmarks.length}')),
+        Feature(Icons.repeat_rounded, 0xFF6A1B9A, s.ar ? 'التحفيظ' : 'Memorize', () => go(context, const MemorizeScreen()),
+            sub: s.ar ? 'تكرار واستماع واختبار' : 'Repeat, listen, quiz'),
         Feature(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
         Feature(Icons.flag_rounded, 0xFF8A4B0F, s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),

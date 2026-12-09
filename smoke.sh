@@ -55,6 +55,17 @@ for n in t.iter('node'):
 PY
 ); [ -n "$xy" ] && adb shell input tap $xy; }
 need "القرآن الكريم" 1-home; sleep 6; alive; shot 2-quran
+# الإصدار ٣١ (أمر المالك ٩ ديسمبر): العلامات المرجعية والتحفيظ
+need "العلامات المرجعية" 2-quran; sleep 3; shot 2m-bookmarks
+grep -q "ترتيب حسب المصحف" $OUT/2m-bookmarks.xml && log "صفحة «العلامات المرجعية» تفتح بترتيبيها ✓" || { log "صفحة العلامات المرجعية لم تفتح ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 2-quran
+need "التحفيظ" 2-quran; sleep 3; shot 2n-memorize
+grep -q "ابدأ جلسة التحفيظ" $OUT/2n-memorize.xml && grep -q "تكرار الآية الواحدة" $OUT/2n-memorize.xml && log "صفحة «التحفيظ»: القارئ والنطاق والتكرار والسكتة والاختبار ✓" || { log "صفحة التحفيظ لم تظهر ✗"; FAIL=1; }
+need "ابدأ جلسة التحفيظ" 2n-memorize; k=0; ok=0
+until [ $ok = 1 ] || [ $k -ge 12 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
+shot 2o-session
+[ $ok = 1 ] && grep -q "جلسة التحفيظ" $OUT/2o-session.xml && log "جلسة التحفيظ تتلو الآيات ✓" || { log "جلسة التحفيظ لم تبدأ التلاوة ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 2-quran
 # تفسير «التفسير الإيماني العملي»: المقدمة
 need "مقدمة «التفسير الإيماني العملي»" 2-quran; sleep 4; alive; shot 2b-intro
 grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقدمة «التفسير الإيماني العملي» تفتح ✓" || { log "مقدمة «التفسير الإيماني العملي» لم تظهر ✗"; FAIL=1; }
@@ -107,6 +118,7 @@ grep -q "تفسير الشيخ وحيد بالي" $OUT/11d-naba.xml && log "زر
 # الضغط على آية (بعد تباعد الأسطر قد يقع اللمس في فراغ بين سطرين فنجرّب موضعاً آخر)
 for y in 1150 1200 1100 1250 1050; do adb shell input tap 560 $y; sleep 3; shot 11e-menu; grep -q "التفسير والتطبيق" $OUT/11e-menu.xml && break; done
 grep -q "مشاركة الآية" $OUT/11e-menu.xml && log "قائمة الآية فيها «مشاركة الآية» ✓" || { log "«مشاركة الآية» لم تظهر في قائمة الآية ✗"; FAIL=1; }
+grep -q "إضافة علامة مرجعية" $OUT/11e-menu.xml && grep -q "احفظ من هذه الآية" $OUT/11e-menu.xml && log "قائمة الآية: «إضافة علامة مرجعية» و«احفظ من هذه الآية» ✓" || { log "العلامة المرجعية أو التحفيظ لم يظهرا في قائمة الآية ✗"; FAIL=1; }
 need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }

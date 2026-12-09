@@ -105,6 +105,37 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ===== العلامات المرجعية (أمر المالك ٩ ديسمبر) =====
+  /// كل علامة: «سورة:آية:صفحة:وقت الإضافة»، والأحدث آخراً.
+  List<(int surah, int ayah, int page, int added)> get bookmarks => [
+        for (final x in prefs.getStringList('bookmarks') ?? const <String>[])
+          if (x.split(':').length == 4) (int.parse(x.split(':')[0]), int.parse(x.split(':')[1]), int.parse(x.split(':')[2]), int.parse(x.split(':')[3])),
+      ];
+  bool isBookmarked(int surah, int ayah) => bookmarks.any((b) => b.$1 == surah && b.$2 == ayah);
+
+  /// يضيف العلامة أو يحذفها؛ يعيد true إن أُضيفت.
+  bool toggleBookmark(int surah, int ayah, int page) {
+    final list = prefs.getStringList('bookmarks') ?? <String>[];
+    final i = list.indexWhere((x) => x.startsWith('$surah:$ayah:'));
+    if (i >= 0) {
+      list.removeAt(i);
+    } else {
+      list.add('$surah:$ayah:$page:${DateTime.now().millisecondsSinceEpoch}');
+    }
+    prefs.setStringList('bookmarks', list);
+    notifyListeners();
+    return i < 0;
+  }
+
+  /// «علامة توقف سابقة»: آخر موضع قرأ فيه المستخدم في المصحف (سورة، آية، صفحة).
+  (int, int, int)? get lastStop {
+    final v = prefs.getString('lastStop')?.split(':');
+    if (v == null || v.length != 3) return null;
+    return (int.parse(v[0]), int.parse(v[1]), int.parse(v[2]));
+  }
+
+  void setLastStop(int surah, int ayah, int page) => prefs.setString('lastStop', '$surah:$ayah:$page');
+
   String get reciter => prefs.getString('reciter') ?? 'alafasy';
   void setReciter(String id) {
     prefs.setString('reciter', id);

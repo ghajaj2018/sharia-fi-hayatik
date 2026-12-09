@@ -108,6 +108,20 @@ class Recitation {
     await player.stop();
   }
 
+  /// للتحفيظ: يتلو آية واحدة وينتظر انتهاءها، ويعيد مدتها (لحساب السكتة بقدر الآية).
+  /// يعيد null إن أُوقف أو تعذّر التشغيل.
+  Future<Duration?> playOnce(Reciter r, int s, int a) async {
+    _queue = [(s, a)];
+    _onDone = null;
+    await player.stop();
+    final d = await player.setAudioSource(AudioSource.uri(await ayahSource(r, s, a)));
+    final started = DateTime.now();
+    unawaited(player.play());
+    final st = await player.processingStateStream.firstWhere((x) => x == ProcessingState.completed || x == ProcessingState.idle);
+    if (st != ProcessingState.completed) return null;
+    return d ?? DateTime.now().difference(started);
+  }
+
   /// الآية التي تُتلى الآن (سورة، آية)، أو null.
   Stream<(int, int)?> get current =>
       player.currentIndexStream.map((i) => i == null || i >= _queue.length || !player.playing && player.processingState == ProcessingState.idle ? null : _queue[i]);

@@ -18,6 +18,7 @@ import '../logic/mushaf_spread.dart';
 import '../logic/native.dart';
 import '../nav.dart';
 import '../data/tafsir_videos.dart';
+import 'memorize.dart';
 
 /// ألوان المصحف الأزرق
 class MushafColors {
@@ -173,7 +174,11 @@ class _MushafScreenState extends State<MushafScreen> {
     final p = i + 1;
     setState(() => _page = p);
     AppScope.of(context).setLastPage(p);
-    _ensure(p).then((_) => _seekFocus(p));
+    _ensure(p).then((_) {
+      _seekFocus(p);
+      final l = _pages[p];
+      if (mounted && l != null && l.isNotEmpty && _page == p) AppScope.of(context).setLastStop(l.first.surah, l.first.ayah, p); // «علامة توقف سابقة»
+    });
     _ensure(p + 1); // الصفحة التالية مسبقاً
   }
 
@@ -248,6 +253,7 @@ class _MushafScreenState extends State<MushafScreen> {
     setState(() => _selected = (a.surah, a.ayah));
     _setBars(true);
     s.markRead(a.surah, a.ayah);
+    s.setLastStop(a.surah, a.ayah, _page);
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -275,6 +281,16 @@ class _MushafScreenState extends State<MushafScreen> {
             _menuTile(s.isFav('ayah:${a.surah}:${a.ayah}') ? Icons.star_rounded : Icons.star_border_rounded, const Color(0xFFB8860B), s.t('q_fav'), null, () {
               Navigator.pop(c);
               s.toggleFav('ayah:${a.surah}:${a.ayah}');
+            }),
+            _menuTile(s.isBookmarked(a.surah, a.ayah) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded, const Color(0xFFB8860B),
+                s.isBookmarked(a.surah, a.ayah) ? (s.ar ? 'حذف العلامة المرجعية' : 'Remove bookmark') : (s.ar ? 'إضافة علامة مرجعية' : 'Add bookmark'), null, () {
+              Navigator.pop(c);
+              final added = s.toggleBookmark(a.surah, a.ayah, _page);
+              toast(context, added ? (s.ar ? 'أُضيفت العلامة المرجعية' : 'Bookmark added') : (s.ar ? 'حُذفت العلامة المرجعية' : 'Bookmark removed'));
+            }),
+            _menuTile(Icons.repeat_rounded, const Color(0xFF6A1B9A), s.ar ? 'احفظ من هذه الآية' : 'Memorize from here', null, () {
+              Navigator.pop(c);
+              go(context, MemorizeScreen(surah: a.surah, ayah: a.ayah));
             }),
             _menuTile(Icons.share_rounded, const Color(0xFF2A9D8F), s.ar ? 'مشاركة الآية' : 'Share ayah', null, () {
               Navigator.pop(c);
