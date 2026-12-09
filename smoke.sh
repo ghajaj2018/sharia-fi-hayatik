@@ -190,7 +190,7 @@ grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "
 k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
 grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && grep -q "راسلنا بالبريد" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
-grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
+grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings
 k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 1; shot 19-update-check; RES=$(grep -o -E "لديك أحدث إصدار|تحديث جديد متاح|تعذّر الفحص الآن|لا يوجد اتصال" $OUT/19-update-check.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "البحث عن تحديث يعمل، والنتيجة: «$RES» ✓" || { log "البحث عن تحديث لم يُظهر نتيجة ✗"; FAIL=1; }
@@ -322,9 +322,11 @@ adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
 grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
 grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
-tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 3; shot 123-silent-on
+tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 5; shot 123-silent-on
 A=$(adb shell settings get global mode_ringer | tr -d '\r')
 Z=$(adb shell settings get global zen_mode | tr -d '\r')
+# إن لم يصل اللمس (الصفحة ما زالت تتحرك بعد التمرير) نعيد الضغط مرة من صورة جديدة
+if [ "$A" != "0" ] && [ "$Z" = "0" ]; then shot 122-silent; tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 5; shot 123-silent-on; A=$(adb shell settings get global mode_ringer | tr -d '\r'); Z=$(adb shell settings get global zen_mode | tr -d '\r'); fi
 [ "$A" = "0" ] || [ "$Z" != "0" ] && log "زر تجربة الصامت جعل الهاتف صامتاً (الرنين قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✓" || { log "الهاتف لم يصبح صامتاً (قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✗"; FAIL=1; }
 sleep 70; R2=$(adb shell settings get global mode_ringer | tr -d '\r')
 [ "$R2" = "$B" ] && log "عاد صوت الهاتف إلى وضعه السابق بعد دقيقة (${R2}) ✓" || log "وضع الرنين بعد دقيقة: $R2 (كان $B) (تنبيه)"
