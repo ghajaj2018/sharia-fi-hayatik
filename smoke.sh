@@ -70,6 +70,8 @@ adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
 # الإصدار ٢٩ (أمر المالك ط): ملء الشاشة — الأيقونات تختفي ثم تعود باللمس خارج الكتابة
 tap_text "ملء الشاشة" 5-prev >/dev/null; sleep 3; shot 5b-full
+# رسالة أندرويد لأول مرة «Viewing full screen»: يضغطها المستخدم مرة واحدة
+grep -q "Got it" $OUT/5b-full.xml && { tap_exact "Got it" 5b-full; sleep 2; shot 5b-full; log "رسالة أندرويد لملء الشاشة (أول مرة) أُغلقت ✓"; }
 grep -q "فهرس السور" $OUT/5b-full.xml && { log "زر «ملء الشاشة» لم يُخفِ الأيقونات ✗"; FAIL=1; } || log "المصحف ملء الشاشة: الأيقونات اختفت ✓"
 adb shell input tap 30 1200; sleep 3; shot 5-prev
 grep -q "فهرس السور" $OUT/5-prev.xml && log "اللمس خارج الكتابة يُظهر الأيقونات ✓" || { log "الأيقونات لم تعد باللمس ✗"; FAIL=1; }

@@ -62,7 +62,7 @@ void main() {
 
   test('ملء الشاشة وقائمة الآية (التفسير، الاستماع، المفضلة، المشاركة)', () {
     final m = File('lib/screens/mushaf.dart').readAsStringSync();
-    expect(m.contains('SystemUiMode.immersiveSticky'), isTrue);
+    expect(m.contains('SystemUiMode.immersiveSticky') && m.contains('_setBars'), isTrue);
     expect(m.contains('_toggleBars') && m.contains('MushafSpreadPage'), isTrue);
     expect(m.contains('مشاركة الآية'), isTrue);
     expect(File('android_extra/kotlin/MainActivity.kt').readAsStringSync().contains('"shareText"'), isTrue);

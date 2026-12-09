@@ -90,10 +90,17 @@ class _MushafScreenState extends State<MushafScreen> {
     MushafSpread.load().then((b) {
       if (mounted) setState(() => _spread = b);
     });
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
-  void _toggleBars() => setState(() => _bars = !_bars);
+  /// إخفاء الأزرار = ملء الشاشة: يختفي معها شريط الساعة والبطارية، ويعودان معاً.
+  /// (لا يُخفى شريط الهاتف عند فتح المصحف حتى لا تظهر رسالة أندرويد «Viewing full screen» لكل مستخدم.)
+  void _setBars(bool on) {
+    if (on == _bars) return;
+    setState(() => _bars = on);
+    SystemChrome.setEnabledSystemUIMode(on ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky);
+  }
+
+  void _toggleBars() => _setBars(!_bars);
 
   @override
   void dispose() {
@@ -238,7 +245,8 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _ayahMenu(PageAyah a) {
     final s = AppScope.of(context);
-    setState(() => (_selected = (a.surah, a.ayah), _bars = true));
+    setState(() => _selected = (a.surah, a.ayah));
+    _setBars(true);
     s.markRead(a.surah, a.ayah);
     showModalBottomSheet(
       context: context,
