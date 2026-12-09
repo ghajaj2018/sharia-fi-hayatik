@@ -207,7 +207,9 @@ class _AdhanScreenState extends State<AdhanScreen> {
 class Dhikr {
   final int id, count;
   final String text, audio;
-  const Dhikr(this.id, this.text, this.count, this.audio);
+  /// تنبيه قصير تحت الذكر (مثل فتوى الشيخ وحيد بالي في البسملة قبل آية الكرسي).
+  final String? note;
+  const Dhikr(this.id, this.text, this.count, this.audio, [this.note]);
 }
 
 class DhikrCategory {
@@ -226,7 +228,7 @@ class Adhkar {
   static List<DhikrCategory> parse(String body) => [
         for (final c in jsonDecode(body) as List)
           DhikrCategory(c['id'] as int, (c['category'] as String).trim(), '$audioBase${c['audio']}', [
-            for (final x in c['array'] as List) Dhikr(x['id'] as int, (x['text'] as String).trim(), (x['count'] as num).toInt(), '$audioBase${x['audio']}'),
+            for (final x in c['array'] as List) Dhikr(x['id'] as int, (x['text'] as String).trim(), (x['count'] as num).toInt(), '$audioBase${x['audio']}', x['note'] as String?),
           ]),
       ];
 
@@ -420,6 +422,11 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(c.items[i].text, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 18.5, height: 2, color: SectionColors.text(context, const Color(0xFF14301F)))),
+                if (c.items[i].note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(c.items[i].note!, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 13.5, height: 1.6, color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
+                  ),
                 const SizedBox(height: 8),
                 Row(children: [
                   _playBtn(c.items[i].audio),
