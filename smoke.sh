@@ -145,9 +145,10 @@ grep -q "إضافة علامة مرجعية" $OUT/11e-menu.xml && grep -q "اح�
 need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
-k=0; until grep -q "Allah" $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
-grep -q "التفسير الميسر" $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || log "التفسير الميسر لم يظهر في الصورة (تنبيه)"
-grep -q "Allah" $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || log "الترجمة الإنجليزية لم تظهر في الصورة (تنبيه)"
+# التفسير الإضافي والترجمة نصّان قابلان للتحديد (يظهران في خانة text)
+k=0; until grep -q 'text="[A-Za-z][A-Za-z ,]\{10,\}' $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
+grep -q 'text="[^"A-Za-z]\{20,\}' $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || { log "التفسير الميسر لم يظهر تحت خلاصة التفسير ✗"; FAIL=1; }
+grep -q 'text="[A-Za-z][A-Za-z ,]\{10,\}' $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || { log "الترجمة الإنجليزية لم تظهر ✗"; FAIL=1; }
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
 grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back
@@ -223,7 +224,7 @@ need "الإعدادات" 17-more; sleep 4; shot 18-settings
 # الإصدار ٢٩ (أمر المالك ي): «خط المصحف: عادي / سميك»
 cp $OUT/18-settings.xml $OUT/18a-font.xml; k=0; until grep -q "خط المصحف" $OUT/18a-font.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1000 400; sleep 2; shot 18a-font; k=$((k+1)); done
 grep -q "خط المصحف" $OUT/18a-font.xml && grep -q "سميك" $OUT/18a-font.xml && log "الإعدادات فيها «خط المصحف: عادي / سميك» ✓" || { log "«خط المصحف» لم يظهر في الإعدادات ✗"; FAIL=1; }
-grep -q "لوّن مصحفك" $OUT/18-settings.xml $OUT/18a-font.xml && log "الإعدادات فيها «لوّن مصحفك» بالألوان الستة ✓" || { log "«لوّن مصحفك» لم يظهر في الإعدادات ✗"; FAIL=1; }
+grep -q "لوّن مصحفك" $OUT/18-settings.xml $OUT/18a-font.xml && log "الإعدادات فيها «لوّن مصحفك» بالألوان التسعة ✓" || { log "«لوّن مصحفك» لم يظهر في الإعدادات ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }

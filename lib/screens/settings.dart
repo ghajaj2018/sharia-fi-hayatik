@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: quranStyle(s.quranFont, context)),
             ]),
           ),
-          // أمر المالك (٩ ديسمبر): «لوّن مصحفك» بالألوان الستة التي في صورته
+          // أمر المالك (٩ ديسمبر): «لوّن مصحفك»: الألوان التسعة التي اختارها (١:٥٠ م)
           LabeledCard(
             label: s.ar ? 'لوّن مصحفك' : 'Mushaf colour',
             icon: Icons.palette_outlined,

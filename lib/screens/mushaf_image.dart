@@ -330,14 +330,6 @@ class _SpreadPainter extends CustomPainter {
       canvas.translate(0, pad + i * g);
       canvas.clipPath(path);
       canvas.drawImage(img, Offset.zero, paint);
-      if (bold && !sp.isHeader(i)) {
-        // داخل أرضية النص فقط بعيداً عن خط الإطار الداخلي، وبلا دوائر أرقام الآيات
-        canvas.clipRect(Rect.fromLTRB(sp.left + 4, sp.top - 40, sp.right - 4, sp.bottom + 40));
-        canvas.clipPath(Path.combine(PathOperation.difference, path, disks!));
-        for (final o in const [Offset(.45, 0), Offset(-.45, 0), Offset(0, .45), Offset(0, -.3), Offset.zero]) {
-          canvas.drawImage(img, o, ink);
-        }
-      }
       canvas.restore();
     }
 
@@ -349,6 +341,27 @@ class _SpreadPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndRadius(px.shift(Offset(0, dy)), const Radius.circular(6)), fill);
     }
     if (tf != null) canvas.restore();
+    // الخط الأسود الأسمك فوق اللون المختار، فتبقى الكتابة سوداء في كل الألوان
+    if (bold) {
+      canvas.save();
+      canvas.translate(geo.ox, geo.oy);
+      canvas.scale(geo.s);
+      canvas.translate(-c.left, -c.top);
+      for (var i = 0; i < 15; i++) {
+        if (i >= shown || sp.isHeader(i)) continue;
+        final path = sp.linePath(i);
+        canvas.save();
+        canvas.translate(0, pad + i * g);
+        // داخل أرضية النص فقط بعيداً عن خط الإطار الداخلي، وبلا دوائر أرقام الآيات
+        canvas.clipRect(Rect.fromLTRB(sp.left + 4, sp.top - 40, sp.right - 4, sp.bottom + 40));
+        canvas.clipPath(Path.combine(PathOperation.difference, path, disks!));
+        for (final o in const [Offset(.45, 0), Offset(-.45, 0), Offset(0, .45), Offset(0, -.3), Offset.zero]) {
+          canvas.drawImage(img, o, ink);
+        }
+        canvas.restore();
+      }
+      canvas.restore();
+    }
     if (night) {
       canvas.restore();
       canvas.restore();

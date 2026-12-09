@@ -355,7 +355,23 @@ class _MushafScreenState extends State<MushafScreen> {
         actions: [
           if (_videosHere.isNotEmpty)
             IconButton(tooltip: s.ar ? 'تفسير الشيخ وحيد بالي' : 'Tafsir by Sheikh Waheed Bali', icon: const Icon(Icons.ondemand_video), onPressed: _tafsirVideo),
-          Builder(builder: (c) => IconButton(tooltip: s.ar ? 'القائمة' : 'Menu', icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openDrawer())),
+          // زر ظاهر بنصّه كما في المقترح المعتمد: «☰ القائمة»
+          Builder(
+            builder: (c) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF7FD18B), width: 1.6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => Scaffold.of(c).openDrawer(),
+                icon: const Icon(Icons.menu_rounded, size: 20),
+                label: Text(s.ar ? 'القائمة' : 'Menu', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
           IconButton(tooltip: s.t('goPage'), icon: const Icon(Icons.format_list_numbered), onPressed: _pickPage),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],

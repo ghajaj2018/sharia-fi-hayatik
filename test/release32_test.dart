@@ -7,15 +7,15 @@ import 'package:sharia_fi_hayatik/logic/mushaf_tint.dart';
 
 /// الإصدار ٣٢ — أمر المالك (٩ ديسمبر): «لوّن مصحفك» بألوان صورته الستة، و«التحكم بالإشعارات».
 void main() {
-  test('ستة ألوان أولها الأزرق الأصلي، وتدوير اللون يُبقي الأبيض والأسود', () {
-    expect(mushafTints.length, 6);
-    expect(mushafTints.first.hue, 0);
+  test('تسعة ألوان (أمر المالك ١:٥٠ م) أولها أزرق مصحف المدينة الأصلي، والورق فاتح والإطار غامق', () {
+    expect(mushafTints.length, 9);
+    expect(mushafTints.first.dark, isNull);
     expect(tintFilter(0), isNull);
-    for (final t in mushafTints) {
-      final m = hueMatrix(t.hue);
-      for (var r = 0; r < 3; r++) {
-        expect(m[r * 5] + m[r * 5 + 1] + m[r * 5 + 2], closeTo(1, 1e-9)); // الأبيض يبقى أبيض
-      }
+    for (final t in mushafTints.skip(1)) {
+      final m = duotoneMatrix(t.dark!, t.light!);
+      double out(int row, double grey) => m[row * 5] * grey + m[row * 5 + 1] * grey + m[row * 5 + 2] * grey + m[row * 5 + 4];
+      expect(out(0, .94 * 255), closeTo(t.light!.r * 255, .5)); // أرضية الورق ← الفاتح
+      expect(out(2, .45 * 255), closeTo(t.dark!.b * 255, .5)); // الزخرفة ← الغامق
     }
   });
 
