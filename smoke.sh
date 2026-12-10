@@ -307,11 +307,11 @@ grep -q "تحديث جديد متاح" $OUT/19-update-check.xml && { tap_text "�
 sleep 4; shot 20-settings2
 # الإصدار ٢٨ (أمر المالك ٦ ديسمبر): «تحميل أحدث نسخة» ينزّل الإصدار برقمه داخل التطبيق ثم يفتح التثبيت
 shot 20-settings2
-tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; sleep 5; shot 20b-install
+need "تحميل أحدث نسخة" 20-settings2; sleep 5; shot 20b-install
 grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && log "التحديث يطلب إذن «السماح من هذا المصدر» مرة واحدة ✓" || log "نافذة إذن التثبيت لم تظهر (تنبيه)"
 grep -q "إذن تثبيت التحديثات" $OUT/20b-install.xml && { tap_text "لاحقاً" 20b-install >/dev/null; sleep 2; }
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
-shot 20-settings2; tap_text "تحميل أحدث نسخة" 20-settings2 >/dev/null; k=0; until grep -q -E "تنزيل الإصدار|update this app|تحديث هذا التطبيق" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
+shot 20-settings2; need "تحميل أحدث نسخة" 20-settings2; k=0; until grep -q -E "تنزيل الإصدار|update this app|تحديث هذا التطبيق" $OUT/20c-download.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 20c-download; k=$((k+1)); done
 grep -q -E "تنزيل الإصدار|update this app|تحديث هذا التطبيق" $OUT/20c-download.xml || { log "تنزيل التحديث داخل التطبيق لم يبدأ ✗"; FAIL=1; }
 if grep -q "تنزيل الإصدار" $OUT/20c-download.xml; then
   log "يُنزَّل أحدث إصدار داخل التطبيق برقمه: $(grep -o 'تنزيل الإصدار [^"&]*' $OUT/20c-download.xml | head -1) ✓"
