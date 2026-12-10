@@ -15,4 +15,24 @@ void main() {
       expect(l.contains(x), isTrue, reason: x);
     }
   });
+
+  test('أيقونات الرئيسية كلٌّ في موضعه، وما فوق «الصلاة» كما هو', () {
+    final h = File('lib/screens/home.dart').readAsStringSync();
+    int at(String x) {
+      final i = h.indexOf(x);
+      expect(i >= 0, isTrue, reason: x);
+      return i;
+    }
+
+    // الأقسام الأربعة والبحث الذكي أولاً كما هي
+    expect(at("'القرآن الكريم'") < at('const _SmartCard()'), isTrue);
+    expect(at('const _SmartCard()') < at("'الصلاة'"), isTrue);
+    // الصلاة: الأذان، المواقيت، القبلة، المساجد القريبة
+    expect(at("'الصلاة'") < at("'المساجد القريبة'") && at("'المساجد القريبة'") < at("'الذكر والتعلّم'"), isTrue);
+    // الذكر والتعلّم: الأذكار، المسبحة، تعلّم، الحج والعمرة
+    expect(at("'الذكر والتعلّم'") < at("'الحج والعمرة'") && at("'الحج والعمرة'") < at("'أدوات'"), isTrue);
+    // أدوات: التقويم، الزكاة، اكتب سؤالك، الإعدادات — ثم مكتبتي
+    expect(at("'أدوات'") < at("s.t('q_hijri')") && at("'حاسبة الزكاة'") < at("'مكتبتي'") && at("'الإعدادات'") < at("'مكتبتي'"), isTrue);
+    expect(h.contains("'الذكر والدعاء'"), isFalse);
+  });
 }
