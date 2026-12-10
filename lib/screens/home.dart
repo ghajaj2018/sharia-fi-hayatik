@@ -10,6 +10,7 @@ import '../config.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import 'general_menu.dart';
 import 'ask.dart';
 import 'quran.dart';
 import 'search.dart';
@@ -162,6 +163,8 @@ class _Hero extends StatelessWidget {
         hot(.067, s.t('notif'), const NotifScreen()),
         hot(.141, s.t('search'), const SearchScreen()),
         hot(.944, s.t('more'), const MoreScreen()),
+        // القائمة العامة (أمر المالك ١٠ ديسمبر ١١:٥٨ ص): زر صغير في الركن الأيسر تحت الجرس، وبقية الصورة كما هي
+        Positioned(left: width * .067 - d * .55, top: top + h * .24 + d * .72, width: d * 1.1, height: d * 1.1, child: GeneralMenuButton(size: d * 1.1)),
         // بالإنجليزية يُغطّى العنوان العربي المرسوم بإطار بنفس الشكل
         if (!s.ar)
           Positioned(

@@ -39,6 +39,14 @@ for w in "تفسير – تطبيق" "شرح – تطبيق" "صحيح الآد�
 grep -q "فقه المعاملات" $OUT/1-home.xml && { log "أيقونة فقه المعاملات ما زالت في الرئيسية ✗"; FAIL=1; } || log "أيقونة فقه المعاملات حُذفت من الرئيسية ✓"
 grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقسام بالأيقونات ظاهرة ✓" || log "شبكة الأقسام لم تظهر كاملة في أول الشاشة (تنبيه)"
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
+# الإصدار ٣٩ (أمر المالك ١٠ ديسمبر، الصورة المقترحة الثانية): زر «القائمة العامة» في الركن الأيسر، والقسم يتفرّع عند الضغط
+tap_text "القائمة العامة" 1-home >/dev/null; sleep 2; shot 1g-menu
+grep -q "اضغط القسم ليظهر ما فيه" $OUT/1g-menu.xml && grep -q "الأحاديث النبوية" $OUT/1g-menu.xml && grep -q "الإعدادات" $OUT/1g-menu.xml && log "القائمة العامة تُفتح من الركن الأيسر بالأقسام والإعدادات ✓" || { log "القائمة العامة لم تُفتح ✗"; FAIL=1; }
+tap_text "القرآن الكريم" 1g-menu >/dev/null; sleep 2; shot 1g2-menu-quran
+grep -q "أحزاب القرآن" $OUT/1g2-menu-quran.xml && grep -q "البحث في كل التفاسير" $OUT/1g2-menu-quran.xml && log "«القرآن الكريم» تفرّعت منه قائمة القرآن ✓" || { log "القسم لم يتفرّع ✗"; FAIL=1; }
+tap_text "أحزاب القرآن" 1g2-menu-quran >/dev/null; sleep 3; shot 1g3-hizb
+grep -q "الحزب ١٢" $OUT/1g3-hizb.xml && log "فرع «أحزاب القرآن» فتح صفحة الأحزاب ✓" || { log "فرع القائمة لم يفتح صفحته ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 1-home
 need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
   tap_text "$1" "$2" && return 0
   for k in 1 2 3; do adb shell input swipe 540 1500 540 900 300; sleep 2; shot "$2"; tap_text "$1" "$2" && return 0; done
