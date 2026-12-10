@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سجل التوثيق — تطبيق الشريعة في حياتك</title>
+<style>
+body{font-family:"DejaVu Sans",sans-serif;margin:28px;color:#1b2a22;font-size:12.5px;line-height:1.75}
+h1{color:#0E5A32;font-size:20px;margin:0 0 4px}h2{color:#0E5A32;font-size:15px;margin:22px 0 6px}
+p.note{color:#555;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;margin-bottom:16px}
+th,td{border:1px solid #c9d8cc;padding:7px 9px;vertical-align:top;text-align:start}
+th{background:#EEF6EF;color:#0E5A32}td:first-child{white-space:nowrap;width:70px}
+.en{direction:ltr}
+</style></head><body>
+<h1>سجل التوثيق — «تطبيق الشريعة في حياتك»</h1>
+<p class="note">تكملة للسجل السابق (الإصدارات حتى ٣٦ في ملف «سجل-التوثيق» المرسل من قبل). من الإصدار ٣٧ يُحفظ السجل داخل المستودع في docs/record.html حتى لا يضيع.</p>
+<h2>بالعربية</h2>
+<table><tr><th>التاريخ</th><th>الأمر</th><th>ما نُفّذ والاختبار</th></tr>
+<tr><td>10 ديسمبر</td><td>أوامر المالك (6:38 ص) مع صورتين: «احذف الرقم تحت كلمة القرآن المصحف أو عدّله صح»، «صغّر الفراغ بين الأيقونات في القائمة لأن لون المصحف والتفاسير لم تظهر على التلفون»، «اجعل التفاسير تفتح يقرأ منها لأني حمّلتها ولم تفتح معي».</td><td><b>تمّ (الإصدار ٣٧، البناء ١١٢):</b> الرقم كان صحيحاً (سورة القلم ١٧–٤٢ = صفحة ٥٦٥)، فصار «أنت في صفحة ٥٦٥ – سورة القلم». قائمة القرآن مضغوطة فتظهر كلها على الشاشة ومنها «لون المصحف» و«التفاسير». الضغط على التفسير يفتح فهرس السور، ثم السورة بآياتها وتحت كل آية تفسيرها، مع «السورة السابقة/التالية»، والدائرة تختار ما يظهر تحت «خلاصة التفسير»؛ وكذلك ترجمات المعاني. <b>الاختبار:</b> نجح (١٥٦ فحصاً، ولا أعطال)، وفُحصت صور المصحف بالعين. <b>أُصلح:</b> فحص صفحة القراءة في برنامج الاختبار كان يبحث عن «﴿» التي لا تظهر في شجرة الواجهة، فصار يفحص نص التفسير؛ وتعطّل بناء مرة بسبب خادم المكتبات (٤٢٩) فأُعيد. <b>لم يُختبر:</b> هاتف حقيقي، والقراءة دون إنترنت بعد التحميل الكامل (جُرّبت القراءة بالإنترنت)، وخادم «اسأل» على اللابتوب (كان مطفأ).</td></tr>
+<!--AR-->
+</table>
+<h2 class="en">In English</h2>
+<table class="en" dir="ltr"><tr><th>Date</th><th>Order</th><th>What was done and testing</th></tr>
+<tr><td>10 Dec</td><td>Owner’s orders (6:38 am) with two pictures: “remove the number under ‘Quran (mushaf)’ or correct it”, “reduce the spacing in the menu because ‘Mushaf colour’ and ‘Tafsirs’ did not show on the phone”, “make the tafsirs open for reading, I downloaded them and they did not open”.</td><td><b>Done (release 37, build 112):</b> the number was correct (al-Qalam 17–42 = page 565), so it now reads “You are on page 565 – Surat al-Qalam”. The Quran menu is compact and fits on one screen, including “Mushaf colour” and “Tafsirs”. Tapping a tafsir opens the surah list, then the surah with each ayah followed by its tafsir, with previous/next surah buttons; the circle picks what appears under the main tafsir; translations work the same way. <b>Testing:</b> passed (156 checks, no crashes); mushaf pages checked by eye. <b>Fixed:</b> the test looked for “﴿”, which is not in the UI tree, so it now checks the tafsir text; one build hit a library-server 429 and was re-run. <b>Not tested:</b> a real phone, offline reading after a full download (reading was tested online), and the laptop “Ask” server (it was off).</td></tr>
+<!--EN-->
+</table>
+</body></html>
