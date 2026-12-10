@@ -120,6 +120,12 @@ for n in E.parse(sys.argv[1]).iter('node'):
         a=list(map(int,re.findall(r'\d+',n.get('bounds'))));print(a[2]-45,(a[1]+a[3])//2);break
 PY
 ); [ -n "$xy" ] && adb shell input tap $xy; }; sleep 2; shot 5f-tafsirs
+# الإصدار ٣٩ (أمر المالك ١٠ ديسمبر ١١:٤٦ ص): تفسير الشيخ وحيد يُفتح للقراءة من قائمة التفاسير
+tap_text "مضمّن، اضغط لتقرأه" 5f-tafsirs >/dev/null; sleep 3; shot 5m-manar
+grep -q "مقدمة التفسير" $OUT/5m-manar.xml && grep -q "سورة الفاتحة" $OUT/5m-manar.xml && log "التفسير الإيماني العملي فُتح للقراءة: المقدمة وفهرس السور ✓" || { log "تفسير الشيخ وحيد لم يُفتح للقراءة ✗"; FAIL=1; }
+tap_text "سورة الفاتحة" 5m-manar >/dev/null; sleep 4; shot 5m2-manar-read
+grep -q "خلاصة التفسير" $OUT/5m2-manar-read.xml && grep -q "رسالة الآية إليك" $OUT/5m2-manar-read.xml && log "سورة الفاتحة في تفسير الشيخ وحيد: الآيات وخلاصة التفسير ورسالة الآية ✓" || { log "صفحة قراءة تفسير الشيخ وحيد فارغة ✗"; FAIL=1; }
+for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5f-tafsirs; grep -q "اضغط اسم التفسير" $OUT/5f-tafsirs.xml && break; done
 # الإصدار ٣٨ (أمر المالك ١٠ ديسمبر ١٠:٤٠ ص): البحث في كل التفاسير بكل اللغات — كلمة إنجليزية من خانة البحث في صفحة «التفاسير»
 tap_exact EDIT 5f-tafsirs; sleep 1; adb shell input text patience; adb shell input keyevent 66; sleep 5; shot 5h-tsearch
 k=0; while grep -q "جارٍ البحث في" $OUT/5h-tsearch.xml 2>/dev/null && [ $k -lt 30 ]; do sleep 3; shot 5h-tsearch; k=$((k+1)); done

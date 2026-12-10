@@ -34,6 +34,9 @@ class Manar {
     return null;
   }
 
+  /// وحدات تفسير السورة كلها بالترتيب (للقراءة المتصلة).
+  static List<AyahTafsir> units(int s) => _units[s] ?? const [];
+
   static bool loaded(int s) => _units.containsKey(s) || _docs.containsKey(s);
 
   /// المقدمة (0) أو الخاتمة (114): قائمة (نوع الفقرة، النص).

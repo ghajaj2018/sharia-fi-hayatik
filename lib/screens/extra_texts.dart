@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../data/manar.dart';
 import '../logic/extra_texts.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import 'tafsir_search.dart';
+import 'quran.dart' show ManarDocScreen;
 
 /// «التفاسير» (أمر المالك ٩ ديسمبر، النموذج ٢): التفسير الإيماني العملي أولاً ومضمّن،
 /// ثم تفاسير تُختار وتُنزَّل للعمل دون إنترنت.
@@ -25,8 +27,10 @@ class TafsirsScreen extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.verified_rounded, color: Color(0xFF0E5A32)),
           title: Text(ar ? 'التفسير الإيماني العملي' : 'Practical Faith Tafsir', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(ar ? 'تحت إشراف الشيخ وحيد بالي — مضمّن، ويظهر دائماً' : 'Supervised by Sheikh Waheed Bali — built in'),
-          trailing: const Icon(Icons.check_circle_rounded, color: Color(0xFFC9A227)),
+          subtitle: Text(ar ? 'تحت إشراف الشيخ وحيد بالي — مضمّن، اضغط لتقرأه' : 'Supervised by Sheikh Waheed Bali — tap to read'),
+          trailing: const Icon(Icons.chrome_reader_mode_rounded, color: Color(0xFF2E7D32)),
+          // أمر المالك (١٠ ديسمبر ١١:٤٦ ص): «أريد أن أفتح تفسير الشيخ وحيد في قائمة التفاسير وأقرأ منه مثل التفاسير الأخرى»
+          onTap: () => go(context, const ManarReaderScreen()),
         ),
       ),
       items: extraTafsirs,
@@ -361,6 +365,167 @@ class _ExtraSurahScreenState extends State<ExtraSurahScreen> {
                             SelectableText(text, textDirection: x.rtl ? TextDirection.rtl : TextDirection.ltr, style: TextStyle(fontSize: x.rtl ? 16.5 : 15.5, height: 1.9))
                           else
                             Text(ar ? 'تفسيرها مع الآية التي قبلها.' : 'Explained with the previous ayah.', style: TextStyle(color: hint)),
+                        ]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// قراءة «التفسير الإيماني العملي» للشيخ وحيد بالي ود. إبراهيم متولي (أمر المالك ١٠ ديسمبر ١١:٤٦ ص):
+/// المقدمة والخاتمة، وفهرس السور، ثم السورة: الآيات وتحتها خلاصة التفسير ورسالة الآية والتطبيق العملي.
+class ManarReaderScreen extends StatelessWidget {
+  const ManarReaderScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final surahs = s.repo.surahs;
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(
+              title: ar ? 'التفسير الإيماني العملي' : 'Practical Faith Tafsir',
+              subtitle: ar ? 'الشيخ وحيد بالي ود. إبراهيم متولي — اختر السورة' : 'Sheikh Waheed Bali & Dr. Ibrahim Metwally',
+              icon: Icons.verified_rounded,
+              topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.fromLTRB(8, 8, 8, MediaQuery.paddingOf(context).bottom + 8),
+              itemCount: surahs.length + 2,
+              itemBuilder: (c, i) {
+                if (i == 0 || i == surahs.length + 1) {
+                  final intro = i == 0;
+                  return ListTile(
+                    leading: Icon(intro ? Icons.menu_book_rounded : Icons.flag_rounded, color: const Color(0xFF0E5A32)),
+                    title: Text(intro ? (ar ? 'مقدمة التفسير' : 'Introduction') : (ar ? 'خاتمة التفسير' : 'Conclusion'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    onTap: () => go(context, ManarDocScreen(n: intro ? 0 : 114)),
+                  );
+                }
+                final su = surahs[i - 1];
+                return ListTile(
+                  leading: CircleAvatar(radius: 17, backgroundColor: const Color(0xFFEEF6EF), child: Text(digits(su.number, ar), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0E5A32)))),
+                  title: Text(ar ? 'سورة ${su.nameAr}' : su.nameEn, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(ar ? '${digits(su.ayahCount, true)} آية' : '${su.ayahCount} ayahs'),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () => go(context, ManarSurahScreen(surah: su.number)),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class ManarSurahScreen extends StatefulWidget {
+  final int surah;
+  const ManarSurahScreen({super.key, required this.surah});
+  @override
+  State<ManarSurahScreen> createState() => _ManarSurahScreenState();
+}
+
+class _ManarSurahScreenState extends State<ManarSurahScreen> {
+  Future<void>? _f;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _f ??= Future.wait([Manar.load(widget.surah), AppScope.of(context).repo.ensureSurah(widget.surah)]);
+  }
+
+  Widget _head(String text, IconData icon) => Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 3),
+        child: Row(children: [
+          Icon(icon, size: 18, color: SectionColors.heading),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: SectionColors.heading))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final su = s.repo.surah(widget.surah);
+    final txt = TextStyle(fontSize: 16.5, height: 1.9, color: Theme.of(context).brightness == Brightness.dark ? null : const Color(0xFF1D2A24));
+    return Scaffold(
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(children: [
+          PageHeader(title: 'سورة ${su.nameAr}', subtitle: 'التفسير الإيماني العملي — الشيخ وحيد بالي', icon: Icons.verified_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: FutureBuilder<void>(
+              future: _f,
+              builder: (c, snap) {
+                if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+                final units = Manar.units(widget.surah);
+                if (units.isEmpty) return Center(child: Text(ar ? 'لا يوجد تفسير لهذه السورة بعد.' : 'No tafsir yet.'));
+                return ListView.builder(
+                  padding: EdgeInsets.fromLTRB(10, 10, 10, MediaQuery.paddingOf(context).bottom + 10),
+                  itemCount: units.length + 1,
+                  itemBuilder: (c, i) {
+                    if (i == units.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(children: [
+                          if (widget.surah > 1)
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ManarSurahScreen(surah: widget.surah - 1))),
+                                child: const Text('السورة السابقة'),
+                              ),
+                            ),
+                          if (widget.surah > 1 && widget.surah < 114) const SizedBox(width: 10),
+                          if (widget.surah < 114)
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ManarSurahScreen(surah: widget.surah + 1))),
+                                child: const Text('السورة التالية'),
+                              ),
+                            ),
+                        ]),
+                      );
+                    }
+                    final u = units[i];
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(
+                            [for (var a = u.from; a <= u.to; a++) '${s.repo.ayahText(widget.surah, a) ?? ''} ﴿${digits(a, true)}﴾'].join(' '),
+                            textAlign: TextAlign.center,
+                            style: quranStyle(21, context),
+                          ),
+                          const Divider(height: 20),
+                          _head('خلاصة التفسير', Icons.menu_book_rounded),
+                          SelectableText(u.tafsir, style: txt),
+                          if (u.message.isNotEmpty) ...[
+                            _head('رسالة الآية إليك', Icons.favorite_rounded),
+                            SelectableText(u.message, style: txt),
+                          ],
+                          if (u.applications.isNotEmpty) ...[
+                            _head('كيف نطبّق هذه الآية في حياتنا العملية؟', Icons.directions_run_rounded),
+                            for (final x in u.applications)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  const Padding(padding: EdgeInsets.only(top: 9), child: Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF0E5A32))),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: Text(x, style: txt)),
+                                ]),
+                              ),
+                          ],
                         ]),
                       ),
                     );

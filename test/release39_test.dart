@@ -24,4 +24,14 @@ void main() {
     expect(logic.contains('store.keys()'), isTrue);
     expect(jsonDecode(utf8.decode(bytes))['s'], 20);
   });
+
+  test('تفسير الشيخ وحيد يُفتح للقراءة من قائمة التفاسير مثل غيره', () {
+    final e = File('lib/screens/extra_texts.dart').readAsStringSync();
+    expect(e.contains('onTap: () => go(context, const ManarReaderScreen())'), isTrue);
+    expect(e.contains('class ManarSurahScreen'), isTrue);
+    expect(e.contains("_head('خلاصة التفسير'"), isTrue);
+    expect(e.contains("_head('رسالة الآية إليك'"), isTrue);
+    expect(e.contains("'مقدمة التفسير'"), isTrue);
+    expect(File('lib/data/manar.dart').readAsStringSync().contains('static List<AyahTafsir> units(int s)'), isTrue);
+  });
 }
