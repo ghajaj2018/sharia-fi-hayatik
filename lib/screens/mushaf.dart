@@ -387,7 +387,7 @@ class _MushafScreenState extends State<MushafScreen> {
       backgroundColor: dark ? const Color(0xFF0E151C) : const Color(0xFFEFF4FA),
       appBar: _bars ? appBar : null,
       drawerEnableOpenDragGesture: false, // السحب يقلّب الصفحات ولا يفتح القائمة
-      drawer: QuranMenu(page: _page, goPage: _goPage, surahIndex: _surahIndex, tafsir: _openTafsir),
+      drawer: QuranMenu(page: _page, surahName: head == null ? null : s.repo.surah(head.surah).name(s.ar), goPage: _goPage, surahIndex: _surahIndex, tafsir: _openTafsir),
       body: Directionality(
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
         child: PageView.builder(

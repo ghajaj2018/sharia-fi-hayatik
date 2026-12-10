@@ -15,21 +15,27 @@ import 'mushaf.dart';
 /// إخفاء الآيات وعودتها، عدم إطفاء الشاشة، المعاني، اتجاه المصحف، لون المصحف، التفاسير.
 class QuranMenu extends StatelessWidget {
   final int page;
+  final String? surahName; // اسم سورة الصفحة المفتوحة، يظهر مع رقمها
   final void Function(int page) goPage;
   final VoidCallback surahIndex, tafsir;
   final VoidCallback? meanings;
-  const QuranMenu({super.key, required this.page, required this.goPage, required this.surahIndex, required this.tafsir, this.meanings});
+  const QuranMenu({super.key, required this.page, this.surahName, required this.goPage, required this.surahIndex, required this.tafsir, this.meanings});
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final ar = s.ar;
     void close() => Navigator.pop(context);
+    // بنود مضغوطة (أمر المالك ١٠ ديسمبر ٦:٣٨ ص): فراغ أقل حتى تظهر القائمة كلها على شاشة الهاتف، ومنها «لون المصحف» و«التفاسير»
     Widget item(IconData icon, Color c, String title, {String? sub, Widget? trailing, VoidCallback? onTap}) => ListTile(
           dense: true,
-          leading: CircleAvatar(radius: 17, backgroundColor: c, child: Icon(icon, color: Colors.white, size: 19)),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          subtitle: sub == null ? null : Text(sub),
+          visualDensity: const VisualDensity(vertical: -4),
+          minVerticalPadding: 2,
+          contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 10),
+          horizontalTitleGap: 12,
+          leading: CircleAvatar(radius: 15, backgroundColor: c, child: Icon(icon, color: Colors.white, size: 17)),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.2)),
+          subtitle: sub == null ? null : Text(sub, style: const TextStyle(fontSize: 12.5, height: 1.2)),
           trailing: trailing,
           onTap: onTap,
         );
@@ -42,12 +48,17 @@ class QuranMenu extends StatelessWidget {
           Container(
             width: double.infinity,
             color: MushafColors.blueDeep,
-            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 16, 14),
-            child: Text(ar ? 'القرآن الكريم' : 'The Holy Quran', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
+            child: Text(ar ? 'القرآن الكريم' : 'The Holy Quran', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
           ),
           Expanded(
-            child: ListView(padding: EdgeInsets.zero, children: [
-              item(Icons.auto_stories_rounded, MushafColors.blueDeep, ar ? 'القرآن (المصحف)' : 'Quran', sub: ar ? 'صفحة ${digits(page, true)}' : 'Page $page', onTap: close),
+            child: ListView(padding: EdgeInsets.only(top: 2, bottom: MediaQuery.paddingOf(context).bottom + 8), children: [
+              item(Icons.auto_stories_rounded, MushafColors.blueDeep, ar ? 'القرآن (المصحف)' : 'Quran',
+                  // الرقم هو الصفحة المفتوحة الآن في مصحف المدينة (٦٠٤ صفحات)، ومعه اسم سورتها حتى يكون واضحاً
+                  sub: ar
+                      ? 'أنت في صفحة ${digits(page, true)}${surahName == null ? '' : ' – سورة $surahName'}'
+                      : 'You are on page $page${surahName == null ? '' : ' – $surahName'}',
+                  onTap: close),
               item(Icons.format_list_bulleted_rounded, const Color(0xFF0E5A32), ar ? 'فهرس السور' : 'Surah index', onTap: () {
                 close();
                 surahIndex();
@@ -76,12 +87,12 @@ class QuranMenu extends StatelessWidget {
                 if (p != null) goPage(p);
               }),
               item(Icons.dark_mode_rounded, const Color(0xFF263238), ar ? 'القراءة الليلية' : 'Night reading',
-                  trailing: Switch(value: s.mushafNight, onChanged: s.setMushafNight), onTap: () => s.setMushafNight(!s.mushafNight)),
+                  trailing: Switch(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: s.mushafNight, onChanged: s.setMushafNight), onTap: () => s.setMushafNight(!s.mushafNight)),
               item(Icons.visibility_off_rounded, const Color(0xFF455A64), ar ? 'إخفاء الآيات وعودتها' : 'Hide ayahs',
                   sub: ar ? 'تظهر سطراً سطراً بلمس الصفحة' : 'Tap to reveal line by line',
-                  trailing: Switch(value: s.mushafHide, onChanged: s.setMushafHide), onTap: () => s.setMushafHide(!s.mushafHide)),
+                  trailing: Switch(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: s.mushafHide, onChanged: s.setMushafHide), onTap: () => s.setMushafHide(!s.mushafHide)),
               item(Icons.light_mode_rounded, const Color(0xFFF9A825), ar ? 'عدم إطفاء الشاشة' : 'Keep screen on',
-                  trailing: Switch(value: s.keepScreenOn, onChanged: s.setKeepScreenOn), onTap: () => s.setKeepScreenOn(!s.keepScreenOn)),
+                  trailing: Switch(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: s.keepScreenOn, onChanged: s.setKeepScreenOn), onTap: () => s.setKeepScreenOn(!s.keepScreenOn)),
               item(Icons.translate_rounded, const Color(0xFF00838F), ar ? 'المعاني' : 'Meanings', sub: ar ? 'معاني الكلمات وترجمات المعاني' : 'Word meanings & translations', onTap: () {
                 close();
                 go(context, const MeaningsScreen());

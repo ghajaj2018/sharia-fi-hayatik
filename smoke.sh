@@ -96,17 +96,40 @@ ok=1; for w in "فهرس السور" "الأجزاء" "العلامة المرج
 adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5d-menu2
 for w in "اتجاه المصحف" "لون المصحف" "التفاسير"; do grep -q "$w" $OUT/5c-menu.xml $OUT/5d-menu2.xml || { ok=0; log "«$w» ليس في قائمة القرآن ✗"; }; done
 [ $ok = 1 ] && log "قائمة «القرآن الكريم» فيها البنود بترتيب المالك ✓" || FAIL=1
+# الإصدار ٣٧ (أمر المالك ١٠ ديسمبر ٦:٣٨ ص): القائمة مضغوطة فيظهر «لون المصحف» و«التفاسير» دون تمرير، ورقم الصفحة مع اسم السورة
+ok=1; for w in "لون المصحف" "التفاسير"; do grep -q "$w" $OUT/5c-menu.xml || { ok=0; log "«$w» لا يظهر في القائمة دون تمرير ✗"; }; done
+[ $ok = 1 ] && log "القائمة كلها ظاهرة على الشاشة، ومنها «لون المصحف» و«التفاسير» ✓" || FAIL=1
+grep -q "أنت في صفحة [^\"]* – سورة " $OUT/5c-menu.xml && log "تحت «القرآن (المصحف)»: $(grep -o 'أنت في صفحة [^"&]*' $OUT/5c-menu.xml | head -1) ✓" || { log "سطر الصفحة واسم السورة لم يظهر ✗"; FAIL=1; }
 adb shell input swipe 300 700 300 1800 400; sleep 2; shot 5c-menu
 # الإصدار ٣٤: «التفاسير» و«المعاني» من القائمة
 tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
 need "التفاسير" 5e-menu; sleep 3; shot 5f-tafsirs
 grep -q "التفسير الإيماني العملي" $OUT/5f-tafsirs.xml && grep -q "تفسير السعدي" $OUT/5f-tafsirs.xml && log "صفحة «التفاسير»: التفسير الإيماني العملي أولاً ثم الميسر والسعدي وابن كثير… ✓" || { log "صفحة التفاسير لم تظهر ✗"; FAIL=1; }
-tap_text "التفسير الميسر" 5f-tafsirs >/dev/null; sleep 1
+# الإصدار ٣٧ (أمر المالك): الضغط على التفسير يفتحه للقراءة — فهرس السور ثم الآيات وتحتها التفسير
+tap_text "التفسير الميسر" 5f-tafsirs >/dev/null; sleep 3; shot 5f2-reader
+grep -q "اختر السورة" $OUT/5f2-reader.xml && grep -q "سورة الفاتحة" $OUT/5f2-reader.xml && log "التفسير الميسر فُتح للقراءة: فهرس السور ✓" || { log "التفسير لم يُفتح للقراءة ✗"; FAIL=1; }
+tap_text "سورة الفاتحة" 5f2-reader >/dev/null; k=0; until grep -q "﴿" $OUT/5f3-read.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 3; shot 5f3-read; k=$((k+1)); done
+grep -q "﴿" $OUT/5f3-read.xml && grep -q 'text="[^"A-Za-z]\{40,\}' $OUT/5f3-read.xml && log "سورة الفاتحة: الآيات وتحت كل آية التفسير الميسر ✓" || { log "نص التفسير لم يظهر في صفحة القراءة ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5f-tafsirs
+# الدائرة تختار التفسير الذي يظهر تحت خلاصة التفسير
+tap_text "اختر ليظهر تحت خلاصة التفسير" 5f-tafsirs >/dev/null || { xy=$(python3 - $OUT/5f-tafsirs.xml <<'PY'
+import sys,re,xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).iter('node'):
+    if 'التفسير الميسر' in (n.get('text') or '')+(n.get('content-desc') or ''):
+        a=list(map(int,re.findall(r'\d+',n.get('bounds'))));print(a[2]-45,(a[1]+a[3])//2);break
+PY
+); [ -n "$xy" ] && adb shell input tap $xy; }; sleep 2; shot 5f-tafsirs
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
 tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
 need "المعاني" 5e-menu; sleep 3; shot 5g-meanings
 grep -q "معاني الكلمات الغريبة" $OUT/5g-meanings.xml && grep -q "English" $OUT/5g-meanings.xml && log "صفحة «المعاني»: معاني الكلمات وترجمات المعاني ✓" || { log "صفحة المعاني لم تظهر ✗"; FAIL=1; }
-tap_text "English" 5g-meanings >/dev/null; sleep 1
+tap_text "اختر ليظهر تحت خلاصة التفسير" 5g-meanings >/dev/null || { xy=$(python3 - $OUT/5g-meanings.xml <<'PY'
+import sys,re,xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).iter('node'):
+    if 'English' in (n.get('text') or '')+(n.get('content-desc') or ''):
+        a=list(map(int,re.findall(r'\d+',n.get('bounds'))));print(a[2]-45,(a[1]+a[3])//2);break
+PY
+); [ -n "$xy" ] && adb shell input tap $xy; }; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
 tap_exact "القائمة" 5-prev; sleep 3; shot 5c-menu
 need "فهرس السور" 5c-menu; sleep 3; shot 6-index

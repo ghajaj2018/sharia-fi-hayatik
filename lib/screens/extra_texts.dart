@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../logic/extra_texts.dart';
 import '../state.dart';
 import '../util/arabic.dart';
@@ -14,7 +15,9 @@ class TafsirsScreen extends StatelessWidget {
     final ar = s.ar;
     return _ExtraList(
       title: ar ? 'التفاسير' : 'Tafsirs',
-      subtitle: ar ? 'يظهر التفسير المختار تحت «خلاصة التفسير» عند الضغط على الآية' : 'The chosen tafsir appears under the main one',
+      subtitle: ar
+          ? 'اضغط اسم التفسير لتقرأه. والدائرة ✓ تختار التفسير الذي يظهر تحت «خلاصة التفسير» عند الضغط على الآية'
+          : 'Tap a tafsir to read it; the circle picks the one shown under the main tafsir',
       icon: Icons.menu_book_rounded,
       head: Card(
         color: const Color(0xFFEEF6EF),
@@ -41,7 +44,9 @@ class MeaningsScreen extends StatelessWidget {
     final ar = s.ar;
     return _ExtraList(
       title: ar ? 'المعاني' : 'Meanings',
-      subtitle: ar ? 'معاني الكلمات، وترجمات معاني القرآن تحت الآية في صفحة التفسير' : 'Word meanings and translations under the ayah',
+      subtitle: ar
+          ? 'اضغط الترجمة لتقرأها. والدائرة ✓ تختار الترجمة التي تظهر تحت الآية في صفحة التفسير'
+          : 'Tap a translation to read it; the circle picks the one shown under the ayah',
       icon: Icons.translate_rounded,
       head: Card(
         child: SwitchListTile(
@@ -119,19 +124,25 @@ class _ExtraListState extends State<_ExtraList> {
                 Card(
                   color: widget.selected == x.id ? const Color(0xFFEEF6EF) : null,
                   child: ListTile(
-                    onTap: () => widget.onSelect(widget.selected == x.id ? null : x.id),
-                    leading: Icon(widget.selected == x.id ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                        color: widget.selected == x.id ? const Color(0xFFC9A227) : Theme.of(context).hintColor),
+                    // أمر المالك (١٠ ديسمبر ٦:٣٨ ص): «اجعل التفاسير تفتح يقرأ منها» — الضغط يفتح التفسير للقراءة
+                    onTap: () => go(context, ExtraReaderScreen(source: x)),
+                    // والدائرة وحدها تختار ما يظهر تحت «خلاصة التفسير»
+                    leading: IconButton(
+                      tooltip: ar ? 'اختر ليظهر تحت خلاصة التفسير' : 'Show under the main tafsir',
+                      onPressed: () => widget.onSelect(widget.selected == x.id ? null : x.id),
+                      icon: Icon(widget.selected == x.id ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                          color: widget.selected == x.id ? const Color(0xFFC9A227) : Theme.of(context).hintColor),
+                    ),
                     title: Text(x.ar, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(_busy == x.id
                         ? (ar ? 'جارٍ التحميل… ${digits(_done, true)} من ١١٤ سورة' : 'Downloading… $_done/114')
                         : (_saved[x.id] ?? 0) == 114
-                            ? (ar ? 'محمّل — يعمل دون إنترنت' : 'Saved offline')
-                            : (ar ? 'يُنزَّل عند فتح الآية، أو حمّله كاملاً' : 'Loads when needed')),
+                            ? (ar ? 'محمّل — اضغط لتقرأه دون إنترنت' : 'Saved offline — tap to read')
+                            : (ar ? 'اضغط لتقرأه (يحتاج الإنترنت)، أو حمّله كاملاً' : 'Tap to read, or download')),
                     trailing: _busy == x.id
                         ? IconButton(tooltip: ar ? 'إيقاف' : 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: () => _cancel = true)
                         : (_saved[x.id] ?? 0) == 114
-                            ? const Icon(Icons.offline_pin_rounded, color: Color(0xFF2E7D32))
+                            ? Icon(Icons.chrome_reader_mode_rounded, color: const Color(0xFF2E7D32), semanticLabel: ar ? 'اقرأ' : 'Read')
                             : IconButton(tooltip: ar ? 'تحميل' : 'Download', icon: const Icon(Icons.download_for_offline_outlined), onPressed: _busy == null ? () => _download(x) : null),
                   ),
                 ),
@@ -181,5 +192,170 @@ class ExtraTextsCards extends StatelessWidget {
           ),
         ),
     ]);
+  }
+}
+
+/// قراءة تفسير أو ترجمة (أمر المالك ١٠ ديسمبر ٦:٣٨ ص): فهرس السور، ثم آيات السورة وتحت كل آية نصّ المصدر.
+class ExtraReaderScreen extends StatelessWidget {
+  final ExtraSource source;
+  const ExtraReaderScreen({super.key, required this.source});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final surahs = s.repo.surahs;
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(
+              title: source.ar,
+              subtitle: ar ? 'اختر السورة لتقرأ ${source.kind == ExtraKind.translation ? 'ترجمة معانيها' : 'تفسيرها'}' : 'Choose a surah',
+              icon: source.kind == ExtraKind.translation ? Icons.translate_rounded : Icons.menu_book_rounded,
+              topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.fromLTRB(8, 8, 8, MediaQuery.paddingOf(context).bottom + 8),
+              itemCount: surahs.length,
+              itemBuilder: (c, i) {
+                final su = surahs[i];
+                return ListTile(
+                  leading: CircleAvatar(radius: 17, backgroundColor: const Color(0xFFEEF6EF), child: Text(digits(su.number, ar), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0E5A32)))),
+                  title: Text(ar ? 'سورة ${su.nameAr}' : su.nameEn, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(ar ? '${digits(su.ayahCount, true)} آية' : '${su.ayahCount} ayahs'),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () => go(context, ExtraSurahScreen(source: source, surah: su.number)),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class ExtraSurahScreen extends StatefulWidget {
+  final ExtraSource source;
+  final int surah;
+  const ExtraSurahScreen({super.key, required this.source, required this.surah});
+  @override
+  State<ExtraSurahScreen> createState() => _ExtraSurahScreenState();
+}
+
+class _ExtraSurahScreenState extends State<ExtraSurahScreen> {
+  late Future<Map<int, String>?> _f;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _load();
+    }
+  }
+
+  void _load() {
+    final repo = AppScope.of(context).repo;
+    // نص المصدر (من الجهاز إن حُمِّل، وإلا من الإنترنت)، ونص الآيات من المصحف إن لم يكن على الجهاز
+    _f = Future.wait([ExtraTexts.surah(widget.source, widget.surah), repo.ensureSurah(widget.surah)]).then((r) => r[0] as Map<int, String>?);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final x = widget.source;
+    final su = s.repo.surah(widget.surah);
+    final hint = Theme.of(context).hintColor;
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(title: ar ? 'سورة ${su.nameAr}' : su.nameEn, subtitle: x.ar, icon: Icons.menu_book_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: FutureBuilder<Map<int, String>?>(
+              future: _f,
+              builder: (c, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(ar ? 'جارٍ فتح ${x.ar}…' : 'Opening…'),
+                  ]));
+                }
+                final m = snap.data;
+                if (m == null || m.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.wifi_off_rounded, size: 40, color: hint),
+                        const SizedBox(height: 10),
+                        Text(ar ? 'هذه السورة غير محمّلة على الجهاز، وتحتاج اتصالاً بالإنترنت أول مرة.' : 'Not saved yet; needs internet the first time.', textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(onPressed: () => setState(_load), icon: const Icon(Icons.refresh_rounded), label: Text(ar ? 'أعد المحاولة' : 'Retry')),
+                      ]),
+                    ),
+                  );
+                }
+                final n = su.ayahCount;
+                return ListView.builder(
+                  padding: EdgeInsets.fromLTRB(10, 10, 10, MediaQuery.paddingOf(context).bottom + 10),
+                  itemCount: n + 1,
+                  itemBuilder: (c, i) {
+                    if (i == n) {
+                      // التنقل بين السور
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(children: [
+                          if (widget.surah > 1)
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ExtraSurahScreen(source: x, surah: widget.surah - 1))),
+                                child: Text(ar ? 'السورة السابقة' : 'Previous surah'),
+                              ),
+                            ),
+                          if (widget.surah > 1 && widget.surah < 114) const SizedBox(width: 10),
+                          if (widget.surah < 114)
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ExtraSurahScreen(source: x, surah: widget.surah + 1))),
+                                child: Text(ar ? 'السورة التالية' : 'Next surah'),
+                              ),
+                            ),
+                        ]),
+                      );
+                    }
+                    final a = i + 1;
+                    final ayah = s.repo.ayahText(widget.surah, a);
+                    final text = m[a];
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(
+                            ayah == null ? (ar ? 'الآية ${digits(a, true)}' : 'Ayah $a') : '﴿$ayah﴾ (${digits(a, true)})',
+                            textDirection: TextDirection.rtl,
+                            style: GoogleFonts.amiri(fontSize: 20, height: 1.9, fontWeight: FontWeight.w700, color: const Color(0xFF0E5A32)),
+                          ),
+                          const Divider(height: 18),
+                          if (text != null)
+                            SelectableText(text, textDirection: x.rtl ? TextDirection.rtl : TextDirection.ltr, style: TextStyle(fontSize: x.rtl ? 16.5 : 15.5, height: 1.9))
+                          else
+                            Text(ar ? 'تفسيرها مع الآية التي قبلها.' : 'Explained with the previous ayah.', style: TextStyle(color: hint)),
+                        ]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }
