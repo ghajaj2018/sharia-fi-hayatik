@@ -27,7 +27,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     });
   }
 
-  void _open(int page) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: page)));
+  // أمر المالك (١٠ ديسمبر ١١:٠٨ ص): العلامة تعود إلى الآية نفسها مظلَّلة، لا إلى الصفحة فقط
+  void _open(int page, int surah, int ayah) =>
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: page, focus: (surah, ayah))));
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     subtitle: Text(s.ar
                         ? '${name(stop.$1)} – الآية ${digits(stop.$2, true)} – صفحة ${digits(stop.$3, true)}'
                         : '${name(stop.$1)} ${stop.$2} – page ${stop.$3}'),
-                    trailing: OutlinedButton(onPressed: () => _open(stop.$3), child: Text(s.ar ? 'انتقل إليها' : 'Go')),
+                    trailing: OutlinedButton(onPressed: () => _open(stop.$3, stop.$1, stop.$2), child: Text(s.ar ? 'انتقل إليها' : 'Go')),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -84,7 +86,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 Card(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => _open(b.$3),
+                    onTap: () => _open(b.$3, b.$1, b.$2),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

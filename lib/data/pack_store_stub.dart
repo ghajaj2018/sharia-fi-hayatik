@@ -4,3 +4,4 @@ Future<String?> read() async => null;
 Future<void> write(String body) async {}
 Future<String?> readKey(String key) async => null;
 Future<void> writeKey(String key, String body) async {}
+Future<Set<String>> keys() async => const {};

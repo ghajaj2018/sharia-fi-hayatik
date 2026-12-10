@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -123,7 +124,8 @@ String cleanText(String t) => t.replaceAll(_tags, ' ').replaceAll('&nbsp;', ' ')
 List<Object> searchBodies(Map<String, Object> a) {
   final nq = a['q'] as String;
   final manar = a['manar'] as bool;
-  final bodies = (a['bodies'] as List).cast<String>();
+  final raw = a['bodies'] as List;
+  final bodies = [for (final b in raw) b is Uint8List ? utf8.decode(b, allowMalformed: true) : b as String];
   final surahs = (a['surahs'] as List).cast<int>();
   final out = <Object>[0];
   var total = 0;
@@ -162,22 +164,25 @@ List<TafsirHit> _hits(List<Object> r) => [
     ];
 
 class TafsirSearch {
-  static List<String>? _manarBodies;
+  static List<Object>? _manarBodies;
   static final _client = http.Client();
 
   /// نصوص تفسير الشيخ وحيد للسور كلها (النسخة المصحَّحة المحفوظة إن وُجدت، وإلا المدمجة).
-  static Future<List<String>> _manar() async {
+  /// تُقرأ ملفات السور بايتات (دون فكّها هنا)، ويُفكّ نصها داخل خيط البحث، فأول بحث سريع أيضاً.
+  static Future<List<Object>> _manar() async {
     if (_manarBodies != null) return _manarBodies!;
-    final l = <String>[];
+    final saved = await store.keys();
+    final l = <Object>[];
     for (var s = 1; s <= 114; s++) {
       final n = s.toString().padLeft(3, '0');
-      String? b;
-      try {
-        b = await store.readKey('manar_$n');
-      } catch (_) {}
-      try {
-        b ??= await rootBundle.loadString('assets/manar/$n.json');
-      } catch (_) {}
+      Object? b;
+      if (saved.contains('manar_$n')) b = await store.readKey('manar_$n');
+      if (b == null) {
+        try {
+          final d = await rootBundle.load('assets/manar/$n.json');
+          b = d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
+        } catch (_) {}
+      }
       l.add(b ?? '{}');
     }
     return _manarBodies = l;
@@ -195,10 +200,12 @@ class TafsirSearch {
 
     // ٢) بقية التفاسير ثم معاني الكلمات ثم الترجمات بكل اللغات
     final skipped = <ExtraSource>[];
+    final saved = await store.keys(); // قراءة المجلد مرة واحدة
     for (final x in [...extraTafsirs, extraGharib, ...extraTranslations]) {
       yield TafsirSearchEvent(searching: x.ar);
       final bodies = <String>[], surahs = <int>[];
       for (var s = 1; s <= 114; s++) {
+        if (!saved.contains(ExtraTexts.keyOf(x, s))) continue;
         final b = await store.readKey(ExtraTexts.keyOf(x, s));
         if (b != null) {
           bodies.add(b);
@@ -240,7 +247,7 @@ class TafsirSearch {
   static Future<List<TafsirHit>?> _online(ExtraSource x, String query, String nq, Set<int> saved) async {
     try {
       final url = 'https://api.alquran.cloud/v1/search/${Uri.encodeComponent(query.trim())}/all/${x.id}';
-      final res = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+      final res = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
       if (res.statusCode == 404) return const [];
       if (res.statusCode != 200) return null;
       final j = jsonDecode(utf8.decode(res.bodyBytes));

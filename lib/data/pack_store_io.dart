@@ -39,3 +39,16 @@ Future<void> writeKey(String key, String body) async {
   await tmp.writeAsString(body, flush: true);
   await tmp.rename(f.path);
 }
+
+/// أسماء الملفات المحفوظة (دون «.json») بقراءة المجلد مرة واحدة، بدل فحص كل ملف على حدة.
+Future<Set<String>> keys() async {
+  try {
+    final d = Directory((await getApplicationSupportDirectory()).path);
+    return {
+      for (final e in d.listSync(followLinks: false))
+        if (e is File && e.path.endsWith('.json')) e.uri.pathSegments.last.replaceAll(RegExp(r'\.json$'), '')
+    };
+  } catch (_) {
+    return const {};
+  }
+}
