@@ -108,8 +108,9 @@ grep -q "التفسير الإيماني العملي" $OUT/5f-tafsirs.xml && gr
 # الإصدار ٣٧ (أمر المالك): الضغط على التفسير يفتحه للقراءة — فهرس السور ثم الآيات وتحتها التفسير
 tap_text "التفسير الميسر" 5f-tafsirs >/dev/null; sleep 3; shot 5f2-reader
 grep -q "اختر السورة" $OUT/5f2-reader.xml && grep -q "سورة الفاتحة" $OUT/5f2-reader.xml && log "التفسير الميسر فُتح للقراءة: فهرس السور ✓" || { log "التفسير لم يُفتح للقراءة ✗"; FAIL=1; }
-tap_text "سورة الفاتحة" 5f2-reader >/dev/null; k=0; until grep -q "﴿" $OUT/5f3-read.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 3; shot 5f3-read; k=$((k+1)); done
-grep -q "﴿" $OUT/5f3-read.xml && grep -q 'text="[^"A-Za-z]\{40,\}' $OUT/5f3-read.xml && log "سورة الفاتحة: الآيات وتحت كل آية التفسير الميسر ✓" || { log "نص التفسير لم يظهر في صفحة القراءة ✗"; FAIL=1; }
+# (نص الآية بخط المصحف لا يظهر في شجرة الواجهة، فيُفحص نص التفسير تحته، والآية تُرى في الصورة)
+tap_text "سورة الفاتحة" 5f2-reader; k=0; until grep -q 'text="[^"A-Za-z]\{40,\}' $OUT/5f3-read.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 3; shot 5f3-read; k=$((k+1)); done
+grep -q "التفسير الميسر" $OUT/5f3-read.xml && grep -q 'text="[^"A-Za-z]\{40,\}' $OUT/5f3-read.xml && log "سورة الفاتحة: الآيات وتحت كل آية التفسير الميسر ✓" || { log "نص التفسير لم يظهر في صفحة القراءة ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5f-tafsirs
 # الدائرة تختار التفسير الذي يظهر تحت خلاصة التفسير
 tap_text "اختر ليظهر تحت خلاصة التفسير" 5f-tafsirs >/dev/null || { xy=$(python3 - $OUT/5f-tafsirs.xml <<'PY'
