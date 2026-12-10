@@ -38,17 +38,7 @@ class AppPage extends StatelessWidget {
                 // لكل جزء عقدة وصول مستقلة، حتى لا تندمج النصوص في حقل البحث (لقارئ الشاشة والاختبار)
                 for (final c in children) Semantics(container: true, child: c),
                 const Divider(height: 40),
-                Semantics(container: true, child: Center(
-                  child: Column(children: [
-                    Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-                    Text(s.t('waqf'), textAlign: TextAlign.center),
-                    const SizedBox(height: 8),
-                    Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
-                    Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
-                    const SizedBox(height: 6),
-                    Text(s.t('rights')),
-                  ]),
-                )),
+                const CreditFooter(),
               ]),
             ),
           ),
@@ -347,5 +337,30 @@ class Bullets extends StatelessWidget {
           ]),
         ),
     ]);
+  }
+}
+
+
+/// تذييل «تعلّم، وافهم، واعمل — وقفٌ لله تعالى — حول البرنامج — جميع الحقوق محفوظة».
+/// يظهر أسفل الصفحات الداخلية، وأسفل الواجهة الرئيسية (أمر المالك ١١ ديسمبر ١٢:٣١ ص).
+class CreditFooter extends StatelessWidget {
+  const CreditFooter({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return Semantics(
+      container: true,
+      child: Center(
+        child: Column(children: [
+          Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+          Text(s.t('waqf'), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
+          Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
+          const SizedBox(height: 6),
+          Text(s.t('rights')),
+        ]),
+      ),
+    );
   }
 }
