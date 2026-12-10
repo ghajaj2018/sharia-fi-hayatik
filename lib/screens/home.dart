@@ -97,6 +97,10 @@ class HomeScreen extends StatelessWidget {
                   if (v != null) _VerseOfDay(surah: v.$1, ayah: v.$2),
                   if (s.lastRead != null && canOpen(r, s.lastRead!))
                     ItemRow(badge: '↩', title: s.t('continue'), subtitle: refTitle(s, s.lastRead!), onTap: () => openRef(context, s.lastRead!)),
+                  // أمر المالك (١١ ديسمبر ١٢:٣١ ص): تذييل «حول البرنامج» في أسفل الواجهة الرئيسية
+                  const Divider(height: 40),
+                  const CreditFooter(),
+                  const SizedBox(height: 24),
                 ]),
               ),
             ),
