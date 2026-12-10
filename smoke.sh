@@ -101,6 +101,17 @@ ok=1; for w in "لون المصحف" "التفاسير"; do grep -q "$w" $OUT/5c
 [ $ok = 1 ] && log "القائمة كلها ظاهرة على الشاشة، ومنها «لون المصحف» و«التفاسير» ✓" || FAIL=1
 grep -q "أنت في صفحة [^\"]* – سورة " $OUT/5c-menu.xml && log "تحت «القرآن (المصحف)»: $(grep -o 'أنت في صفحة [^"&]*' $OUT/5c-menu.xml | head -1) ✓" || { log "سطر الصفحة واسم السورة لم يظهر ✗"; FAIL=1; }
 adb shell input swipe 300 700 300 1800 400; sleep 2; shot 5c-menu
+# الإصدار ٣٩ (أمر المالك ١٠ ديسمبر ١١:٤٩ ص): «أحزاب القرآن» و«المفضلة» في القائمة
+ok=1; for w in "أحزاب القرآن" "المفضلة"; do grep -q "$w" $OUT/5c-menu.xml || { ok=0; log "«$w» ليس في قائمة القرآن ✗"; }; done
+[ $ok = 1 ] && log "قائمة القرآن فيها «أحزاب القرآن» و«المفضلة» ✓" || FAIL=1
+need "أحزاب القرآن" 5c-menu; sleep 3; shot 5k-hizb
+grep -q "الحزب ١٢" $OUT/5k-hizb.xml && grep -q "صفحة ١١٢" $OUT/5k-hizb.xml && log "صفحة «أحزاب القرآن»: الحزب ١٢ في صفحة ١١٢ ✓" || { log "صفحة الأحزاب لم تظهر ✗"; FAIL=1; }
+tap_text "الحزب ١٢" 5k-hizb >/dev/null; sleep 4; shot 5k2-hizb-page
+grep -q "المائدة" $OUT/5k2-hizb-page.xml && log "الحزب ١٢ فتح المصحف على سورة المائدة ✓" || { log "الضغط على الحزب لم يفتح صفحته ✗"; FAIL=1; }
+tap_exact "القائمة" 5k2-hizb-page; sleep 2; shot 5k3-menu; need "أحزاب القرآن" 5k3-menu; sleep 3; shot 5k-hizb; tap_text "الحزب ١" 5k-hizb >/dev/null; sleep 4; shot 5-prev
+tap_exact "القائمة" 5-prev; sleep 2; shot 5k3-menu; need "المفضلة" 5k3-menu; sleep 3; shot 5k4-fav
+grep -q -E "لا توجد آيات في المفضلة|أزل من المفضلة" $OUT/5k4-fav.xml && log "صفحة «المفضلة» تفتح ✓" || { log "صفحة المفضلة لم تفتح ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
 # الإصدار ٣٤: «التفاسير» و«المعاني» من القائمة
 tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
 need "التفاسير" 5e-menu; sleep 3; shot 5f-tafsirs

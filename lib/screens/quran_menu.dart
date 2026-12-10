@@ -68,9 +68,21 @@ class QuranMenu extends StatelessWidget {
                 final p = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const JuzScreen()));
                 if (p != null) goPage(p);
               }),
+              // أمر المالك (١٠ ديسمبر ١١:٤٩ ص): «أحزاب القرآن» في قائمة المصحف
+              item(Icons.view_comfy_alt_rounded, const Color(0xFF00695C), ar ? 'أحزاب القرآن' : 'Hizbs', sub: ar ? '٦٠ حزباً' : '60 hizbs', onTap: () async {
+                close();
+                final p = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const HizbScreen()));
+                if (p != null) goPage(p);
+              }),
               item(Icons.bookmark_rounded, const Color(0xFFB8860B), ar ? 'العلامة المرجعية' : 'Bookmarks', onTap: () {
                 close();
                 go(context, const BookmarksScreen());
+              }),
+              // أمر المالك (١٠ ديسمبر ١١:٤٩ ص): «المفضلة» — الآيات المميَّزة بالنجمة من قائمة الآية في المصحف
+              item(Icons.star_rounded, const Color(0xFFE0A100), ar ? 'المفضلة' : 'Favourites',
+                  sub: ar ? '${digits(s.favorites.where((f) => f.startsWith('ayah:')).length, true)} آية' : null, onTap: () {
+                close();
+                go(context, const QuranFavoritesScreen());
               }),
               item(Icons.repeat_rounded, const Color(0xFF6A1B9A), ar ? 'التحفيظ' : 'Memorize', onTap: () {
                 close();
@@ -251,6 +263,126 @@ class KhatmaScreen extends StatelessWidget {
                 label: Text(ar ? 'ابدأ ختمة جديدة' : 'Start a new khatma'),
               ),
             ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// الأحزاب الستون: الضغط يفتح أول صفحة في الحزب.
+class HizbScreen extends StatelessWidget {
+  const HizbScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    String surahAt(int page) {
+      var n = 1;
+      for (var i = 0; i < surahStartPage.length; i++) {
+        if (surahStartPage[i] <= page) n = i + 1;
+      }
+      return s.repo.surah(n).name(ar);
+    }
+
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(title: ar ? 'أحزاب القرآن' : 'Hizbs', subtitle: ar ? 'اضغط الحزب لتفتح أول صفحة فيه' : 'Tap a hizb to open it', icon: Icons.view_comfy_alt_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: GridView.count(
+              padding: EdgeInsets.fromLTRB(12, 12, 12, MediaQuery.paddingOf(context).bottom + 12),
+              crossAxisCount: 3,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.15,
+              children: [
+                for (var h = 1; h <= 60; h++)
+                  Card(
+                    color: h.isOdd ? const Color(0xFFEEF6EF) : null,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(context, hizbStartPage[h - 1]),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Text(ar ? 'الحزب ${digits(h, true)}' : 'Hizb $h', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                          Text(ar ? 'الجزء ${digits((h + 1) ~/ 2, true)}' : 'Juz ${(h + 1) ~/ 2}', style: const TextStyle(fontSize: 12, color: Color(0xFF0E5A32), fontWeight: FontWeight.w700)),
+                          Text(surahAt(hizbStartPage[h - 1]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+                          Text(ar ? 'صفحة ${digits(hizbStartPage[h - 1], true)}' : 'Page ${hizbStartPage[h - 1]}', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// المفضلة: الآيات التي ميّزها المستخدم بالنجمة؛ الضغط يفتح المصحف على الآية نفسها مظلَّلة.
+class QuranFavoritesScreen extends StatelessWidget {
+  const QuranFavoritesScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final ar = s.ar;
+    final favs = <(int, int)>[
+      for (final f in s.favorites)
+        if (f.startsWith('ayah:') && f.split(':').length == 3) (int.tryParse(f.split(':')[1]) ?? 0, int.tryParse(f.split(':')[2]) ?? 0)
+    ].where((x) => x.$1 > 0 && x.$2 > 0).toList()
+      ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+    return Scaffold(
+      body: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          PageHeader(title: ar ? 'المفضلة' : 'Favourites', subtitle: ar ? 'اضغط الآية لتفتحها في المصحف' : 'Tap an ayah to open it', icon: Icons.star_rounded, topInset: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: favs.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        ar ? 'لا توجد آيات في المفضلة بعد.\nاضغط أي آية في المصحف، ثم «المفضلة» ☆.' : 'No favourites yet. Tap an ayah in the mushaf, then the star.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(height: 1.8),
+                      ),
+                    ),
+                  )
+                : ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, MediaQuery.paddingOf(context).bottom + 12), children: [
+                    for (final (su, a) in favs)
+                      Card(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => Navigator.of(context, rootNavigator: true)
+                              .push(MaterialPageRoute(builder: (_) => MushafScreen(page: startPageOf(su), focus: (su, a)))),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              Row(children: [
+                                const Icon(Icons.star_rounded, color: Color(0xFFE0A100), size: 20),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(ar ? '${s.repo.surah(su).nameAr} – آية ${digits(a, true)}' : '${s.repo.surah(su).nameEn} $a',
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                                ),
+                                IconButton(
+                                  tooltip: ar ? 'أزل من المفضلة' : 'Remove',
+                                  icon: const Icon(Icons.close_rounded, color: Color(0xFFC62828)),
+                                  onPressed: () => s.toggleFav('ayah:$su:$a'),
+                                ),
+                              ]),
+                              if (s.repo.ayahText(su, a) != null)
+                                Text(s.repo.ayahText(su, a)!, textDirection: TextDirection.rtl, maxLines: 3, overflow: TextOverflow.ellipsis, style: quranStyle(20, context)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                  ]),
           ),
         ]),
       ),

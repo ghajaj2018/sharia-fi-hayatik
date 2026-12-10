@@ -34,4 +34,31 @@ void main() {
     expect(e.contains("'مقدمة التفسير'"), isTrue);
     expect(File('lib/data/manar.dart').readAsStringSync().contains('static List<AyahTafsir> units(int s)'), isTrue);
   });
+
+  test('«أحزاب القرآن» و«المفضلة» في قائمة المصحف', () {
+    final m = File('lib/screens/quran_menu.dart').readAsStringSync();
+    expect(m.indexOf("'الأجزاء'") < m.indexOf("'أحزاب القرآن'"), isTrue);
+    expect(m.indexOf("'العلامة المرجعية'") < m.indexOf("'المفضلة'"), isTrue);
+    expect(m.contains('class HizbScreen'), isTrue);
+    expect(m.contains('class QuranFavoritesScreen'), isTrue);
+    expect(m.contains('MushafScreen(page: startPageOf(su), focus: (su, a))'), isTrue);
+  });
+
+  test('صفحات الأحزاب الستين: الحزب الفردي أول الجزء، والصفحات متزايدة', () {
+    final src = File('lib/logic/mushaf.dart').readAsStringSync();
+    List<int> nums(String name) {
+      final i = src.indexOf('const $name = <int>[');
+      return RegExp(r'\d+').allMatches(src.substring(src.indexOf('[', i), src.indexOf('];', i))).map((m) => int.parse(m[0]!)).toList();
+    }
+
+    final h = nums('hizbStartPage'), j = nums('juzStartPage');
+    expect(h.length, 60);
+    for (var i = 0; i < 30; i++) {
+      expect(h[2 * i], j[i]);
+    }
+    for (var i = 1; i < 60; i++) {
+      expect(h[i] > h[i - 1], isTrue);
+    }
+    expect(h[11], 112); // المائدة ٢٧
+  });
 }
