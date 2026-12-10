@@ -23,6 +23,8 @@ import 'books.dart';
 import 'book_index.dart';
 import 'smart_search.dart';
 import 'zakat.dart';
+import 'learn.dart';
+import 'settings.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
 TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = FontWeight.w700, double? height}) => ar
@@ -70,20 +72,31 @@ class HomeScreen extends StatelessWidget {
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
                   const _SmartCard(),
                   const SizedBox(height: 14),
+                  // ترتيب الأيقونات كلٌّ في موضعه (أمر المالك ١٠ ديسمبر ١١:٥٢ ص، وأكّده ١١ ديسمبر ١٢:٣٥ ص؛ الصورة المقترحة الأولى)،
+                  // وما فوق «الصلاة» لا يتغيّر
                   _Head(s.ar ? 'الصلاة' : 'Prayer'),
                   _Grid(items: [
                     _It(Icons.campaign_rounded, 0xFF00897B, s.t('q_adhan'), () => go(context, const AdhanScreen())),
                     _It(Icons.access_time_filled_rounded, 0xFF2E7D32, s.t('q_prayer'), () => go(context, const PrayerScreen())),
                     _It(Icons.explore_rounded, 0xFFD84315, s.t('q_qibla'), () => go(context, const QiblaScreen())),
-                    _It(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => go(context, const HijriScreen())),
+                    _It(Icons.location_on_rounded, 0xFF1565A8, s.ar ? 'المساجد القريبة' : 'Mosques nearby', () => go(context, const MosquesScreen())),
                   ]),
                   const SizedBox(height: 14),
-                  _Head(s.ar ? 'الذكر والدعاء' : 'Remembrance'),
+                  _Head(s.ar ? 'الذكر والتعلّم' : 'Remembrance & learning'),
                   _Grid(items: [
                     _It(Icons.wb_twilight_rounded, 0xFFEF6C00, s.t('q_adhkar'), () => go(context, const AdhkarScreen())),
                     _It(Icons.radio_button_checked_rounded, 0xFF00838F, s.ar ? 'المسبحة الإلكترونية' : 'Tasbih', () => go(context, const TasbihScreen())),
+                    _It(Icons.school_rounded, 0xFF0E7A45, s.ar ? 'تعلّم' : 'Learn', () => go(context, const LearnHubScreen(hub: 'learn'))),
+                    _It(Icons.mosque_rounded, 0xFF8A4B0F, s.ar ? 'الحج والعمرة' : 'Hajj & Umrah', () => go(context, const LearnHubScreen(hub: 'hajj'))),
+                  ]),
+                  const SizedBox(height: 14),
+                  _Head(s.ar ? 'أدوات' : 'Tools'),
+                  _Grid(items: [
+                    _It(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => go(context, const HijriScreen())),
                     _It(Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => go(context, const ZakatScreen())),
                     _It(Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => go(context, const AskScreen())),
+                    _It(Icons.settings_rounded, 0xFF546E7A, s.ar ? 'الإعدادات' : 'Settings',
+                        () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
                   ]),
                   const SizedBox(height: 14),
                   _Head(s.ar ? 'مكتبتي' : 'My library'),
