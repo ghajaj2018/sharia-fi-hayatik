@@ -64,7 +64,7 @@ void main() {
 
   test('القائمة العامة: زر في الركن الأيسر، والأقسام تتفرّع، وفيها الإعدادات', () {
     final g = File('lib/screens/general_menu.dart').readAsStringSync();
-    for (final w in ['القرآن الكريم', 'الأحاديث النبوية', 'صحيح الآداب الإسلامية', 'بداية المتفقه', 'البحث الذكي', 'الصلاة', 'الذكر والدعاء', 'تعلّم', 'مكتبتي', 'الإعدادات']) {
+    for (final w in ['القرآن الكريم', 'الأحاديث النبوية', 'صحيح الآداب الإسلامية', 'بداية المتفقه', 'الصلاة', 'الذكر والدعاء', 'تعلّم', 'مكتبتي', 'الإعدادات']) {
       expect(g.contains("'$w'"), isTrue, reason: w);
     }
     expect(g.contains("'أحزاب القرآن'") && g.contains("'البحث في كل التفاسير'"), isTrue);
@@ -74,5 +74,20 @@ void main() {
     // النصف العلوي كما هو: الجرس والبحث والملف الشخصي باقية
     expect(h.contains("hot(.067, s.t('notif')"), isTrue);
     expect(h.contains("hot(.141, s.t('search')"), isTrue);
+  });
+
+  test('القائمة العامة: زر في الركن الأيسر، والأقسام تتفرّع', () {
+    final g = File('lib/screens/general_menu.dart').readAsStringSync();
+    for (final w in ['القرآن الكريم', 'الأحاديث النبوية', 'صحيح الآداب الإسلامية', 'بداية المتفقه', 'الصلاة', 'الذكر والدعاء', 'تعلّم', 'مكتبتي', 'الإعدادات']) {
+      expect(g.contains("'$w', ["), isTrue, reason: w);
+    }
+    expect(g.contains("'البحث الذكي', const [], open:"), isTrue); // يُفتح مباشرة
+    for (final w in ['أحزاب القرآن', 'البحث في كل التفاسير', 'الكتب الستة', 'المساجد القريبة', 'حاسبة الزكاة']) {
+      expect(g.contains("'$w'"), isTrue, reason: w);
+    }
+    expect(g.contains('Alignment.centerLeft'), isTrue); // تُفتح من اليسار
+    final home = File('lib/screens/home.dart').readAsStringSync();
+    expect(home.contains('GeneralMenuButton(size:'), isTrue);
+    expect(home.contains("hot(.067, s.t('notif')"), isTrue); // الجرس والبحث كما هما
   });
 }
