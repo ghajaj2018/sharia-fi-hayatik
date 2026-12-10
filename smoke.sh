@@ -40,7 +40,8 @@ grep -q "فقه المعاملات" $OUT/1-home.xml && { log "أيقونة فق�
 grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقسام بالأيقونات ظاهرة ✓" || log "شبكة الأقسام لم تظهر كاملة في أول الشاشة (تنبيه)"
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
 # الإصدار ٣٩ (أمر المالك ١٠ ديسمبر، الصورة المعتمدة ١٢:٠١ م): زر القائمة العامة في الركن الأيسر، والأقسام تتفرّع
-tap_text "القائمة العامة" 1-home >/dev/null; sleep 2; shot 1g-gmenu
+# (بعد تشغيل التطبيق مباشرة قد لا تكون الرئيسية مستقرة، فيُعاد الضغط حتى ٣ مرات)
+for k in 1 2 3; do tap_text "القائمة العامة" 1-home >/dev/null; sleep 2; shot 1g-gmenu; grep -q "اضغط القسم ليظهر ما فيه" $OUT/1g-gmenu.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 1-home; done
 grep -q "اضغط القسم ليظهر ما فيه" $OUT/1g-gmenu.xml && grep -q "الإعدادات" $OUT/1g-gmenu.xml && log "القائمة العامة تُفتح من الركن الأيسر ✓" || { log "القائمة العامة لم تُفتح ✗"; FAIL=1; }
 tap_text "القرآن الكريم" 1g-gmenu >/dev/null; sleep 2; shot 1g2-gmenu-quran
 grep -q "أحزاب القرآن" $OUT/1g2-gmenu-quran.xml && grep -q "البحث في كل التفاسير" $OUT/1g2-gmenu-quran.xml && log "«القرآن الكريم» في القائمة العامة يتفرّع إلى قائمته ✓" || { log "القرآن الكريم لم يتفرّع ✗"; FAIL=1; }
@@ -48,7 +49,7 @@ tap_text "التفاسير" 1g2-gmenu-quran >/dev/null; sleep 3; shot 1g3-gmenu-
 grep -q "اضغط اسم التفسير" $OUT/1g3-gmenu-open.xml && log "فرع «التفاسير» فتح صفحته ✓" || { log "فرع التفاسير لم يفتح صفحته ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 2; shot 1-home; grep -q "الصلاة القادمة" $OUT/1-home.xml && ! grep -q "اضغط القسم" $OUT/1-home.xml && break; done
 # الإصدار ٣٩ (أمر المالك ١٠ ديسمبر، الصورة المقترحة الثانية): زر «القائمة العامة» في الركن الأيسر، والقسم يتفرّع عند الضغط
-tap_text "القائمة العامة" 1-home >/dev/null; sleep 2; shot 1g-menu
+for k in 1 2 3; do tap_text "القائمة العامة" 1-home >/dev/null; sleep 2; shot 1g-menu; grep -q "اضغط القسم ليظهر ما فيه" $OUT/1g-menu.xml && break; sleep 3; shot 1-home; done
 grep -q "اضغط القسم ليظهر ما فيه" $OUT/1g-menu.xml && grep -q "الأحاديث النبوية" $OUT/1g-menu.xml && grep -q "الإعدادات" $OUT/1g-menu.xml && log "القائمة العامة تُفتح من الركن الأيسر بالأقسام والإعدادات ✓" || { log "القائمة العامة لم تُفتح ✗"; FAIL=1; }
 tap_text "القرآن الكريم" 1g-menu >/dev/null; sleep 2; shot 1g2-menu-quran
 grep -q "أحزاب القرآن" $OUT/1g2-menu-quran.xml && grep -q "البحث في كل التفاسير" $OUT/1g2-menu-quran.xml && log "«القرآن الكريم» تفرّعت منه قائمة القرآن ✓" || { log "القسم لم يتفرّع ✗"; FAIL=1; }
