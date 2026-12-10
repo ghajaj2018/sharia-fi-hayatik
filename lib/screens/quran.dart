@@ -11,6 +11,7 @@ import '../data/tafsir_videos.dart';
 import 'downloads.dart';
 import '../data/manar.dart';
 import 'quran_search.dart';
+import 'tafsir_search.dart';
 import 'bookmarks.dart';
 import 'memorize.dart';
 import 'extra_texts.dart';
@@ -62,6 +63,16 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
           for (final w in _ideas) ActionChip(avatar: const Icon(Icons.search, size: 16), label: Text(w, style: const TextStyle(fontSize: 13)), onPressed: () => _fill(w)),
         ]),
       const SizedBox(height: 8),
+      // أمر المالك (١٠ ديسمبر ١٠:٤٠ ص): البحث في جميع التفاسير بجميع اللغات، والأهم تفسير الشيخ وحيد
+      if (q.trim().length >= 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: FilledButton.tonalIcon(
+            onPressed: () => go(context, TafsirSearchScreen(query: q.trim())),
+            icon: const Icon(Icons.manage_search_rounded),
+            label: Text(s.ar ? 'ابحث عن «${q.trim()}» في كل التفاسير والترجمات' : 'Search “${q.trim()}” in all tafsirs'),
+          ),
+        ),
       if (ayahSearch) AyahSearchResults(query: q),
       FeatureGrid(columns: 2, items: [
         Feature(Icons.format_list_numbered_rtl_rounded, 0xFF0E5A32, s.ar ? 'سور القرآن الكريم' : 'Surahs', () => go(context, const SurahListScreen()),

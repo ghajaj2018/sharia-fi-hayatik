@@ -55,6 +55,7 @@ class ExtraTexts {
   static final _mem = <String, Map<int, String>>{};
 
   static String _key(ExtraSource x, int surah) => 'x_${x.id}_$surah';
+  static String keyOf(ExtraSource x, int surah) => _key(x, surah);
 
   /// يستخرج نصوص الآيات من ردّ tafsir_api مهما كان شكله: قائمة عناصر فيها رقم الآية والنص.
   static Map<int, String> parseSpa(dynamic j) {

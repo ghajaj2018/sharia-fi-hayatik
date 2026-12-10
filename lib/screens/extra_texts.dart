@@ -4,6 +4,7 @@ import '../logic/extra_texts.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import 'tafsir_search.dart';
 
 /// «التفاسير» (أمر المالك ٩ ديسمبر، النموذج ٢): التفسير الإيماني العملي أولاً ومضمّن،
 /// ثم تفاسير تُختار وتُنزَّل للعمل دون إنترنت.
@@ -118,6 +119,8 @@ class _ExtraListState extends State<_ExtraList> {
           PageHeader(title: widget.title, subtitle: widget.subtitle, icon: widget.icon, topInset: MediaQuery.paddingOf(context).top),
           Expanded(
             child: ListView(padding: const EdgeInsets.all(12), children: [
+              // أمر المالك (١٠ ديسمبر ١٠:٤٠ ص): البحث في كل التفاسير بكل اللغات، وتفسير الشيخ وحيد أولاً
+              const TafsirSearchBox(),
               widget.head,
               if (widget.label != null) Padding(padding: const EdgeInsets.fromLTRB(6, 12, 6, 4), child: Text(widget.label!, style: const TextStyle(fontWeight: FontWeight.w800))),
               for (final x in widget.items)
@@ -238,7 +241,8 @@ class ExtraReaderScreen extends StatelessWidget {
 class ExtraSurahScreen extends StatefulWidget {
   final ExtraSource source;
   final int surah;
-  const ExtraSurahScreen({super.key, required this.source, required this.surah});
+  final int? ayah; // من نتائج البحث: تُعرض هذه الآية وحدها مع زر «اقرأ السورة كاملة»
+  const ExtraSurahScreen({super.key, required this.source, required this.surah, this.ayah});
   @override
   State<ExtraSurahScreen> createState() => _ExtraSurahScreenState();
 }
@@ -301,11 +305,22 @@ class _ExtraSurahScreenState extends State<ExtraSurahScreen> {
                   );
                 }
                 final n = su.ayahCount;
+                final only = widget.ayah;
                 return ListView.builder(
                   padding: EdgeInsets.fromLTRB(10, 10, 10, MediaQuery.paddingOf(context).bottom + 10),
-                  itemCount: n + 1,
+                  itemCount: only != null ? 2 : n + 1,
                   itemBuilder: (c, i) {
-                    if (i == n) {
+                    if (only != null && i == 1) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: FilledButton.icon(
+                          onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ExtraSurahScreen(source: x, surah: widget.surah))),
+                          icon: const Icon(Icons.chrome_reader_mode_rounded),
+                          label: Text(ar ? 'اقرأ السورة كاملة' : 'Read the whole surah'),
+                        ),
+                      );
+                    }
+                    if (only == null && i == n) {
                       // التنقل بين السور
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -328,7 +343,7 @@ class _ExtraSurahScreenState extends State<ExtraSurahScreen> {
                         ]),
                       );
                     }
-                    final a = i + 1;
+                    final a = only ?? i + 1;
                     final ayah = s.repo.ayahText(widget.surah, a);
                     final text = m[a];
                     return Card(

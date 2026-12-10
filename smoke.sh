@@ -120,6 +120,12 @@ for n in E.parse(sys.argv[1]).iter('node'):
         a=list(map(int,re.findall(r'\d+',n.get('bounds'))));print(a[2]-45,(a[1]+a[3])//2);break
 PY
 ); [ -n "$xy" ] && adb shell input tap $xy; }; sleep 2; shot 5f-tafsirs
+# الإصدار ٣٨ (أمر المالك ١٠ ديسمبر ١٠:٤٠ ص): البحث في كل التفاسير بكل اللغات — كلمة إنجليزية من خانة البحث في صفحة «التفاسير»
+tap_exact EDIT 5f-tafsirs; sleep 1; adb shell input text patience; adb shell input keyevent 66; sleep 5; shot 5h-tsearch
+k=0; while grep -q "جارٍ البحث في" $OUT/5h-tsearch.xml 2>/dev/null && [ $k -lt 30 ]; do sleep 3; shot 5h-tsearch; k=$((k+1)); done
+grep -q "البحث في كل التفاسير" $OUT/5h-tsearch.xml && grep -q "التفسير الإيماني العملي — الشيخ وحيد" $OUT/5h-tsearch.xml && log "البحث في كل التفاسير فُتح، وتفسير الشيخ وحيد أولاً ✓" || { log "صفحة البحث في كل التفاسير لم تظهر ✗"; FAIL=1; }
+grep -q 'text="English' $OUT/5h-tsearch.xml && grep -q -i "patience" $OUT/5h-tsearch.xml && log "«patience» وُجدت في الترجمة الإنجليزية ✓" || log "لم تظهر نتائج الترجمة الإنجليزية (تنبيه: تحتاج الإنترنت لأنها غير محمّلة)"
+for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5f-tafsirs; grep -q "اضغط اسم التفسير" $OUT/5f-tafsirs.xml && break; done
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 5-prev
 tap_exact "القائمة" 5-prev; sleep 2; adb shell input swipe 300 1800 300 700 400; sleep 2; shot 5e-menu
 need "المعاني" 5e-menu; sleep 3; shot 5g-meanings
@@ -358,6 +364,13 @@ grep -q "الآيات: " $OUT/92-qsearch.xml && grep -q "خلاصة التفسي
 for i in 1 2; do adb shell input swipe 540 1700 540 600 300; sleep 1; done; shot 93-qsearch2
 grep -q -E "رسالة الآية إليك|التطبيق العملي" $OUT/93-qsearch2.xml && log "نتيجة البحث فيها رسالة الآية والتطبيق العملي ✓" || log "رسالة الآية والتطبيق لم يظهرا في الصورة (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 94-home
+# الإصدار ٣٨: من صفحة «القرآن الكريم» — زر «ابحث في كل التفاسير والترجمات»، ونتيجة من تفسير الشيخ وحيد
+need "تفسير – تطبيق" 94-home; sleep 4; shot 9a-quran
+tap_text "وقل رب زدني علما" 9a-quran >/dev/null; sleep 4; shot 9b-qsearch
+need "في كل التفاسير والترجمات" 9b-qsearch; sleep 5; shot 9c-tsearch
+k=0; while grep -q "جارٍ البحث في" $OUT/9c-tsearch.xml 2>/dev/null && [ $k -lt 30 ]; do sleep 3; shot 9c-tsearch; k=$((k+1)); done
+grep -q "التفسير الإيماني العملي — الشيخ وحيد" $OUT/9c-tsearch.xml && grep -q -E "موضع واحد|موضعان|مواضع|موضعاً" $OUT/9c-tsearch.xml && log "«وقل رب زدني علما» وُجدت في تفسير الشيخ وحيد: $(grep -o 'سورة [^"&]*الآية[^"&]*' $OUT/9c-tsearch.xml | head -1) ✓" || { log "البحث في تفسير الشيخ وحيد لم يُظهر نتيجة ✗"; FAIL=1; }
+for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 2; shot 94-home; grep -q "شرح – تطبيق" $OUT/94-home.xml && break; done
 need "شرح – تطبيق" 94-home; sleep 4; shot 95-hadith
 tap_text "إنما الأعمال بالنيات" 95-hadith >/dev/null; k=0; until grep -q "افتح الحديث" $OUT/96-hsearch.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 96-hsearch; k=$((k+1)); done; alive
 grep -q "افتح الحديث" $OUT/96-hsearch.xml && grep -q "لِكُلِّ امْرِئٍ مَا نَوَى" $OUT/96-hsearch.xml && log "بحث الأحاديث بجزء من حديث: ظهر نص الحديث كاملاً مع شرحه وتطبيقه (انظر الصورة 96) ✓" || { log "بحث الأحاديث لم يُظهر النتائج ✗"; FAIL=1; }
