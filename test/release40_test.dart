@@ -47,4 +47,16 @@ void main() {
     expect(k.contains('am.set(AlarmManager.RTC, at, p)'), isTrue); // لا يوقظ الهاتف
     expect(RegExp(r'w_hijri"[^>]*layout_marginStart="10dp"').hasMatch(x), isTrue);
   });
+
+  test('أيقونات الأقسام الأربعة بالشكل الإسلامي (النموذج «أ» الذي اختاره الشيخ وحيد)', () {
+    final h = File('lib/screens/home.dart').readAsStringSync();
+    for (final n in ['quran', 'hadith', 'adab', 'bidaya']) {
+      expect(h.contains("art: 'assets/art/isl_$n.svg'"), isTrue, reason: n);
+      final svg = File('assets/art/isl_$n.svg').readAsStringSync();
+      expect(svg.contains('<svg') && svg.contains('viewBox="0 0 100 100"'), isTrue, reason: n);
+    }
+    // المقاس كما هو (٥٤)، وبقية الأيقونات برسومها
+    expect(h.contains('SvgPicture.asset(it.art!, width: 54, height: 54)'), isTrue);
+    expect(h.contains('? Icon(it.icon, color: Colors.white, size: 30)'), isTrue);
+  });
 }
