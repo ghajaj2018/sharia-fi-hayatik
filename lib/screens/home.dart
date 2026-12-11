@@ -63,10 +63,10 @@ class HomeScreen extends StatelessWidget {
                   _Head(s.ar ? 'الأقسام' : 'Sections'),
                   _Grid(items: [
                     // الأيقونات الرئيسية الأربع بأمر الشيخ وحيد بالي
-                    _It(Icons.menu_book_rounded, 0xFF0E7A45, s.ar ? 'القرآن الكريم' : s.t('secQ'), () => go(context, const SurahIndexScreen()), sub: s.ar ? 'تفسير – تطبيق' : null, art: 'assets/art/isl_quran.svg'),
-                    _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.ar ? 'الأحاديث النبوية' : s.t('secS'), () => go(context, const BooksScreen()), sub: s.ar ? 'شرح – تطبيق' : null, art: 'assets/art/isl_hadith.svg'),
-                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_adab.svg'),
-                    _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_bidaya.svg'),
+                    _It(Icons.menu_book_rounded, 0xFF0E7A45, s.ar ? 'القرآن الكريم' : s.t('secQ'), () => go(context, const SurahIndexScreen()), sub: s.ar ? 'تفسير – تطبيق' : null, art: 'assets/art/isl_quran.png'),
+                    _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.ar ? 'الأحاديث النبوية' : s.t('secS'), () => go(context, const BooksScreen()), sub: s.ar ? 'شرح – تطبيق' : null, art: 'assets/art/isl_hadith.png'),
+                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_adab.png'),
+                    _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_bidaya.png'),
                   ]),
                   const SizedBox(height: 10),
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
@@ -343,10 +343,11 @@ class _Grid extends StatelessWidget {
                         borderRadius: BorderRadius.circular(17),
                         boxShadow: [BoxShadow(color: Color(it.color).withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3))],
                       ),
-                      // أمر الشيخ وحيد بالي (د)، اختار النموذج «أ» (١١ ديسمبر ٨:٣٨ ص): محراب بإطار ذهبي بالمقاس نفسه
+                      // أمر الشيخ وحيد بالي (د)، اختار النموذج «أ» (١١ ديسمبر ٨:٣٨ ص): محراب بإطار ذهبي بالمقاس نفسه.
+                      // صورة جاهزة (PNG بأربعة أضعاف المقاس) لا رسم متجه: الرسم المتجه أوقع الهاتف الافتراضي في الاختبار
                       child: it.art == null
                           ? Icon(it.icon, color: Colors.white, size: 30)
-                          : ClipRRect(borderRadius: BorderRadius.circular(13), child: SvgPicture.asset(it.art!, width: 54, height: 54)),
+                          : Image.asset(it.art!, width: 54, height: 54, filterQuality: FilterQuality.medium),
                     ),
                     const SizedBox(height: 7),
                     Text(it.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.25)),
