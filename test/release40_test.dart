@@ -45,7 +45,7 @@ void main() {
     expect(k.contains(r'"بقي على $nextName ${dur(nextMs - now)}"'), isTrue);
     expect(k.contains('val nextMinute = (now / 60_000L + 1) * 60_000L'), isTrue);
     expect(k.contains('am.set(AlarmManager.RTC, at, p)'), isTrue); // لا يوقظ الهاتف
-    expect(RegExp(r'w_hijri"[^>]*layout_marginStart="10dp"').hasMatch(x), isTrue);
+    expect(RegExp(r'w_hijri"[^>]*layout_marginRight="10dp"').hasMatch(x), isTrue);
   });
 
   test('أيقونات الأقسام الأربعة بالشكل الإسلامي (النموذج «أ» الذي اختاره الشيخ وحيد)', () {
