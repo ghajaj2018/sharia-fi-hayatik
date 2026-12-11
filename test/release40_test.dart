@@ -59,4 +59,13 @@ void main() {
     expect(h.contains('Image.asset(it.art!, width: 54, height: 54'), isTrue);
     expect(h.contains('? Icon(it.icon, color: Colors.white, size: 30)'), isTrue);
   });
+
+  test('مصغّرة المواقيت: الفجر في أقصى اليمين والعشاء في أقصى اليسار على كل الجوالات', () {
+    final x = File('android_extra/res/layout/prayer_widget.xml').readAsStringSync();
+    // الصفوف بترتيب ثابت من اليسار (بعض الجوالات تتجاهل RTL في المصغّرات)، فالخلية الأخيرة (الفجر) في أقصى اليمين
+    expect(x.indexOf('@+id/w_c5') < x.indexOf('@+id/w_c0'), isTrue);
+    expect(x.indexOf('@+id/w_hijri') < x.indexOf('@+id/w_place'), isTrue); // الموقع يميناً
+    expect(x.indexOf('@+id/w_left') < x.indexOf('@+id/w_since'), isTrue); // «مضى» يميناً
+    expect('android:layoutDirection="ltr"'.allMatches(x).length, 3);
+  });
 }
