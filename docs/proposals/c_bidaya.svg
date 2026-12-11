@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gbidaya" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E86DA"/><stop offset="1" stop-color="#103F8C"/></linearGradient>
+<linearGradient id="aubidaya" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7A1"/><stop offset=".5" stop-color="#E2B84C"/><stop offset="1" stop-color="#B8862B"/></linearGradient></defs>
+<path d="M85.36 85.36 L14.64 85.36 L14.64 14.64 L85.36 14.64Z" fill="url(#gbidaya)" stroke="url(#aubidaya)" stroke-width="3"/><path d="M50.00 100.00 L0.00 50.00 L50.00 0.00 L100.00 50.00Z" fill="url(#gbidaya)" stroke="url(#aubidaya)" stroke-width="3"/>
+<path d="M83.94 83.94 L16.06 83.94 L16.06 16.06 L83.94 16.06ZM50.00 98.00 L2.00 50.00 L50.00 2.00 L98.00 50.00Z" fill="url(#gbidaya)"/>
+<circle cx="50" cy="50" r="33" fill="#FFFDF5" stroke="url(#aubidaya)" stroke-width="2.6"/>
+<circle cx="50" cy="50" r="29.5" fill="none" stroke="#103F8C" stroke-width=".8" opacity=".5"/>
+<g transform="translate(50 52) scale(.8) translate(-50 -58)">
+<g>
+<path d="M58 54a8 8 0 0 1 16 0z" fill="#1F5FB8" opacity=".55"/><path d="M57 54h18v8H57z" fill="#1F5FB8" opacity=".55"/><path d="M78 44v18" stroke="#1F5FB8" stroke-width="2.2" opacity=".55"/><circle cx="78" cy="43" r="1.6" fill="#1F5FB8" opacity=".55"/>
+<path d="M27 64h32v7H27z" fill="#1F5FB8"/><path d="M27 64h4v7h-4z" fill="url(#aubidaya)"/>
+<path d="M24 72h38v10H24z" fill="#E9D8B0"/><path d="M24 72h4v10h-4z" fill="url(#aubidaya)"/>
+<path d="M44 63c0-8 1-15 4-21" stroke="#1F5FB8" stroke-width="2" fill="none"/>
+<path d="M48 44c5-6 11-6 13-5c-2 5-8 8-13 5z M46 52c-6-3-10-2-12 0c3 4 8 5 12 0z M48 47c1-7 6-11 9-11c0 6-4 10-9 11z" fill="url(#aubidaya)"/>
+</g>
+</g></svg>

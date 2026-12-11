@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="ghadith" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B07A2A"/><stop offset="1" stop-color="#6B4210"/></linearGradient>
+<linearGradient id="auhadith" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7A1"/><stop offset=".5" stop-color="#E2B84C"/><stop offset="1" stop-color="#B8862B"/></linearGradient></defs>
+<path d="M85.36 85.36 L14.64 85.36 L14.64 14.64 L85.36 14.64Z" fill="url(#ghadith)" stroke="url(#auhadith)" stroke-width="3"/><path d="M50.00 100.00 L0.00 50.00 L50.00 0.00 L100.00 50.00Z" fill="url(#ghadith)" stroke="url(#auhadith)" stroke-width="3"/>
+<path d="M83.94 83.94 L16.06 83.94 L16.06 16.06 L83.94 16.06ZM50.00 98.00 L2.00 50.00 L50.00 2.00 L98.00 50.00Z" fill="url(#ghadith)"/>
+<circle cx="50" cy="50" r="33" fill="#FFFDF5" stroke="url(#auhadith)" stroke-width="2.6"/>
+<circle cx="50" cy="50" r="29.5" fill="none" stroke="#6B4210" stroke-width=".8" opacity=".5"/>
+<g transform="translate(50 52) scale(.8) translate(-50 -58)">
+<g>
+<path d="M28 58h34v7H28z" fill="#8A5A14"/><path d="M28 58h4v7h-4z" fill="url(#auhadith)"/>
+<path d="M25 66h40v8H25z" fill="#E9D8B0"/><path d="M25 66h4v8h-4z" fill="url(#auhadith)"/>
+<path d="M23 75h44v8H23z" fill="#8A5A14"/><path d="M23 75h4v8h-4z" fill="url(#auhadith)"/>
+<path d="M66 83c0-4 2-6 6-6s6 2 6 6z" fill="url(#auhadith)"/>
+<path d="M73 77C70 64 70 50 80 36c1 10-1 22-6 33" fill="#8A5A14"/><path d="M73 77l5-40" stroke="#C9A227" stroke-width="1"/>
+<path d="M33 47a8 8 0 1 0 8-9a6.5 6.5 0 1 1-8 9z" fill="#E5BE55"/><path d="M47 37l1 2.4 2.5.2-1.9 1.6.6 2.5-2.2-1.4-2.2 1.4.6-2.5-1.9-1.6 2.5-.2z" fill="#FFF3C4"/>
+</g>
+</g></svg>

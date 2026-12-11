@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gquran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA76A"/><stop offset="1" stop-color="#0B5B34"/></linearGradient>
+<linearGradient id="auquran" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7A1"/><stop offset=".5" stop-color="#E2B84C"/><stop offset="1" stop-color="#B8862B"/></linearGradient></defs>
+<path d="M85.36 85.36 L14.64 85.36 L14.64 14.64 L85.36 14.64Z" fill="url(#gquran)" stroke="url(#auquran)" stroke-width="3"/><path d="M50.00 100.00 L0.00 50.00 L50.00 0.00 L100.00 50.00Z" fill="url(#gquran)" stroke="url(#auquran)" stroke-width="3"/>
+<path d="M83.94 83.94 L16.06 83.94 L16.06 16.06 L83.94 16.06ZM50.00 98.00 L2.00 50.00 L50.00 2.00 L98.00 50.00Z" fill="url(#gquran)"/>
+<circle cx="50" cy="50" r="33" fill="#FFFDF5" stroke="url(#auquran)" stroke-width="2.6"/>
+<circle cx="50" cy="50" r="29.5" fill="none" stroke="#0B5B34" stroke-width=".8" opacity=".5"/>
+<g transform="translate(50 52) scale(.8) translate(-50 -58)">
+<g>
+<path d="M50 22v8" stroke="#E5BE55" stroke-width="1.6"/><path d="M44 30h12l-2 3h-8z" fill="#E5BE55"/><path d="M45 33h10l-1 13h-8z" fill="url(#auquran)"/><path d="M47.3 35h5.4l-.6 9h-4.2z" fill="#FFF6CF"/><path d="M45 46h10l-2 3h-6z" fill="#E5BE55"/>
+<path d="M27 62c8-4 16-4 23 1c7-5 15-5 23-1v14c-8-4-16-4-23 1c-7-5-15-5-23-1z" fill="#1E7A4A"/>
+<path d="M50 63v14" stroke="#C9A227" stroke-width="1.4"/>
+<path d="M31 65.5c5-2 10-2 15 .5M31 69.5c5-2 10-2 15 .5M54 66c5-2.5 10-2.5 15-.5M54 70c5-2.5 10-2.5 15-.5" stroke="#9FB8A8" stroke-width="1.1" fill="none"/>
+<path d="M34 84l32-11M66 84L34 73" stroke="#E5BE55" stroke-width="3.6" stroke-linecap="round"/>
+</g>
+</g></svg>

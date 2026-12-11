@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gadab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9461C9"/><stop offset="1" stop-color="#4E2A86"/></linearGradient>
+<linearGradient id="auadab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7A1"/><stop offset=".5" stop-color="#E2B84C"/><stop offset="1" stop-color="#B8862B"/></linearGradient></defs>
+<path d="M85.36 85.36 L14.64 85.36 L14.64 14.64 L85.36 14.64Z" fill="url(#gadab)" stroke="url(#auadab)" stroke-width="3"/><path d="M50.00 100.00 L0.00 50.00 L50.00 0.00 L100.00 50.00Z" fill="url(#gadab)" stroke="url(#auadab)" stroke-width="3"/>
+<path d="M83.94 83.94 L16.06 83.94 L16.06 16.06 L83.94 16.06ZM50.00 98.00 L2.00 50.00 L50.00 2.00 L98.00 50.00Z" fill="url(#gadab)"/>
+<circle cx="50" cy="50" r="33" fill="#FFFDF5" stroke="url(#auadab)" stroke-width="2.6"/>
+<circle cx="50" cy="50" r="29.5" fill="none" stroke="#4E2A86" stroke-width=".8" opacity=".5"/>
+<g transform="translate(50 52) scale(.8) translate(-50 -58)">
+<g>
+<path d="M50 30v32" stroke="#E5BE55" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="29" r="3" fill="url(#auadab)"/>
+<path d="M30 38h40" stroke="#E5BE55" stroke-width="3" stroke-linecap="round"/>
+<path d="M33 39l-6 13M33 39l6 13M67 39l-6 13M67 39l6 13" stroke="#6A3FA0" stroke-width="1.2"/>
+<path d="M25 52h16a8 5 0 0 1-16 0zM59 52h16a8 5 0 0 1-16 0z" fill="url(#auadab)"/>
+<path d="M44 62h12l2 4H42z" fill="url(#auadab)"/>
+<path d="M26 70c8-3 16-3 24 1c8-4 16-4 24-1v12c-8-3-16-3-24 1c-8-4-16-4-24-1z" fill="#6A3FA0"/><path d="M50 71v12" stroke="#C9A227" stroke-width="1.3"/>
+</g>
+</g></svg>
