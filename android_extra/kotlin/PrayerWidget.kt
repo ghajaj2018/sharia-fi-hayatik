@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -35,6 +34,21 @@ class PrayerWidget : AppWidgetProvider() {
             refresh(c)
         }
 
+        private fun ar(n: Long): String = n.toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+
+        /** مدة بالساعات والدقائق: «٤ س و٥٤ د»، أو «٥٤ د»، أو «أقل من دقيقة». */
+        fun dur(ms: Long): String {
+            val m = ms / 60_000L
+            val h = m / 60
+            val mm = m % 60
+            return when {
+                h > 0 && mm > 0 -> "${ar(h)} س و${ar(mm)} د"
+                h > 0 -> "${ar(h)} س"
+                mm > 0 -> "${ar(mm)} د"
+                else -> "أقل من دقيقة"
+            }
+        }
+
         fun count(c: Context): Int = AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, PrayerWidget::class.java)).size
 
         fun refresh(c: Context) {
@@ -47,7 +61,7 @@ class PrayerWidget : AppWidgetProvider() {
             val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val p = PendingIntent.getBroadcast(c, 8300, Intent(c, PrayerWidget::class.java).setAction(TICK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC, at, p) else am.set(AlarmManager.RTC, at, p)
+            am.set(AlarmManager.RTC, at, p) // RTC بلا إيقاظ: يُسلَّم حين يكون الهاتف مستيقظاً، فلا يستهلك البطارية
         }
 
         fun update(c: Context, m: AppWidgetManager, ids: IntArray) {
@@ -99,14 +113,14 @@ class PrayerWidget : AppWidgetProvider() {
                         val y = days.getJSONObject(di - 1).getJSONArray("t")
                         val x = y.getJSONObject(y.length() - 1); prevName = x.getString("n"); prevMs = x.getLong("ms")
                     }
-                    val boot = SystemClock.elapsedRealtime()
+                    // نصّ يُحسب من ساعة الهاتف ويُحدَّث كل دقيقة (أمر المالك ١١ ديسمبر: العدّادان كانا يظهران خطأً
+                    // على جواله، لأن عدّاد النظام يُحسب من وقت تشغيل الهاتف، وبعض الجوالات تعيد عرض نسخة قديمة منه)
                     if (prevMs in 1..now) {
-                        v.setChronometer(R.id.w_since, boot - (now - prevMs), "مضى على أذان $prevName %s", true)
+                        v.setTextViewText(R.id.w_since, "مضى على أذان $prevName ${dur(now - prevMs)}")
                         v.setViewVisibility(R.id.w_since, View.VISIBLE)
                     } else v.setViewVisibility(R.id.w_since, View.GONE)
-                    if (nextName.isNotEmpty() && Build.VERSION.SDK_INT >= 24) {
-                        v.setChronometer(R.id.w_left, boot + (nextMs - now), "بقي على $nextName %s", true)
-                        v.setChronometerCountDown(R.id.w_left, true)
+                    if (nextName.isNotEmpty() && nextMs > now) {
+                        v.setTextViewText(R.id.w_left, "بقي على $nextName ${dur(nextMs - now)}")
                         v.setViewVisibility(R.id.w_left, View.VISIBLE)
                     } else v.setViewVisibility(R.id.w_left, View.GONE)
                     for (i in 0 until minOf(6, t.length())) {
@@ -123,7 +137,9 @@ class PrayerWidget : AppWidgetProvider() {
                     val cal = java.util.Calendar.getInstance()
                     cal.timeInMillis = now; cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
                     cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 30)
-                    tickAt(c, minOf(nextMs + 30_000L, cal.timeInMillis))
+                    // التحديث القادم: أول الدقيقة التالية (لا يوقظ الهاتف؛ يصل حين يُفتح)، أو الصلاة، أو منتصف الليل
+                    val nextMinute = (now / 60_000L + 1) * 60_000L + 1_000L
+                    tickAt(c, minOf(nextMinute, nextMs + 30_000L, cal.timeInMillis))
                 }
             } catch (e: Exception) {
                 v.setTextViewText(R.id.w_next, "افتح التطبيق لتحديث المواقيت")
