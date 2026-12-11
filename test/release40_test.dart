@@ -51,12 +51,12 @@ void main() {
   test('أيقونات الأقسام الأربعة بالشكل الإسلامي (النموذج «أ» الذي اختاره الشيخ وحيد)', () {
     final h = File('lib/screens/home.dart').readAsStringSync();
     for (final n in ['quran', 'hadith', 'adab', 'bidaya']) {
-      expect(h.contains("art: 'assets/art/isl_$n.svg'"), isTrue, reason: n);
-      final svg = File('assets/art/isl_$n.svg').readAsStringSync();
-      expect(svg.contains('<svg') && svg.contains('viewBox="0 0 100 100"'), isTrue, reason: n);
+      expect(h.contains("art: 'assets/art/isl_$n.png'"), isTrue, reason: n);
+      final png = File('assets/art/isl_$n.png').readAsBytesSync();
+      expect(png.length > 5000 && png[1] == 0x50 && png[2] == 0x4E && png[3] == 0x47, isTrue, reason: n); // صورة PNG
     }
     // المقاس كما هو (٥٤)، وبقية الأيقونات برسومها
-    expect(h.contains('SvgPicture.asset(it.art!, width: 54, height: 54)'), isTrue);
+    expect(h.contains('Image.asset(it.art!, width: 54, height: 54'), isTrue);
     expect(h.contains('? Icon(it.icon, color: Colors.white, size: 30)'), isTrue);
   });
 }
