@@ -35,4 +35,16 @@ void main() {
     expect(at("'أدوات'") < at("s.t('q_hijri')") && at("'حاسبة الزكاة'") < at("'مكتبتي'") && at("'الإعدادات'") < at("'مكتبتي'"), isTrue);
     expect(h.contains("'الذكر والدعاء'"), isFalse);
   });
+
+  test('مصغّرة المواقيت: «مضى» و«بقي» نصّ يُحسب من ساعة الهاتف كل دقيقة، والسطر العلوي غير متداخل', () {
+    final k = File('android_extra/kotlin/PrayerWidget.kt').readAsStringSync();
+    final x = File('android_extra/res/layout/prayer_widget.xml').readAsStringSync();
+    expect(k.contains('setChronometer'), isFalse);
+    expect(x.contains('<Chronometer'), isFalse);
+    expect(k.contains(r'"مضى على أذان $prevName ${dur(now - prevMs)}"'), isTrue);
+    expect(k.contains(r'"بقي على $nextName ${dur(nextMs - now)}"'), isTrue);
+    expect(k.contains('val nextMinute = (now / 60_000L + 1) * 60_000L'), isTrue);
+    expect(k.contains('am.set(AlarmManager.RTC, at, p)'), isTrue); // لا يوقظ الهاتف
+    expect(RegExp(r'w_hijri"[^>]*layout_marginStart="10dp"').hasMatch(x), isTrue);
+  });
 }
