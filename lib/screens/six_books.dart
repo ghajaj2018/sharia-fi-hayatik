@@ -224,9 +224,9 @@ class _SixHadithScreenState extends State<SixHadithScreen> {
         ),
       ),
       // زر «الشرح الإيماني» تحت أحاديث البخاري: يفتح شرح الشيخ وحيد للحديث نفسه برقمه
-      if (h.key.startsWith('bukhari:'))
+      if (h.key.startsWith('bukhari:') && int.tryParse(h.number) != null)
         FutureBuilder<(int, int)?>(
-          future: BukhariSharh.locate(h.number),
+          future: BukhariSharh.locate(int.parse(h.number)),
           builder: (context, snap) => snap.data == null
               ? const SizedBox.shrink()
               : Padding(

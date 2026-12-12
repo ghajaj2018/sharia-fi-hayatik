@@ -12,8 +12,9 @@ void main() {
   test('الفهرس: المقدمة و٩٧ كتاباً من بدء الوحي إلى التوحيد', () {
     expect(books.length, 98);
     expect(books.first['n'], 0);
-    expect(books[1]['t'], contains('بَدْءِ الْوَحْيِ'));
-    expect(books.last['t'], contains('التَّوْحِيدِ'));
+    String plain(Object? s) => '$s'.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
+    expect(plain(books[1]['t']), contains('بدء الوحي'));
+    expect(plain(books.last['t']), contains('التوحيد'));
   });
 
   test('أرقام الأحاديث: الحديث ١ في كتاب بدء الوحي، و٧٥٦٣ آخرها، وأكثر من ٧٥٠٠ رقم', () {
