@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+@page{size:A4;margin:20mm 16mm 18mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans Arabic";font-size:11.5pt;line-height:1.95;color:#222;text-align:justify;margin:0}
+.k{font-family:"Noto Kufi Arabic";font-weight:700}
+.g{color:#0f4a3a}
+/* الغلاف */
+.cover{height:255mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;page-break-after:always}
+.cover .hero{width:100%;border-radius:14px;border:3px solid #c9a24a}
+.cover .icon{width:30mm;height:30mm;border-radius:22%;margin:7mm auto 3mm;border:3px solid #fff;box-shadow:0 2px 8px #0004}
+.cover h1{font-family:"Noto Kufi Arabic";font-size:30pt;color:#0f4a3a;margin:0;line-height:1.6}
+.cover .tag{font-size:15pt;color:#a07a1e;font-weight:700;margin:2mm 0 6mm}
+.cover .sub{font-size:13pt;color:#333;max-width:150mm}
+.cover .box{margin-top:10mm;border-top:2px solid #0f4a3a;border-bottom:2px solid #0f4a3a;padding:4mm 10mm;font-size:11pt;line-height:2.1}
+.cover .box b{color:#0f4a3a}
+/* العناوين والبطاقات */
+h2{break-after:avoid;margin-top:4mm;display:flex;align-items:center;gap:8px;font-size:16pt;color:#0f4a3a;border-bottom:2px solid #0f4a3a;padding-bottom:4px;margin:0 0 10px;break-after:avoid}
+h2 .n{font-family:"Noto Kufi Arabic";background:#0f4a3a;color:#f3e9c6;border-radius:6px;padding:0 10px;font-size:12pt}
+h3{font-size:13pt;color:#0f4a3a;margin:8px 0 2px;break-after:avoid}
+.card{border:1px solid #d5e4dc;border-right:5px solid #0f4a3a;background:#fbfdfc;border-radius:8px;padding:8px 14px 10px;margin:0 0 11px;break-inside:avoid}
+.gold{border-right-color:#c9a24a;background:#fdf9ee;border-color:#eadcb3}
+p{margin:3px 0}
+ul{margin:2px 0;padding-right:18px}
+li{margin:1px 0}
+li::marker{color:#0f4a3a}
+.sec{margin-top:6mm}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shots{display:flex;gap:7mm;justify-content:center;margin:6px 0 4px;break-inside:avoid}
+.shot{width:44mm;text-align:center;font-size:9.5pt;color:#555;line-height:1.5}
+.shot img{width:44mm;border-radius:14px;border:3px solid #1d2a26;box-shadow:0 2px 6px #0003;display:block;margin-bottom:3px}
+.icons{display:flex;gap:8mm;justify-content:center;margin:6px 0}
+.icons div{text-align:center;font-size:9.5pt;font-weight:700;color:#0f4a3a}
+.icons img{width:20mm;height:20mm;display:block;margin:0 auto 2px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-left:4px;border:1px solid #0002}
+table{width:100%;border-collapse:collapse;font-size:10.5pt;margin:4px 0}
+td,th{border:1px solid #d5e4dc;padding:3px 8px;text-align:right;vertical-align:top}
+th{background:#0f4a3a;color:#fff;font-weight:700}
+tr:nth-child(even) td{background:#f4f9f6}
+.credit{text-align:center;border:2px solid #c9a24a;border-radius:12px;background:#fdf9ee;padding:8mm 6mm;margin-top:6mm;line-height:2.3;font-size:13pt;break-inside:avoid}
+.credit .k{font-size:16pt;color:#0f4a3a}
+.credit b{color:#0f4a3a}
+</style></head><body>
+
+<!-- الغلاف -->
+<div class="cover">
+  <img class="hero" src="shots/hero_s.jpg">
+  <img class="icon" src="shots/icon.png">
+  <h1>تطبيق الشريعة في حياتك</h1>
+  <div class="tag">تعلَّم، وافهم، واعمل</div>
+  <div class="sub">تعريف شامل بالتطبيق: فكرته، وأهدافه، وأقسامه، وتصميمه</div>
+  <div class="box">
+    <b>الإشراف العلمي:</b> فضيلة الشيخ وحيد عبد السلام بالي<br>
+    <b>المادة العلمية:</b> مجموعة من الباحثين<br>
+    <b>فكرة وتصميم وبرمجة:</b> المبرمج جمال حجاج<br>
+    وقفٌ لله تعالى وصدقة جارية — الإصدار ٤٢ — ديسمبر ٢٠٢٦
+  </div>
+</div>
+
+<!-- ١ الفكرة -->
+<h2><span class="n">١</span> فكرة التطبيق</h2>
+<div class="card">
+<p>«الشريعة في حياتك» تطبيق إسلامي جامع، فكرته أن ينقل المسلم من <b>القراءة</b> إلى <b>الفهم</b> ثم إلى <b>العمل</b>؛ فلا يكتفي بعرض الآية أو الحديث، بل يضع بجانب النص شرحه الميسَّر، ثم يسأل القارئ: <b>كيف تطبّق هذا في حياتك العملية؟</b> ومن هنا جاء شعاره: «تعلَّم، وافهم، واعمل».</p>
+<p>ويجمع في مكان واحد ما يحتاجه المسلم في يومه: القرآن الكريم بمصحف المدينة، والتفاسير، والسنة النبوية وشروحها، والفقه الميسَّر، ومواقيت الصلاة والأذان والقبلة، والأذكار والمسبحة، ودروس التعلّم، والبحث الذكي الذي يجيب السائل من القرآن والسنة.</p>
+</div>
+<div class="card gold">
+<h3>ما الذي يميّزه؟</h3>
+<ul>
+<li><b>منهج إيماني عملي:</b> المادة العلمية بإشراف الشيخ وحيد عبد السلام بالي، ومنها «التفسير الإيماني العملي» مضمَّنًا في التطبيق.</li>
+<li><b>من النص إلى التطبيق:</b> كل آية وحديث معهما خلاصة الشرح وخطوات العمل.</li>
+<li><b>موثوقية المصادر:</b> مصحف المدينة بصفحاته الأصلية دون تعديل، والأحاديث من الكتب المعتمدة بدرجاتها.</li>
+<li><b>يعمل دون إنترنت:</b> بعد تنزيل ما يريده المستخدم من تفاسير وتلاوات وكتب.</li>
+<li><b>وقف لله تعالى:</b> مجاني بلا إعلانات، صدقة جارية.</li>
+</ul>
+</div>
+
+<!-- ٢ الأهداف -->
+<h2><span class="n">٢</span> أهداف التطبيق</h2>
+<div class="card">
+<ul>
+<li><b>ربط المسلم بكتاب ربه:</b> قراءةً وتدبرًا وحفظًا واستماعًا، مع ختمة منظَّمة وعلامة مرجعية تعيده إلى الآية نفسها.</li>
+<li><b>تقريب السنة النبوية:</b> عرض الأحاديث بشرح مختصر وتطبيق عملي، مع الكتب الستة وصحيح الآداب الإسلامية.</li>
+<li><b>تعليم ما لا يسع المسلم جهله:</b> الوضوء والصلاة والزكاة والحج والعمرة، بدروس ومسارات متدرّجة.</li>
+<li><b>إعانة المسلم على عبادته اليومية:</b> أذان دقيق بحسب موقعه، وأذكار بأعدادها الصحيحة، ومسبحة، وتقويم هجري.</li>
+<li><b>الإجابة عن أسئلة الناس من الوحي:</b> بحث ذكي يجد الآيات والأحاديث والتفسير المتعلّق بمشكلة السائل.</li>
+<li><b>نشر علم الشيخ وحيد بالي:</b> كتبه وتفسيره، وقريبًا شرحه لصحيح البخاري والشرح الإيماني لصحيح مسلم.</li>
+<li><b>الوصول إلى غير العرب:</b> واجهة بالعربية والإنجليزية ونحو ثلاثين لغة، وترجمات معاني القرآن.</li>
+</ul>
+</div>
+
+<!-- ٣ الأقسام -->
+<h2 class="sec"><span class="n">٣</span> أقسام التطبيق بالتفصيل</h2>
+
+<div class="card">
+<h3>أولًا: القرآن الكريم</h3>
+<ul>
+<li><b>المصحف:</b> صفحات مصحف المدينة الأصلية، بالتقليب كالمصحف الورقي، مع مؤشر للآية، ووضعَي القراءة والاستماع.</li>
+<li><b>الفهارس:</b> فهرس السور، والأجزاء، وأحزاب القرآن الستون.</li>
+<li><b>العلامة المرجعية والمفضلة:</b> تعود العلامة إلى الآية نفسها لا إلى الصفحة فقط، وتُحفظ الآيات المفضلة.</li>
+<li><b>التحفيظ والختمة:</b> أدوات للحفظ والمراجعة، وخطة ختمة تتابع تقدّمك.</li>
+<li><b>القرّاء والتلاوات:</b> الاستماع لعدد من القرّاء، والتنزيل للاستماع دون إنترنت.</li>
+<li><b>المعاني والتفاسير:</b> التفسير الإيماني العملي للشيخ وحيد بالي، والتفسير الميسر، والسعدي، وابن كثير، والقرطبي وغيرها، وترجمات المعاني بلغات كثيرة.</li>
+<li><b>البحث في كل التفاسير:</b> بحث واحد في جميع التفاسير والترجمات بكل اللغات، ويظهر تفسير الشيخ أولًا.</li>
+</ul>
+</div>
+<div class="shots">
+  <div class="shot"><img src="shots/4-next.jpg">المصحف بصفحاته الأصلية</div>
+  <div class="shot"><img src="shots/11f-ayah.jpg">الآية مع رسالتها وتطبيقها</div>
+  <div class="shot"><img src="shots/1g3-gmenu-open.jpg">قائمة التفاسير</div>
+</div>
+
+<div class="card">
+<h3>ثانيًا: الأحاديث النبوية</h3>
+<ul>
+<li><b>الأحاديث: شرح – تطبيق:</b> مجموعات أحاديث مختارة، لكل حديث رسالته وشرحه وكيف تطبّقه.</li>
+<li><b>الكتب الستة:</b> صحيح البخاري، وصحيح مسلم، وسنن أبي داود، والترمذي، والنسائي، وابن ماجه، مع البحث فيها.</li>
+<li><b>صحيح الآداب الإسلامية:</b> كتاب الشيخ بفهرسه وصفحاته.</li>
+</ul>
+<h3>ثالثًا: الفقه — بداية المتفقه</h3>
+<p>كتاب «بداية المتفقه» بصفحاته وفهرس أبوابه، للتفقّه الميسَّر في العبادات والمعاملات.</p>
+</div>
+<div class="shots">
+  <div class="shot"><img src="shots/14b-sunnah.jpg">الأحاديث: شرح وتطبيق</div>
+  <div class="shot"><img src="shots/14e-hadith.jpg">قارئ صحيح البخاري</div>
+  <div class="shot"><img src="shots/102-zakat.jpg">بداية المتفقه</div>
+</div>
+
+<div class="card">
+<h3>رابعًا: البحث الذكي</h3>
+<p>يكتب المستخدم مشكلته أو سؤاله بكلماته، مثل: «أنا مهموم وأشعر بضيق شديد، فما علاج الهم؟»، فيفهم التطبيق مقصده، ويعرض له الآيات والأحاديث وخلاصة التفسير وخطوات عملية، من القرآن والسنة لا من الرأي.</p>
+</div>
+
+<div class="card">
+<h3>خامسًا: الصلاة</h3>
+<ul>
+<li><b>الأذان ومواقيت الصلاة:</b> بحسب موقع المستخدم أو مدينته، مع اختيار المؤذّن وطريقة الحساب، والتنبيه قبل الأذان.</li>
+<li><b>الوضع الصامت:</b> إسكات الهاتف تلقائيًا وقت الصلاة ويوم الجمعة.</li>
+<li><b>أداة الشاشة الرئيسية:</b> بطاقة صغيرة على شاشة الهاتف تعرض المواقيت من الفجر إلى العشاء، والصلاة القادمة، والوقت المتبقي، والتاريخ الهجري.</li>
+<li><b>القبلة والمساجد القريبة والتقويم الهجري.</b></li>
+</ul>
+</div>
+
+<div class="card">
+<h3>سادسًا: الذكر والدعاء</h3>
+<ul>
+<li><b>الأذكار والأدعية:</b> أذكار الصباح والمساء والنوم والصلاة وسائر الأحوال، بالصوت، ولكل ذكر عدّاده بالعدد الوارد في السنة (رُوجعت الأعداد كلها في الإصدارين ٤١ و٤٢).</li>
+<li><b>المسبحة الإلكترونية:</b> أذكار جاهزة بأعدادها من السنة، ويضيف المستخدم ما يشاء، مع مجموع اليوم.</li>
+</ul>
+</div>
+<div class="shots">
+  <div class="shot"><img src="shots/112b-smart-answer.jpg">البحث الذكي</div>
+  <div class="shot"><img src="shots/22-adhan.jpg">الأذان والمواقيت</div>
+  <div class="shot"><img src="shots/24b-morning.jpg">أذكار الصباح والمساء</div>
+</div>
+
+<div class="card">
+<h3>سابعًا: تعلّم، ومكتبتي، والأدوات</h3>
+<ul>
+<li><b>تعلّم:</b> الوضوء والصلاة خطوة خطوة، والحج والعمرة، ودروس ومسارات متدرّجة.</li>
+<li><b>اكتب سؤالك:</b> يسأل المستخدم الموسوعة، فيأتيه الجواب من مواد التطبيق المعتمدة مع مصادره.</li>
+<li><b>مكتبتي:</b> مكتبة كتب الشيخ وحيد بالي، والمفضلة، و«تابع لاحقًا»، والتحميل دون إنترنت.</li>
+<li><b>حاسبة الزكاة:</b> زكاة النقود وعروض التجارة، بنصاب الذهب (٨٥ غرامًا).</li>
+<li><b>الإعدادات:</b> اللغة، والوضع الليلي، والتنبيهات، واتصل بنا، والتحديث إلى أحدث نسخة من داخل التطبيق.</li>
+</ul>
+</div>
+
+<!-- ٤ التصميم -->
+<h2 class="sec"><span class="n">٤</span> التصميم</h2>
+<div class="card">
+<h3>الهوية البصرية</h3>
+<p>بُني التصميم على طابع إسلامي هادئ: <span class="sw" style="background:#0f4a3a"></span><b>الأخضر الداكن</b> لونًا أساسيًّا للعناوين والأزرار، و<span class="sw" style="background:#c9a24a"></span><b>الذهبي</b> للزخرفة والتمييز، و<span class="sw" style="background:#fbf7ec"></span><b>الخلفية العاجية</b> للقراءة المريحة. والواجهة كلها من اليمين إلى اليسار، بخط عربي واضح وتشكيل كامل للنصوص الشرعية، مع وضع ليلي.</p>
+</div>
+<div class="card">
+<h3>الواجهة الرئيسية</h3>
+<ul>
+<li><b>النصف العلوي:</b> صورة المسجد واسم التطبيق وشعاره، وبطاقة التاريخ الهجري والميلادي، والصلاة القادمة بعدّاد تنازلي، ومواقيت اليوم.</li>
+<li><b>الأقسام الأربعة الكبرى</b> بأيقونات إسلامية الطراز، اختار فضيلة الشيخ وحيد شكلها:</li>
+</ul>
+<div class="icons">
+  <div><img src="shots/isl_quran.png">القرآن الكريم</div>
+  <div><img src="shots/isl_hadith.png">الأحاديث النبوية</div>
+  <div><img src="shots/isl_adab.png">صحيح الآداب</div>
+  <div><img src="shots/isl_bidaya.png">بداية المتفقه</div>
+</div>
+<ul>
+<li><b>مجموعات الأيقونات</b> كلٌّ في موضعه: الصلاة (الأذان، المواقيت، القبلة، المساجد)، والذكر والتعلّم، والأدوات، ومكتبتي.</li>
+<li><b>آية اليوم</b>، ثم خاتمة «حول البرنامج» في أسفل الواجهة.</li>
+<li><b>القائمة العامة:</b> زر في الركن الأيسر يفتح قائمة بكل أقسام التطبيق، وكل قسم يتفرّع إذا ضُغط فيظهر ما فيه.</li>
+<li><b>الشريط السفلي:</b> الرئيسية، واكتشف، ودروس ومسارات، والمكتبة، والمزيد.</li>
+</ul>
+</div>
+<div class="shots">
+  <div class="shot"><img src="shots/1-home.jpg">الواجهة الرئيسية</div>
+  <div class="shot"><img src="shots/1c-home-bottom.jpg">أسفل الواجهة وحول البرنامج</div>
+  <div class="shot"><img src="shots/25-tasbih.jpg">المسبحة الإلكترونية</div>
+</div>
+
+<div class="card">
+<h3>التقنية والجودة</h3>
+<table>
+<tr><th style="width:32%">البند</th><th>التفصيل</th></tr>
+<tr><td>المنصّات</td><td>أندرويد بنسختين: للهواتف الحديثة، وللهواتف القديمة. ونسخة لويندوز. والآيفون مخطَّط له.</td></tr>
+<tr><td>لغة البرمجة</td><td>Flutter (فلاتر)، فيُبنى التطبيق الواحد لأكثر من منصّة.</td></tr>
+<tr><td>التحديث</td><td>كل إصدار يُنشر تلقائيًا، ويصل المستخدم من زر «تحديث الآن» داخل التطبيق.</td></tr>
+<tr><td>الاختبار</td><td>قبل كل نشر يمرّ التطبيق باختبارات آلية، ثم يُشغَّل كاملًا على هاتف افتراضي بأكثر من ١٧٠ فحصًا، مع صور للشاشات تُراجع بالعين، ومنها صفحات المصحف.</td></tr>
+<tr><td>التوثيق</td><td>كل أمر من الشيخ أو المالك يُسجَّل بتاريخه قبل تنفيذه، ولكل إصدار تقرير: ما نجح، وما أُصلح، وما لم يُختبر.</td></tr>
+</table>
+</div>
+
+<!-- ٥ القادم -->
+<h2><span class="n">٥</span> الخطوات القادمة</h2>
+<div class="card">
+<ul>
+<li>إضافة <b>شرح الشيخ وحيد بالي لصحيح البخاري</b>.</li>
+<li>إضافة <b>الشرح الإيماني لصحيح مسلم</b> على دستور الشيخ المعتمد.</li>
+<li>النشر على <b>متجر Google Play</b> (جوجل بلاي)، ثم نسخة <b>الآيفون</b>.</li>
+</ul>
+</div>
+
+<div class="credit">
+  <div class="k">حول البرنامج</div>
+  <b>تطبيق الشريعة في حياتك</b> — تعلَّم، وافهم، واعمل<br>
+  <b>الإشراف العلمي:</b> فضيلة الشيخ وحيد عبد السلام بالي<br>
+  <b>المادة العلمية:</b> مجموعة من الباحثين<br>
+  <b>فكرة وتصميم وبرمجة:</b> المبرمج جمال حجاج<br>
+  وقفٌ لله تعالى وصدقة جارية — © جميع الحقوق محفوظة
+</div>
+</body></html>
