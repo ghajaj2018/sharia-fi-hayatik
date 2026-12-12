@@ -406,7 +406,7 @@ class BukhariCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(BukhariSharh.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.5, color: SectionColors.text(context, _red))),
+                  Text(BukhariSharh.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.5, color: SectionColors.text(context, const Color(0xFF0B5560)))),
                   const Text('للشيخ وحيد بالي — في ٩٧ كتاباً', style: TextStyle(fontSize: 12, color: Color(Brand.goldText))),
                 ]),
               ),
