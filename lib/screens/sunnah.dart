@@ -8,6 +8,7 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'hadith_reader.dart';
 import 'six_books.dart';
+import 'bukhari_sharh.dart';
 
 /// «الأحاديث النبوية – شرح – تطبيق» (أمر الشيخ وحيد): خانة بحث بجزء من حديث،
 /// تُظهر نص الحديث كاملاً، وشرحه، والتطبيق العملي.
@@ -107,6 +108,9 @@ class _BooksScreenState extends State<BooksScreen> {
           ),
         );
     return AppPage(title: s.ar ? 'الأحاديث النبوية' : s.t('sunnah'), subtitle: s.ar ? 'شرح – تطبيق' : s.t('sunnahD'), icon: Icons.auto_stories_rounded, children: [
+      // موسوعة الشرح الإيماني لصحيح البخاري للشيخ وحيد بالي (أمر المالك ١٣ ديسمبر)
+      const BukhariCard(),
+      const SizedBox(height: 12),
       TextField(
         controller: _c,
         decoration: InputDecoration(

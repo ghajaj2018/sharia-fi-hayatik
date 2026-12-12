@@ -1,0 +1,70 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sharia_fi_hayatik/data/bukhari_sharh.dart';
+
+/// الإصدار ٤٣ — موسوعة الشرح الإيماني لصحيح البخاري للشيخ وحيد بالي.
+void main() {
+  final idx = jsonDecode(File('assets/data/bukhari_index.json').readAsStringSync()) as Map<String, dynamic>;
+  final books = idx['books'] as List;
+
+  test('الفهرس: المقدمة و٩٧ كتاباً من بدء الوحي إلى التوحيد', () {
+    expect(books.length, 98);
+    expect(books.first['n'], 0);
+    expect(books[1]['t'], contains('بَدْءِ الْوَحْيِ'));
+    expect(books.last['t'], contains('التَّوْحِيدِ'));
+  });
+
+  test('أرقام الأحاديث: الحديث ١ في كتاب بدء الوحي، و٧٥٦٣ آخرها، وأكثر من ٧٥٠٠ رقم', () {
+    final nums = <int>{};
+    int? bookOf1;
+    for (final b in books) {
+      for (final r in b['u'] as List) {
+        for (final n in r[1] as List) {
+          nums.add(n as int);
+          if (n == 1) bookOf1 = b['n'] as int;
+        }
+      }
+    }
+    expect(bookOf1, 1);
+    expect(nums.contains(7563), isTrue);
+    expect(nums.length, greaterThanOrEqualTo(7500));
+  });
+
+  test('قراءة ملف الكتاب: الوحدة رأس وعلامة «❖ الشرح» وشرح، والملف الخطأ يُرفض', () {
+    final body = jsonEncode({
+      'n': 1,
+      't': 'كتاب',
+      'u': [
+        {
+          'h': [
+            [
+              ['١ - ', 'br'],
+              ['حَدَّثَنَا', ''],
+            ]
+          ],
+          'm': [
+            ['❖ الشَّرْحُ:', 'br']
+          ],
+          's': ['نص']
+        }
+      ]
+    });
+    final u = BukhariSharh.parseBook((1, body))!;
+    expect(u.length, 1);
+    expect(bkText(u.first.head.first), '١ - حَدَّثَنَا');
+    expect(bkRuns(u.first.head.first).first.$2, 'br');
+    expect(bkText(u.first.sharh.first), 'نص');
+    expect(BukhariSharh.parseBook((2, body)), isNull); // رقم الكتاب لا يطابق
+    expect(BukhariSharh.parseBook((1, '{')), isNull); // ملف ناقص
+  });
+
+  test('المداخل الثلاثة والأيقونة', () {
+    expect(File('assets/art/isl_bukhari.png').existsSync(), isTrue);
+    expect(File('lib/screens/home.dart').readAsStringSync(), contains('const BukhariCard()'));
+    expect(File('lib/screens/sunnah.dart').readAsStringSync(), contains('const BukhariCard()'));
+    expect(File('lib/screens/general_menu.dart').readAsStringSync(), contains('BukhariHomeScreen()'));
+    expect(File('lib/screens/six_books.dart').readAsStringSync(), contains('الشرح الإيماني للشيخ وحيد بالي'));
+  });
+}

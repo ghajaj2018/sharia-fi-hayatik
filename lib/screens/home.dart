@@ -25,6 +25,7 @@ import 'smart_search.dart';
 import 'zakat.dart';
 import 'learn.dart';
 import 'settings.dart';
+import 'bukhari_sharh.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
 TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = FontWeight.w700, double? height}) => ar
@@ -68,6 +69,9 @@ class HomeScreen extends StatelessWidget {
                     _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_adab.png'),
                     _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, const BookIndexScreen(id: '01')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_bidaya.png'),
                   ]),
+                  const SizedBox(height: 10),
+                  // موسوعة الشرح الإيماني لصحيح البخاري: بطاقة تحت الأقسام الأربعة (وافق المالك ١٣ ديسمبر ١٢:٠٥ ص)
+                  const BukhariCard(),
                   const SizedBox(height: 10),
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
                   const _SmartCard(),
