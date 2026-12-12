@@ -23,6 +23,7 @@ import 'tafsir_search.dart';
 import 'tasbih.dart';
 import 'tools.dart';
 import 'zakat.dart';
+import 'bukhari_sharh.dart';
 
 /// القائمة العامة للتطبيق (أمر المالك ١٠ ديسمبر ١١:٥٢ ص و١١:٥٨ ص، ووافق على الصورة ١٢:٠١ م):
 /// زر ☰ في الركن الأيسر من الواجهة الأمامية تحت الجرس، تُفتح منه قائمة من اليسار فيها الأقسام الأساسية،
@@ -90,6 +91,7 @@ List<_Branch> _branches(AppState s) => [
         _Leaf(Icons.manage_search_rounded, 0xFFC9A227, 'البحث في كل التفاسير', (h) => _go(h, const TafsirSearchScreen(query: ''))),
       ]),
       _Branch(Icons.auto_stories_rounded, 0xFF8A5A14, 'الأحاديث النبوية', [
+        _Leaf(Icons.menu_book_rounded, 0xFF7A1C24, 'موسوعة الشرح الإيماني لصحيح البخاري', (h) => _go(h, const BukhariHomeScreen())),
         _Leaf(Icons.auto_stories_rounded, 0xFF8A5A14, 'الأحاديث: شرح – تطبيق', (h) => _go(h, const BooksScreen())),
         _Leaf(Icons.library_books_rounded, 0xFF6D4C41, 'الكتب الستة', (h) => _go(h, const SixBooksScreen())),
       ]),

@@ -8,6 +8,8 @@ import '../data/six_books.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import '../data/bukhari_sharh.dart';
+import 'bukhari_sharh.dart';
 
 /// البحث في الكتب الستة (34,153 حديثاً على الخادم).
 class SixBooksScreen extends StatefulWidget {
@@ -221,6 +223,22 @@ class _SixHadithScreenState extends State<SixHadithScreen> {
           ]),
         ),
       ),
+      // زر «الشرح الإيماني» تحت أحاديث البخاري: يفتح شرح الشيخ وحيد للحديث نفسه برقمه
+      if (h.key.startsWith('bukhari:'))
+        FutureBuilder<(int, int)?>(
+          future: BukhariSharh.locate(h.number),
+          builder: (context, snap) => snap.data == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF7A1C24), padding: const EdgeInsets.all(14)),
+                    onPressed: () => openBukhariUnit(context, snap.data!.$1, snap.data!.$2),
+                    icon: const Icon(Icons.menu_book_rounded),
+                    label: const Text('الشرح الإيماني للشيخ وحيد بالي'),
+                  ),
+                ),
+        ),
       if (!loaded) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
       if (sharh != null)
         LabeledCard(

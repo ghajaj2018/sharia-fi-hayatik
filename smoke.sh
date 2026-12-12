@@ -245,6 +245,21 @@ echo "$RES" | grep -q "النتائج" && ! echo "$RES" | grep -q -E ": [٠0]$" 
 need "صحيح البخاري – حديث رقم" 14d-results; sleep 4; shot 14e-hadith
 grep -q "تحقق في الدرر السنية" $OUT/14e-hadith.xml && log "صفحة الحديث تفتح بالمتن وزر التحقق ✓" || { log "صفحة الحديث لم تفتح ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; alive
+# ===== موسوعة الشرح الإيماني لصحيح البخاري (الإصدار ٤٣) =====
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 30-home
+need "موسوعة الشرح الإيماني لصحيح البخاري" 30-home; sleep 4; shot 30a-bk
+grep -q "مقدمة وتمهيد الموسوعة" $OUT/30a-bk.xml && grep -q "بَدْءِ الْوَحْيِ" $OUT/30a-bk.xml && log "بطاقة الموسوعة في الواجهة تفتح قائمة الكتب ✓" || { log "قائمة كتب الموسوعة لم تظهر ✗"; FAIL=1; }
+tap_text "بَدْءِ الْوَحْيِ" 30a-bk >/dev/null; sleep 4; shot 30b-book
+grep -q "فهرس الأبواب والأحاديث" $OUT/30b-book.xml && grep -q "إِنَّمَا الْأَعْمَالُ" $OUT/30b-book.xml && log "فهرس كتاب بدء الوحي بأبوابه وأحاديثه ✓" || { log "فهرس الكتاب لم يظهر ✗"; FAIL=1; }
+tap_text "إِنَّمَا الْأَعْمَالُ" 30b-book >/dev/null; k=0; OK=""
+until [ -n "$OK" ] || [ $k -ge 40 ]; do sleep 2; shot 30c-hadith; OK=$(grep -o -E "رِسَالَةُ الْحَدِيثِ|تعذّر|يحتاج اتصالاً" $OUT/30c-hadith.xml | head -1); k=$((k+1)); done
+grep -q "الحديث ١" $OUT/30c-hadith.xml && echo "$OK" | grep -q "رِسَالَةُ" && log "نُزِّل الكتاب وفُتح الحديث ١ بشرح الشيخ كما هو ✓" || { log "الحديث وشرحه لم يظهرا ($OK) ✗"; FAIL=1; adb logcat -d | grep -i flutter | tail -15 | while read -r l; do log "  $l"; done; }
+tap_exact "التالي" 30c-hadith; sleep 3; shot 30d-next
+grep -q "الحديث ٢" $OUT/30d-next.xml && log "زر «التالي» ينقل إلى الحديث ٢ ✓" || { log "«التالي» لم ينقل ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30e-bk
+tap_exact "EDIT" 30e-bk; sleep 1; adb shell input text "15"; sleep 3; shot 30f-num
+grep -q "النتائج: ١" $OUT/30f-num.xml && log "البحث برقم الحديث في الموسوعة ✓" || { log "البحث برقم الحديث لم يعمل ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; alive
 # الإعدادات: التحميل والتحديث والإزالة
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home
 # ===== الأذان =====
