@@ -77,4 +77,12 @@ void main() {
     expect(r.first.snippet, contains('بالنيات'));
     expect(scanHeads((heads, 'كلمهلاتوجدابدا', 80)), isEmpty);
   });
+
+  test('زرّا «اقرأ» و«تحميل» لكل كتاب، والقراءة المتصلة', () {
+    final s = File('lib/screens/bukhari_sharh.dart').readAsStringSync();
+    expect(s, contains("tooltip: 'اقرأ'"));
+    expect(s, contains("'تحميل'"));
+    expect(s, contains('class BukhariReadScreen'));
+    expect(s, contains('اقرأ الكتاب متصلاً'));
+  });
 }

@@ -250,8 +250,30 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
               title: Text(x.n == 0 ? 'مقدمة وتمهيد الموسوعة' : x.title, style: const TextStyle(fontWeight: FontWeight.w800, color: _navy)),
               subtitle: Text(x.n == 0 ? 'منهج الشرح وطريقته' : '${digits(x.hadiths, true)} حديثاً · ${digits(x.babs, true)} باباً',
                   style: const TextStyle(color: Color(Brand.goldText))),
-              trailing: Icon(saved.contains(x.n) ? Icons.offline_pin_rounded : Icons.cloud_download_outlined,
-                  color: saved.contains(x.n) ? const Color(Brand.green) : Colors.grey),
+              // زرّان لكل كتاب: «اقرأ» متصلاً، و«تحميل» للقراءة دون إنترنت (طلب المالك ١٣ ديسمبر)
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: 'اقرأ',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () async {
+                    await openBukhariRead(context, x.n);
+                    _refresh();
+                  },
+                  icon: const Icon(Icons.chrome_reader_mode_rounded, color: Color(Brand.green)),
+                ),
+                IconButton(
+                  tooltip: saved.contains(x.n) ? 'محمَّل' : 'تحميل',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: saved.contains(x.n)
+                      ? () => toast(context, 'الكتاب محمَّل، ويُقرأ دون إنترنت')
+                      : () async {
+                          await _downloadDialog(context, [x.n]);
+                          _refresh();
+                        },
+                  icon: Icon(saved.contains(x.n) ? Icons.offline_pin_rounded : Icons.download_rounded,
+                      color: saved.contains(x.n) ? const Color(Brand.green) : Colors.grey.shade600),
+                ),
+              ]),
               onTap: () async {
                 if (x.n == 0) {
                   await openBukhariUnit(context, 0, 0);
@@ -346,6 +368,13 @@ class BukhariBookScreen extends StatelessWidget {
           final b = snap.data?.firstWhere((x) => x.n == book);
           return AppPage(title: b?.title ?? '…', subtitle: 'فهرس الأبواب والأحاديث', icon: Icons.list_alt_rounded, children: [
             if (b == null) const Center(child: CircularProgressIndicator()),
+            if (b != null)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(Brand.green), padding: const EdgeInsets.all(14)),
+                onPressed: () => openBukhariRead(context, book),
+                icon: const Icon(Icons.chrome_reader_mode_rounded),
+                label: const Text('اقرأ الكتاب متصلاً'),
+              ),
             if (b != null)
               for (var i = 0; i < b.rows.length; i++) ...[
                 if (b.rows[i].bab.isNotEmpty)
@@ -490,4 +519,92 @@ class BukhariCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// قراءة الكتاب متصلاً من أوله إلى آخره (طلب المالك ١٣ ديسمبر): الأبواب والأحاديث وشروحها متتابعة بالتمرير،
+/// وتُبنى الفقرات عند ظهورها فقط، فيفتح أكبر كتاب (التفسير) بسرعة.
+class BukhariReadScreen extends StatefulWidget {
+  final int book;
+  const BukhariReadScreen({super.key, required this.book});
+  @override
+  State<BukhariReadScreen> createState() => _BukhariReadScreenState();
+}
+
+class _BukhariReadScreenState extends State<BukhariReadScreen> {
+  List<BkUnit>? units;
+  String? err;
+
+  @override
+  void initState() {
+    super.initState();
+    BukhariSharh.index().then((_) => BukhariSharh.load(widget.book)).then((u) {
+      if (mounted) setState(() => units = u);
+    }).catchError((Object e) {
+      debugPrint('BUKHARI_READ_ERROR: $e');
+      if (mounted) setState(() => err = '$e');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BukhariSharh.book(widget.book);
+    final top = MediaQuery.paddingOf(context).top;
+    // كل عنصر في القائمة: (نوع، فقرة): h رأس الوحدة، m علامة الشرح، s فقرة شرح، g فاصل بين الوحدات
+    final items = <(String, Object?)>[];
+    for (final u in units ?? const <BkUnit>[]) {
+      for (final p in u.head) {
+        items.add(('h', p));
+      }
+      if (u.mark != null) items.add(('m', u.mark));
+      for (final p in u.sharh) {
+        items.add(('s', p));
+      }
+      items.add(('g', null));
+    }
+    return Scaffold(
+      body: CustomScrollView(slivers: [
+        SliverToBoxAdapter(
+          child: PageHeader(title: widget.book == 0 ? 'مقدمة الموسوعة' : (b?.title ?? ''), subtitle: 'قراءة الكتاب متصلاً', icon: Icons.chrome_reader_mode_rounded, topInset: top),
+        ),
+        if (err != null) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذّر فتح الكتاب: $err', textAlign: TextAlign.center))),
+        if (units == null && err == null) const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))),
+        if (units != null)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+            sliver: SliverList.builder(
+              itemCount: items.length + 1,
+              itemBuilder: (context, i) {
+                if (i == items.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Text('${BukhariSharh.title} — ${BukhariSharh.by}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(Brand.goldText))),
+                  );
+                }
+                final (k, p) = items[i];
+                if (k == 'g') return const Divider(height: 34, thickness: 1.2, color: Color(Brand.gold));
+                final heading = _isHeading(p!);
+                return Padding(
+                  padding: EdgeInsets.only(top: heading || k == 'm' ? 10 : 2, bottom: 2),
+                  child: Container(
+                    padding: k == 'h' ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2) : EdgeInsets.zero,
+                    decoration: k == 'h' ? const BoxDecoration(border: BorderDirectional(start: BorderSide(color: _green, width: 4))) : null,
+                    child: Text.rich(bkSpan(context, p, k == 'h' ? 18 : (k == 'm' ? 19 : 17)), textAlign: TextAlign.justify, textDirection: TextDirection.rtl),
+                  ),
+                );
+              },
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// يفتح القراءة المتصلة بعد التأكد من تنزيل الكتاب.
+Future<void> openBukhariRead(BuildContext context, int book) async {
+  if (!BukhariSharh.isLoaded(book) && !(await BukhariSharh.saved()).contains(book)) {
+    if (!context.mounted) return;
+    final ok = await _downloadDialog(context, [book]);
+    if (ok != true || !context.mounted) return;
+  }
+  if (context.mounted) go(context, BukhariReadScreen(book: book));
 }

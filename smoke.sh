@@ -266,6 +266,9 @@ adb logcat -d | grep -E "ANR in|FATAL|E/flutter|BUKHARI" | head -20 > $OUT/30c-l
 grep -q "الحديث ١" $OUT/30c-hadith.xml && echo "$OK" | grep -q "رِسَالَةُ" && log "نُزِّل الكتاب وفُتح الحديث ١ بشرح الشيخ كما هو ✓" || { log "الحديث وشرحه لم يظهرا ($OK) ✗"; FAIL=1; adb logcat -d | grep -i flutter | tail -15 | while read -r l; do log "  $l"; done; }
 tap_text "التالي" 30c-hadith >/dev/null; sleep 3; shot 30d-next
 grep -q "الحديث ٢" $OUT/30d-next.xml && log "زر «التالي» ينقل إلى الحديث ٢ ✓" || { log "«التالي» لم ينقل ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30d2-index
+tap_text "اقرأ الكتاب متصلاً" 30d2-index >/dev/null; sleep 4; shot 30g-read
+grep -q "قراءة الكتاب متصلاً" $OUT/30g-read.xml && grep -q "بَابُ كَيْفَ كَانَ بَدْءُ الْوَحْيِ" $OUT/30g-read.xml && log "«اقرأ الكتاب متصلاً» يعرض الكتاب من أوله ✓" || { log "القراءة المتصلة لم تظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30e-bk
 tap_exact "EDIT" 30e-bk; sleep 1; adb shell input text "15"; sleep 3; shot 30f-num
 grep -q "في الأحاديث والأبواب: ١" $OUT/30f-num.xml && log "البحث برقم الحديث في الموسوعة ✓" || { log "البحث برقم الحديث لم يعمل ✗"; FAIL=1; }
