@@ -5,6 +5,13 @@ import docx,glob,re,os,json,gzip,sys,hashlib
 src,repo=sys.argv[1],sys.argv[2]
 D=str.maketrans('٠١٢٣٤٥٦٧٨٩','0123456789')
 NUM=re.compile(r'^[‎‏‪-‮\s]*([٠-٩0-9]+) [-–] ')
+# توحيد النص كدالة normalizeArabic في التطبيق (lib/util/arabic.dart)
+DIAC=re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]')
+def norm(s):
+  s=DIAC.sub('',s)
+  s=re.sub('[أإآٱ]','ا',s).replace('ى','ي').replace('ة','ه')
+  s=re.sub('[ؤئ]','ء',s)
+  return re.sub(r'\s+',' ',s).strip().lower()
 COL={'1B365D':'n','7A1C24':'r','0F3D2E':'g'}
 def runs(p):
   out=[]
@@ -21,7 +28,9 @@ def runs(p):
   return out[0][0] if len(out)==1 and out[0][1]=='' else out
 def text(p): return p if isinstance(p,str) else ''.join(x[0] for x in p)
 def isbold(p): return not isinstance(p,str) and any('b' in x[1] for x in p if x[0].strip())
-os.makedirs(f'{repo}/data/bukhari',exist_ok=True)
+OUT=sys.argv[3] if len(sys.argv)>3 else f'{repo}/data/bukhari'
+os.makedirs(OUT,exist_ok=True)
+heads=[]
 index={'title':'موسوعة الشرح الإيماني لصحيح البخاري','by':'فضيلة الشيخ وحيد عبد السلام بالي','books':[]}
 report=[]
 for f in sorted(glob.glob(f'{src}/*.docx')):
@@ -59,11 +68,13 @@ for f in sorted(glob.glob(f'{src}/*.docx')):
     if not nums and not bab: bab=text(u['h'][0]) if u['h'] else ''
     snip=re.sub(r'\s+',' ',snip).strip()
     rows.append([bab[:160], nums, snip[:90]])
+  for ui,u in enumerate(units): heads.append(f"{n}\t{ui}\t{norm(' '.join(text(p) for p in u['h']))}")
   body=json.dumps({'n':n,'t':title,'u':units},ensure_ascii=False,separators=(',',':')).encode()
   gz=gzip.compress(body,9,mtime=0)
-  open(f'{repo}/data/bukhari/{n:02d}.json.gz','wb').write(gz)
+  open(f'{OUT}/{n:02d}.json.gz','wb').write(gz)
   index['books'].append({'n':n,'t':title.strip('۞ ').strip(),'u':rows,'size':len(gz),'sha':hashlib.sha1(body).hexdigest()[:12]})
   report.append((n,len(units),sum(1 for r in rows if r[1]),len(gz)))
+open(f'{repo}/assets/data/bukhari_heads.txt','w').write('\n'.join(heads)+'\n')
 json.dump(index,open(f'{repo}/assets/data/bukhari_index.json','w'),ensure_ascii=False,separators=(',',':'))
 alln=[x for b in index['books'] for r in b['u'] for x in r[1]]
 print('books',len(report),'units',sum(r[1] for r in report),'hadith-units',sum(r[2] for r in report),'nums',len(alln),'unique',len(set(alln)),'gz MB',sum(r[3] for r in report)/1e6,'index KB',os.path.getsize(f'{repo}/assets/data/bukhari_index.json')//1024)

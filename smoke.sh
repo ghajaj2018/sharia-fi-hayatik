@@ -263,7 +263,7 @@ tap_text "التالي" 30c-hadith >/dev/null; sleep 3; shot 30d-next
 grep -q "الحديث ٢" $OUT/30d-next.xml && log "زر «التالي» ينقل إلى الحديث ٢ ✓" || { log "«التالي» لم ينقل ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30e-bk
 tap_exact "EDIT" 30e-bk; sleep 1; adb shell input text "15"; sleep 3; shot 30f-num
-grep -q "النتائج: ١" $OUT/30f-num.xml && log "البحث برقم الحديث في الموسوعة ✓" || { log "البحث برقم الحديث لم يعمل ✗"; FAIL=1; }
+grep -q "في الأحاديث والأبواب: ١" $OUT/30f-num.xml && log "البحث برقم الحديث في الموسوعة ✓" || { log "البحث برقم الحديث لم يعمل ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; alive
 # الإعدادات: التحميل والتحديث والإزالة
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 16-home

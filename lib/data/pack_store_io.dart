@@ -52,3 +52,16 @@ Future<Set<String>> keys() async {
     return const {};
   }
 }
+
+/// مجلد الملفات المحفوظة (للبحث داخل ملفات كبيرة في خيط منفصل).
+Future<String> dirPath() async => (await getApplicationSupportDirectory()).path;
+
+/// قراءة ملف محفوظ بمساره (تعمل داخل خيط منفصل لا تصل إليه الإضافات).
+String? readPathSync(String path) {
+  try {
+    final f = File(path);
+    return f.existsSync() ? f.readAsStringSync() : null;
+  } catch (_) {
+    return null;
+  }
+}
