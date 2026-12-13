@@ -329,6 +329,10 @@ k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml |
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
 k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
 grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && grep -q "راسلنا بالبريد" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
+# الإصدار ٤٤: ملف تعريف التطبيق في الإعدادات (أمر المالك)
+need "اقرأ تعريف التطبيق" 18b-contact; sleep 5; shot 18c-about
+grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml && log "«تعريف التطبيق» يُفتح من الإعدادات ✓" || { log "ملف تعريف التطبيق لم يُفتح ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings

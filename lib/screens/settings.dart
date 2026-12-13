@@ -8,6 +8,7 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../nav.dart';
 import 'downloads.dart';
+import 'about_app.dart';
 import 'adhan_adhkar.dart' show AdhanScreen;
 import '../widgets.dart';
 import '../logic/mushaf_tint.dart';
@@ -185,6 +186,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: () => Updater.uninstall(context, ar: s.ar),
                 icon: const Icon(Icons.delete_outline),
                 label: Text(s.ar ? 'إزالة تثبيت التطبيق' : 'Uninstall the app'),
+              ),
+            ]),
+          ),
+          // أمر المالك (١٣ ديسمبر): ملف تعريف التطبيق في الإعدادات
+          LabeledCard(
+            label: s.ar ? 'تعريف التطبيق' : 'About the app',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.ar ? 'فكرة التطبيق وأهدافه وأقسامه وتصميمه، مع صور من شاشاته.' : 'The app\'s idea, goals, sections and design (Arabic).', style: const TextStyle(height: 1.7)),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => go(context, const AboutAppScreen()),
+                icon: const Icon(Icons.picture_as_pdf_rounded),
+                label: Text(s.ar ? 'اقرأ تعريف التطبيق' : 'Read about the app'),
               ),
             ]),
           ),
