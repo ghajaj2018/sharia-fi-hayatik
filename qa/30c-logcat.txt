@@ -1,0 +1,20 @@
+12-13 03:17:51.500  4533  4533 I flutter : BUKHARI: downloaded 1 (28785 bytes)
+12-13 03:17:51.538  4533  4533 I flutter : BUKHARI: parsed 1 (8 units)
+12-13 03:17:51.663  4533  4533 I flutter : BUKHARI: saved 1
+12-13 03:18:01.857 10277 10277 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-13 03:18:01.861 10277 10277 I AndroidRuntime: Using default boot image
+12-13 03:18:01.863 10277 10277 I AndroidRuntime: Leaving lock profiling enabled
+12-13 03:18:02.038 10277 10277 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-13 03:18:03.245 10277 10277 D AndroidRuntime: Shutting down VM
+12-13 03:18:11.446 10299 10299 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-13 03:18:11.450 10299 10299 I AndroidRuntime: Using default boot image
+12-13 03:18:11.450 10299 10299 I AndroidRuntime: Leaving lock profiling enabled
+12-13 03:18:11.813 10299 10299 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-13 03:18:13.032 10299 10299 D AndroidRuntime: Shutting down VM
+12-13 03:18:21.401 10320 10320 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-13 03:18:21.417 10320 10320 I AndroidRuntime: Using default boot image
+12-13 03:18:21.417 10320 10320 I AndroidRuntime: Leaving lock profiling enabled
+12-13 03:18:21.582 10320 10320 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-13 03:18:22.766 10320 10320 D AndroidRuntime: Shutting down VM
+12-13 03:18:30.782 10340 10340 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-13 03:18:30.794 10340 10340 I AndroidRuntime: Using default boot image
