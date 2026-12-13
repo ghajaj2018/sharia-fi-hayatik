@@ -76,6 +76,7 @@ class _DownloadDialogState extends State<_DownloadDialog> {
     for (; i < widget.books.length; i++) {
       if (stop) break;
       try {
+        p = 0;
         await BukhariSharh.load(widget.books[i], progress: (x) {
           if (mounted) setState(() => p = x);
         });
@@ -99,7 +100,7 @@ class _DownloadDialogState extends State<_DownloadDialog> {
         Text(b?.title ?? '', style: const TextStyle(fontWeight: FontWeight.w800, color: _navy)),
         if (many) Text('${digits(i + 1, true)} من ${digits(widget.books.length, true)}'),
         const SizedBox(height: 10),
-        if (err == null) LinearProgressIndicator(value: p > 0 ? p : null),
+        if (err == null) LinearProgressIndicator(value: many ? (i + p) / widget.books.length : null),
         if (err != null)
           Text(net ? 'التنزيل يحتاج اتصالاً بالإنترنت، ثم يعمل الكتاب دونه.' : 'تعذّر التنزيل، حاول مرة أخرى.',
               style: const TextStyle(color: Colors.red)),
@@ -130,8 +131,10 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
   List<BkBook>? books;
   Set<int> saved = {};
   final _q = TextEditingController();
-  List<(int, int, BkRow)>? found;
+  BkFound? found;
+  bool searching = false;
   Timer? _t;
+  int _seq = 0;
 
   @override
   void initState() {
@@ -154,13 +157,19 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
 
   void _search(String v) {
     _t?.cancel();
-    _t = Timer(const Duration(milliseconds: 300), () async {
+    _t = Timer(const Duration(milliseconds: 450), () async {
+      final my = ++_seq;
       if (v.trim().isEmpty) {
-        setState(() => found = null);
+        setState(() => (found = null, searching = false));
         return;
       }
-      final r = await BukhariSharh.search(v, normalizeArabic);
-      if (mounted) setState(() => found = r);
+      setState(() => searching = true);
+      try {
+        final r = await BukhariSharh.find(v);
+        if (my == _seq && mounted) setState(() => found = r);
+      } finally {
+        if (my == _seq && mounted) setState(() => searching = false);
+      }
     });
   }
 
@@ -171,18 +180,46 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
       TextField(
         controller: _q,
         textInputAction: TextInputAction.search,
-        decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث في الأبواب والأحاديث… أو اكتب رقم الحديث', border: OutlineInputBorder()),
+        decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث برقم الحديث، أو بكلمة، أو بجزء من النص', border: OutlineInputBorder()),
         onChanged: _search,
         onSubmitted: _search,
       ),
       const SizedBox(height: 10),
       if (b == null) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-      if (b != null && found != null) ...[
-        Text(found!.isEmpty ? 'لا نتائج' : 'النتائج: ${digits(found!.length, true)}${found!.length >= 60 ? '+' : ''}',
-            style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-        const SizedBox(height: 6),
-        for (final (bk, u, r) in found!)
-          _UnitTile(row: r, bookTitle: b.firstWhere((x) => x.n == bk).title, onTap: () => openBukhariUnit(context, bk, u)),
+      if (searching) const Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())),
+      if (b != null && found != null && !searching) ...[
+        if (found!.heads.isEmpty && found!.sharh.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('لا نتائج', textAlign: TextAlign.center)),
+        if (found!.heads.isNotEmpty) ...[
+          Text('في الأحاديث والأبواب: ${digits(found!.heads.length, true)}${found!.heads.length >= 80 ? '+' : ''}',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+          const SizedBox(height: 6),
+          for (final h in found!.heads) _HitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
+        ],
+        if (found!.sharh.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('في نص الشرح: ${digits(found!.sharh.length, true)}${found!.sharh.length >= 80 ? '+' : ''}',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
+          const SizedBox(height: 6),
+          for (final h in found!.sharh) _HitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
+        ],
+        if (found!.savedBooks < b.length - 1 && int.tryParse(toLatinDigits(_q.text.trim())) == null)
+          Card(
+            color: const Color(Brand.softGold),
+            child: ListTile(
+              leading: const Icon(Icons.info_outline_rounded, color: Color(Brand.goldText)),
+              title: Text('البحث في نص الشرح يشمل الكتب المنزَّلة فقط (${digits(found!.savedBooks, true)} من ${digits(b.length - 1, true)}).',
+                  style: const TextStyle(fontSize: 13.5)),
+              subtitle: const Text('نزّل الموسوعة كلها ليشمل البحث شرحها كله.'),
+              trailing: TextButton(
+                onPressed: () async {
+                  await _downloadDialog(context, [for (final x in b) if (!saved.contains(x.n)) x.n]);
+                  await _refresh();
+                  _search(_q.text);
+                },
+                child: const Text('تنزيل الكل'),
+              ),
+            ),
+          ),
       ],
       if (b != null && found == null) ...[
         Row(children: [
@@ -227,6 +264,40 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
           ),
       ],
     ]);
+  }
+}
+
+class _HitTile extends StatelessWidget {
+  final BkHit hit;
+  final BkBook book;
+  const _HitTile({required this.hit, required this.book});
+  @override
+  Widget build(BuildContext context) {
+    final row = hit.unit < book.rows.length ? book.rows[hit.unit] : const BkRow('', [], '');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 7),
+      child: InkWell(
+        onTap: () => openBukhariUnit(context, hit.book, hit.unit),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: row.isHadith ? _red : _navy, borderRadius: BorderRadius.circular(14)),
+                child: Text(row.isHadith ? 'الحديث ${_numsAr(row.nums)}' : (book.n == 0 ? 'المقدمة' : 'باب'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(book.n == 0 ? 'مقدمة الموسوعة' : book.title, style: const TextStyle(fontSize: 12, color: Color(Brand.goldText), fontWeight: FontWeight.w700))),
+              if (hit.inSharh) const Text('في الشرح', style: TextStyle(fontSize: 11.5, color: _green, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 4),
+            Text(hit.snippet.isNotEmpty ? hit.snippet : (row.isHadith ? '${row.snip}…' : row.bab), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.6)),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

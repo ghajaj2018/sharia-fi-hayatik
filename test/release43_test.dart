@@ -68,4 +68,13 @@ void main() {
     expect(File('lib/screens/general_menu.dart').readAsStringSync(), contains('BukhariHomeScreen()'));
     expect(File('lib/screens/six_books.dart').readAsStringSync(), contains('الشرح الإيماني للشيخ وحيد بالي'));
   });
+
+  test('البحث في متون الموسوعة كلها بكلمة دون تشكيل، والنتيجة في كتابها وحديثها', () {
+    final heads = File('assets/data/bukhari_heads.txt').readAsStringSync();
+    final r = scanHeads((heads, 'انما الاعمال بالنيات', 80));
+    expect(r, isNotEmpty);
+    expect(r.any((h) => h.book == 1 && h.unit == 1), isTrue); // الحديث ١ في كتاب بدء الوحي
+    expect(r.first.snippet, contains('بالنيات'));
+    expect(scanHeads((heads, 'كلمهلاتوجدابدا', 80)), isEmpty);
+  });
 }
