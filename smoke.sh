@@ -65,7 +65,7 @@ grep -q "الحزب ١٢" $OUT/1g3-hizb.xml && log "فرع «أحزاب القر
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 1-home
 need(){ # يضغط النص، فإن لم يكن ظاهراً مرّر الشاشة للأسفل وحاول حتى 3 مرات
   tap_text "$1" "$2" && return 0
-  for k in 1 2 3; do adb shell input swipe 540 1500 540 900 300; sleep 2; shot "$2"; tap_text "$1" "$2" && return 0; done
+  for k in 1 2 3 4 5; do adb shell input swipe 540 1500 540 900 300; sleep 2; shot "$2"; tap_text "$1" "$2" && return 0; done
   FAIL=1; return 1; }
 differ(){ cmp -s "$OUT/$1.png" "$OUT/$2.png" && { log "لم تتغير الشاشة بين $1 و$2 ✗"; FAIL=1; } || log "تغيّرت الشاشة ($2) ✓"; }
 tap_exact(){ # يضغط العنصر الذي نصّه مطابق تماماً (أو أول حقل كتابة إذا كان النص EDIT)
