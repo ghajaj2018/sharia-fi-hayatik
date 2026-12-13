@@ -98,7 +98,10 @@ class BukhariSharh {
   static Future<List<BkUnit>> load(int n, {void Function(double)? progress}) {
     final m = _books[n];
     if (m != null) return Future.value(m);
-    return _loading[n] ??= _load(n, progress).whenComplete(() => _loading.remove(n));
+    return _loading[n] ??= _load(n, progress).whenComplete(() {
+      // بقوسين: لو أُعيدت قيمة remove (وهي هذا الوعد نفسه) لانتظر نفسه إلى الأبد
+      _loading.remove(n);
+    });
   }
 
   static Future<List<BkUnit>> _load(int n, void Function(double)? progress) async {
