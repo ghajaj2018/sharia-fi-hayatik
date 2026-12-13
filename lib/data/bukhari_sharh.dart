@@ -243,7 +243,7 @@ List<BkHit> _scanSharh((String, List<String>, List<int>, String, int) a) {
   final out = <BkHit>[];
   final strip = RegExp(r'\[\["|","[a-z]*"\]|\]\]|\["|"\]|","|[\[\]"]');
   for (var k = 0; k < paths.length && out.length < limit; k++) {
-    final raw = readPathSync(paths[k]);
+    final raw = store.readPathSync(paths[k]);
     if (raw == null) continue;
     final s = normalizeArabic(raw);
     var from = 0, unit = -1, scanned = 0;
