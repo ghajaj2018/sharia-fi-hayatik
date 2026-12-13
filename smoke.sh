@@ -255,7 +255,9 @@ grep -q "فهرس الأبواب والأحاديث" $OUT/30b-book.xml && grep -
 # النص بترتيب حركاته كما في ملف الشيخ (الشدة قبل الفتحة)
 need "إِنَّمَا الْأَعْمَال" 30b-book; k=0; OK=""
 # ننتظر التنزيل بهدوء (كل لقطة تستدعي uiautomator، والتكرار السريع يُسقطه)
-until [ -n "$OK" ] || [ $k -ge 15 ]; do sleep 4; shot 30c-hadith; OK=$(grep -o -E "رِسَالَةُ الْحَدِيثِ|تعذّر|يحتاج اتصالاً" $OUT/30c-hadith.xml | head -1); k=$((k+1)); done
+adb logcat -c; sleep 3; adb exec-out screencap -p > $OUT/30c-0.png
+until [ -n "$OK" ] || [ $k -ge 12 ]; do sleep 5; shot 30c-hadith; cp $OUT/30c-hadith.png $OUT/30c-$k.png 2>/dev/null; OK=$(grep -o -E "رِسَالَةُ الْحَدِيثِ|تعذّر|يحتاج اتصالاً" $OUT/30c-hadith.xml | head -1); k=$((k+1)); done
+adb logcat -d | grep -E "ANR in|FATAL|AndroidRuntime|E/flutter|BUKHARI" | head -20 > $OUT/30c-logcat.txt; while read -r l; do log "  سجل: $l"; done < $OUT/30c-logcat.txt
 grep -q "الحديث ١" $OUT/30c-hadith.xml && echo "$OK" | grep -q "رِسَالَةُ" && log "نُزِّل الكتاب وفُتح الحديث ١ بشرح الشيخ كما هو ✓" || { log "الحديث وشرحه لم يظهرا ($OK) ✗"; FAIL=1; adb logcat -d | grep -i flutter | tail -15 | while read -r l; do log "  $l"; done; }
 tap_text "التالي" 30c-hadith >/dev/null; sleep 3; shot 30d-next
 grep -q "الحديث ٢" $OUT/30d-next.xml && log "زر «التالي» ينقل إلى الحديث ٢ ✓" || { log "«التالي» لم ينقل ✗"; FAIL=1; }

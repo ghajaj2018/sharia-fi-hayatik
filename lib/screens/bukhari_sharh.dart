@@ -80,6 +80,7 @@ class _DownloadDialogState extends State<_DownloadDialog> {
           if (mounted) setState(() => p = x);
         });
       } catch (e) {
+        debugPrint('BUKHARI_DOWNLOAD_ERROR: $e');
         if (mounted) setState(() => err = '$e');
         return;
       }
@@ -313,6 +314,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     BukhariSharh.index().then((_) => BukhariSharh.load(widget.book)).then((u) {
       if (mounted) setState(() => units = u);
     }).catchError((Object e) {
+      debugPrint('BUKHARI_OPEN_ERROR: $e');
       if (mounted) setState(() => err = '$e');
     });
   }
