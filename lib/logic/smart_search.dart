@@ -73,6 +73,10 @@ const _meta = {
   'معني', 'جاءز', 'يجوز', 'حلال', 'حرام', 'قبل', 'بعد', 'عمل', 'افضل', 'وقت', 'اوقات', 'دخول',
 };
 
+/// كلمات السؤال للبحث في التفسير: كلمات السؤال نفسها دون كلمات نوع السؤال («حكم»، «فضل»…)،
+/// حتى لا يأتي سؤال «ما حكم الوشم؟» بآية فيها «أحكم الحاكمين».
+List<String> ayahWords(String query) => [for (final w in queryWords(query)) if (!_meta.contains(w)) w];
+
 /// كلمات السؤال للبحث في الأحاديث: تُحذف السوابق («ال» وحروف العطف والجر) فقط دون اللواحق،
 /// حتى لا تقصر الكلمة فتطابق غيرها (مثل «السواك» ← «سواك» لا «سوا»).
 List<String> hadithWords(String query) {
@@ -300,7 +304,7 @@ class SmartSearch {
   static Future<SmartResult> search(String query, {int maxUnits = 6, int maxHadith = 5}) async {
     final all = await topics();
     final tops = detectTopics(query, all);
-    final words = queryWords(query);
+    final words = ayahWords(query);
     final terms = <String, double>{for (final w in words) w: 1.0};
     for (final t in tops) {
       for (final x in t.terms) {

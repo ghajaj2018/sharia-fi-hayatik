@@ -137,6 +137,11 @@ void main() {
     expect(hadithWords('آداب العطاس وتشميت العاطس'), containsAll(['عطاس', 'تشميت', 'عاطس']));
   });
 
+  test('كلمات التفسير لا تشمل «حكم» ونحوها', () {
+    expect(ayahWords('ما حكم الوشم؟').contains('حكم'), false);
+    expect(ayahWords('ما حكم الوشم؟').isNotEmpty, true);
+  });
+
   test('مطابقة كلمات التفسير: «وشم» لا تطابق «وشمال»، و«حزن» تطابق «يحزنون»', () {
     expect(looseWord(' عن يمين وشمال ', 'وشم'), 0);
     expect(looseWord(' ولا هم يحزنون ', 'حزن'), 1);
