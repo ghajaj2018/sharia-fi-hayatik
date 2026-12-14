@@ -515,7 +515,7 @@ grep -q "الصيام ورمضان ومفطراته" $OUT/116-fiqh.xml && log "�
 adb shell input keyevent KEYCODE_BACK; sleep 2
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; adb shell input swipe 540 1600 540 1150 400; sleep 3; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 117-smart3
-need "ما حكم الوشم" 117-smart3; k=0; until grep -q -E "التخريج:|لم أجد في مكتبة" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 6 ] && adb shell input swipe 25 1700 25 700 300; k=$((k+1)); done; alive
+need "ما حكم الوشم" 117-smart3; k=0; until grep -q "التخريج:" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 4 ] && adb shell input swipe 25 1700 25 900 300; k=$((k+1)); done; alive
 grep -q "التخريج:" $OUT/118-wasm.xml && log "سؤال بلا موضوع («حكم الوشم») أجاب عنه البحث الذكي بأحاديث مخرَّجة: $(grep -o 'التخريج: [^&]*' $OUT/118-wasm.xml | head -1) ✓" || { log "البحث الذكي لم يجد أحاديث لسؤال الوشم ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====

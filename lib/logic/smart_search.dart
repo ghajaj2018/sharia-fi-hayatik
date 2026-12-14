@@ -213,6 +213,27 @@ List<String> queryWords(String query) {
   return out;
 }
 
+/// لواحق الكلمة العربية المقبولة بعد المصطلح في التفسير (ضمائر وجمع وتأنيث).
+const _okSuffix = {'', 'ه', 'ها', 'هم', 'هما', 'هن', 'ك', 'كم', 'كما', 'ي', 'ني', 'نا', 'ة', 'ت', 'تم', 'تن', 'ا', 'ان', 'ين', 'ون', 'وا', 'ات', 'اء', 'وه', 'وها', 'وهم', 'ته', 'تها', 'تهم', 'نه', 'نها', 'نهم', 'ن', 'و', 'ى', 'ية', 'يه', 'يها'};
+
+/// عدّ المصطلح في نص التفسير كلمةً لا جزءاً من كلمة أخرى: يُقبل قبله حرف زائد أو أكثر
+/// (أل، والواو والفاء والباء، وحروف المضارعة)، ولا يُقبل بعده إلا لاحقة معروفة.
+/// فلا تطابق «وشم» كلمة «وشمال»، وتطابق «حزن» كلمة «يحزنون».
+int looseWord(String s, String t) {
+  if (t.contains(' ')) return _count(s, t);
+  var n = 0, i = s.indexOf(t);
+  while (i >= 0) {
+    final j = s.lastIndexOf(' ', i) + 1;
+    var e = s.indexOf(' ', i + t.length);
+    if (e < 0) e = s.length;
+    final pre = s.substring(j, i);
+    final ok = pre.length <= 4 && pre.split('').every('وفبلكيتنأاس'.contains);
+    if (ok && _okSuffix.contains(s.substring(i + t.length, e))) n++;
+    i = s.indexOf(t, i + t.length);
+  }
+  return n;
+}
+
 int _count(String text, String term) {
   var n = 0, i = 0;
   while (true) {
@@ -232,7 +253,7 @@ List<(int, int, int)> rankUnits(List<(int, int, int, String)> docs, Map<String, 
   final counts = List.generate(docs.length, (_) => <String, int>{});
   for (var i = 0; i < docs.length; i++) {
     for (final t in terms.keys) {
-      final c = _count(docs[i].$4, t);
+      final c = looseWord(docs[i].$4, t);
       if (c > 0) {
         counts[i][t] = c;
         df[t] = (df[t] ?? 0) + 1;
