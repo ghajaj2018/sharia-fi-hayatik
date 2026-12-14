@@ -506,10 +506,12 @@ k=0; until grep -q "خطوات عملية" $OUT/114-smart-steps.xml 2>/dev/null 
 grep -q "خطوات عملية" $OUT/114-smart-steps.xml && log "البحث الذكي رتّب «خطوات عملية» ✓" || log "خطوات عملية لم تظهر في الصور (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # الإصدار ٤٤: البحث الذكي في الفقه والعقيدة وفي أحاديث الكتب الستة كلها (طلب المالك ١٤ ديسمبر)
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 115-smart2
 need "ما هي مفطرات الصيام" 115-smart2; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/116-fiqh.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 116-fiqh; k=$((k+1)); done; alive
 grep -q "الصيام ورمضان ومفطراته" $OUT/116-fiqh.xml && log "البحث الذكي فهم سؤال فقه «مفطرات الصيام» ✓" || { log "البحث الذكي لم يفهم سؤال الصيام ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 117-smart3
 need "ما حكم الوشم" 117-smart3; k=0; until grep -q -E "التخريج:|لم أجد في مكتبة" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 6 ] && adb shell input swipe 25 1700 25 700 300; k=$((k+1)); done; alive
 grep -q "التخريج:" $OUT/118-wasm.xml && log "سؤال بلا موضوع («حكم الوشم») أجاب عنه البحث الذكي بأحاديث مخرَّجة: $(grep -o 'التخريج: [^&]*' $OUT/118-wasm.xml | head -1) ✓" || { log "البحث الذكي لم يجد أحاديث لسؤال الوشم ✗"; FAIL=1; }
