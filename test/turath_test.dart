@@ -32,6 +32,8 @@ void main() {
   test('رسائل الخطأ: رسالة الخادم تظهر، وإلا رسالة واضحة، ولا يتوقف التطبيق', () {
     expect(TurathSearch.parse(503, '{"detail":"مفتاح مكتبة قاف لم يوضع على الخادم بعد"}').error, 'مفتاح مكتبة قاف لم يوضع على الخادم بعد');
     expect(TurathSearch.parse(502, 'ليس JSON').error, TurathSearch.offline);
+    expect(TurathSearch.parse(404, '{"detail":"Not Found"}').error, TurathSearch.needsUpdate);
+    expect(TurathSearch.parse(500, '{"detail":"Internal Server Error"}').error, TurathSearch.offline);
     expect(TurathSearch.parse(200, 'خطأ').error, TurathSearch.offline);
     expect(TurathSearch.parse(200, '{"results":[]}').hits, isEmpty);
   });

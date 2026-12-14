@@ -523,10 +523,10 @@ for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; do
 grep -q "بحث في كتب التراث" $OUT/119-home.xml && log "بطاقة «بحث في كتب التراث» في الرئيسية ✓" || log "بطاقة كتب التراث لم تظهر في أول صورة (ستُبحث بالتمرير)"
 need "بحث في كتب التراث" 119-home; sleep 3; shot 120-turath
 grep -q "وليست جواباً ولا فتوى" $OUT/120-turath.xml && log "شاشة «بحث في كتب التراث» تُفتح وفيها التنبيه ✓" || { log "شاشة كتب التراث لم تُفتح ✗"; FAIL=1; }
-need "الصبر عند المصيبة" 120-turath; k=0; until grep -q -E "الكتاب:|مكتبة قاف|يحتاج الاتصال|لم أجد في كتب" $OUT/121-turath-res.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 121-turath-res; k=$((k+1)); done; alive
+need "الصبر عند المصيبة" 120-turath; k=0; until grep -q -E "الكتاب:|مكتبة قاف|يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب" $OUT/121-turath-res.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 121-turath-res; k=$((k+1)); done; alive
 if grep -q "الكتاب:" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر نصوصاً بمصادرها من قاف ✓"
 elif grep -q "مفتاح مكتبة قاف" $OUT/121-turath-res.xml; then log "مفتاح قاف لم يوضع على اللابتوب بعد، فظهرت رسالة واضحة (تنبيه)"
-elif grep -q -E "يحتاج الاتصال|لم أجد في كتب" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر رسالة واضحة دون نصوص (تنبيه)"
+elif grep -q -E "يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر رسالة واضحة دون نصوص: $(grep -o -E '(يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب)' $OUT/121-turath-res.xml | head -1) (تنبيه)"
 else log "البحث في كتب التراث لم يُظهر نتيجة ولا رسالة ✗"; FAIL=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====

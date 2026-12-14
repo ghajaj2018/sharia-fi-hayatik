@@ -61,6 +61,7 @@ class TurathResult {
 
 class TurathSearch {
   static const offline = 'البحث في كتب التراث يحتاج الاتصال بالإنترنت وتشغيل خادم البحث الذكي. حاول بعد قليل.';
+  static const needsUpdate = 'البحث في كتب التراث يحتاج تحديث خادم البحث الذكي. حاول لاحقاً بإذن الله.';
 
   /// يحوّل جواب الخادم إلى نتيجة (مفصول للاختبار).
   static TurathResult parse(int status, String body) {
@@ -75,8 +76,11 @@ class TurathSearch {
       ].where((h) => h.text.isNotEmpty).toList();
       return TurathResult(hits);
     }
+    // خادم قديم لم يُحدَّث بعد (لا يعرف هذه الخدمة)
+    if (status == 404) return const TurathResult([], needsUpdate);
+    // رسالة الخادم تُعرض إن كانت عربية، وإلا رسالة واضحة
     final detail = j?['detail'];
-    return TurathResult(const [], detail is String && detail.isNotEmpty ? detail : offline);
+    return TurathResult(const [], detail is String && RegExp('[ء-ي]').hasMatch(detail) ? detail : offline);
   }
 
   static Future<TurathResult> search(String q) async {
