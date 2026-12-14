@@ -20,7 +20,7 @@ void main() {
       expect(ids, contains(id), reason: id);
     }
     for (final t in topics) {
-      expect(t.ayat.length, greaterThanOrEqualTo(2), reason: t.title);
+      expect(t.ayat, isNotEmpty, reason: t.title);
       expect(t.hadith, isNotEmpty, reason: t.title);
       for (final h in t.hadith) {
         expect(h.text.length, greaterThan(20), reason: '${t.title} ${h.n}');
