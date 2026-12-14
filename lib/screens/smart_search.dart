@@ -10,6 +10,8 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import 'books.dart';
+import 'bukhari_sharh.dart';
+import '../data/bukhari_sharh.dart';
 import 'learn.dart';
 import 'quran.dart';
 import 'sunnah.dart';
@@ -23,7 +25,7 @@ class SmartSearchScreen extends StatefulWidget {
 }
 
 class _SmartSearchScreenState extends State<SmartSearchScreen> {
-  static const _examples = ['أشعر بضعف إيماني، وأريد أن أقوي إيماني', 'أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟', 'أريد طريقة صحيحة لتربية أولادي تربية إسلامية', 'أنا سريع الغضب ولا أستطيع التحكم في نفسي'];
+  static const _examples = ['أشعر بضعف إيماني، وأريد أن أقوي إيماني', 'أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟', 'أريد طريقة صحيحة لتربية أولادي تربية إسلامية', 'أنا سريع الغضب ولا أستطيع التحكم في نفسي', 'ما هي مفطرات الصيام؟', 'ما معنى لا إله إلا الله؟', 'ما حكم الوشم؟'];
   final _c = TextEditingController();
   bool _busy = false;
   String _asked = '';
@@ -223,7 +225,12 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
         }
       }
     }
-    final hadiths = <SmartHadith>[for (final t in r?.topics ?? const <SmartTopic>[]) ...t.hadith];
+    // أحاديث الموضوع أولاً، ثم أقرب أحاديث الكتب الستة إلى السؤال، بلا تكرار
+    final seenH = <String>{};
+    final hadiths = <SmartHadith>[
+      for (final h in [for (final t in r?.topics ?? const <SmartTopic>[]) ...t.hadith, ...?r?.hadith])
+        if (seenH.add('${h.book}:${h.n}')) h
+    ];
     final nothing = r != null && r.units.isEmpty && hadiths.isEmpty && _curated.isEmpty && _adab.isEmpty;
 
     return AppPage(title: 'البحث الذكي', subtitle: 'اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة', icon: Icons.psychology_alt_rounded, children: [
@@ -351,7 +358,21 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                   child: Text('التخريج: ${h.bookAr}، رقم ${digits(h.n, true)}\nالدرجة: ${h.grade}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.6)),
                 ),
                 const SizedBox(height: 4),
-                Text('شرح الحديث والتطبيق العملي من شرح الشيخ وحيد يُضافان مع «كتب السنة التسعة» بإذن الله.', style: TextStyle(color: hint, fontSize: 12.5)),
+                // أحاديث البخاري: زر إلى شرح الشيخ وحيد في «موسوعة الشرح الإيماني» (الإصدار ٤٣)
+                if (h.book == 'bukhari' && int.tryParse(h.n) != null)
+                  FutureBuilder<(int, int)?>(
+                    future: BukhariSharh.locate(int.parse(h.n)),
+                    builder: (context, snap) => snap.data == null
+                        ? const SizedBox.shrink()
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              onPressed: () => openBukhariUnit(context, snap.data!.$1, snap.data!.$2),
+                              icon: const Icon(Icons.menu_book_rounded, size: 18, color: Color(0xFF0B5560)),
+                              label: const Text('الشرح الإيماني للشيخ وحيد بالي', style: TextStyle(color: Color(0xFF0B5560), fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                  ),
               ]),
             ),
           ),

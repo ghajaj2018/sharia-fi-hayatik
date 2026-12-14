@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../util/arabic.dart';
+import '../data/six_books.dart';
 
 /// «البحث الذكي» (أمر الشيخ وحيد، المرحلة الثانية): يكتب المستخدم مشكلته بلغته،
 /// فيُفهم موضوعها من خريطة مواضيع (assets/smart/topics.json)، ثم يُبحث بمصطلحاتها
@@ -39,9 +40,112 @@ class SmartResult {
   final List<SmartTopic> topics;
   final List<(int, int, int)> units;
   final List<String> words;
-  const SmartResult(this.topics, this.units, this.words);
-  bool get isEmpty => topics.isEmpty && units.isEmpty;
+  /// أحاديث أخرى من الكتب الستة الأقرب إلى السؤال (الصحيحان، وما صحّحه أو حسّنه الألباني فقط).
+  final List<SmartHadith> hadith;
+  const SmartResult(this.topics, this.units, this.words, [this.hadith = const []]);
+  bool get isEmpty => topics.isEmpty && units.isEmpty && hadith.isEmpty;
 }
+
+/// يُقبل الحديث إن كان في الصحيحين، أو صحّحه الألباني أو حسّنه (كقاعدة خريطة المواضيع نفسها).
+bool smartGradeOk(String book, List<(String, String)> grades) {
+  if (book == 'bukhari' || book == 'muslim') return true;
+  final a = grades.where((g) => g.$1.startsWith('Al-Albani')).map((g) => g.$2.toLowerCase()).join(' ');
+  return (a.contains('sahih') || a.contains('hasan')) && !RegExp('daif|da.if|munkar|mawdu|shadh').hasMatch(a);
+}
+
+/// الدرجة بالعربية كما في خريطة المواضيع.
+String smartGradeAr(String book, List<(String, String)> grades) {
+  if (book == 'bukhari' || book == 'muslim') return 'صحيح (متفق على صحة ما في الصحيحين)';
+  final al = grades.where((g) => g.$1.startsWith('Al-Albani')).map((g) => g.$2).toList();
+  final a = al.isEmpty ? '' : al.first;
+  final ar = a
+      .replaceAll('Hasan Sahih', 'حسن صحيح')
+      .replaceAll('Sahih', 'صحيح')
+      .replaceAll('Hasan', 'حسن')
+      .replaceAll('Lighairihi', 'لغيره')
+      .replaceAll('Isnaad', 'الإسناد');
+  return ar.contains('صحيح') ? '$ar (صحّحه الألباني)' : '$ar (حسّنه الألباني)';
+}
+
+/// كلمات تصف نوع السؤال لا موضوعه («حكم»، «فضل»، «شروط»…)، فلا يُبحث بها في متون الأحاديث.
+const _meta = {
+  'حكم', 'احكام', 'فضل', 'اداب', 'ادب', 'شروط', 'شرط', 'كيفيه', 'صفه', 'سبب', 'اسباب', 'علامات', 'علامه', 'الفرق', 'فرق', 'كم', 'متي', 'اين',
+  'معني', 'جاءز', 'يجوز', 'حلال', 'حرام', 'قبل', 'بعد', 'عمل', 'افضل', 'وقت', 'اوقات', 'دخول',
+};
+
+/// كلمات السؤال للبحث في الأحاديث: تُحذف السوابق («ال» وحروف العطف والجر) فقط دون اللواحق،
+/// حتى لا تقصر الكلمة فتطابق غيرها (مثل «السواك» ← «سواك» لا «سوا»).
+List<String> hadithWords(String query) {
+  final out = <String>[];
+  for (final w in smartNorm(query).split(' ')) {
+    if (w.isEmpty || _stop.contains(w) || _meta.contains(w)) continue;
+    var c = w;
+    var done = false;
+    for (final p in const ['وبال', 'فبال', 'وال', 'فال', 'بال', 'كال', 'لل', 'ال']) {
+      if (c.startsWith(p) && c.length - p.length >= 3) {
+        c = c.substring(p.length);
+        done = true;
+        break;
+      }
+    }
+    if (!done && c.length > 4 && 'وفب'.contains(c[0])) c = c.substring(1);
+    if (c.length >= 3 && !_stop.contains(c) && !_meta.contains(c) && !out.contains(c)) out.add(c);
+  }
+  return out;
+}
+
+const _okPrefix = {'', 'ال', 'و', 'ف', 'ب', 'ل', 'ك', 'وال', 'فال', 'بال', 'لل', 'كال', 'وب', 'ول', 'فب', 'فل', 'وك'};
+
+/// عدد مرات وقوع الكلمة في أول كلمة من النص (بعد سابقة مقبولة) وبعدها حرفان على الأكثر
+/// (للضمائر والجمع)، فلا تطابق «وشم» كلمة «وشمال». والعبارة ذات الكلمات تُعدّ كما هي.
+int countWord(String s, String t) {
+  if (t.contains(' ')) return _count(s, t);
+  var n = 0, i = s.indexOf(t);
+  while (i >= 0) {
+    final j = s.lastIndexOf(' ', i) + 1;
+    var e = s.indexOf(' ', i + t.length);
+    if (e < 0) e = s.length;
+    if (_okPrefix.contains(s.substring(j, i)) && e - (i + t.length) <= 2) n++;
+    i = s.indexOf(t, i + t.length);
+  }
+  return n;
+}
+
+/// ترتيب الأحاديث (طريقة BM25): الكلمة النادرة أثقل وزناً، والمتن القصير الواضح مقدَّم على الطويل،
+/// ويُرجَّح ما في الصحيحين قليلاً. [texts] متون موحَّدة، و[sahih] هل الحديث في الصحيحين. يُستدعى في خيط منفصل.
+List<int> rankHadithTexts(List<String> texts, List<bool> sahih, Map<String, double> terms, {int limit = 6}) {
+  if (terms.isEmpty || texts.isEmpty) return const [];
+  final n = texts.length;
+  var total = 0;
+  for (final s in texts) {
+    total += s.length;
+  }
+  final avg = total / n;
+  final df = <String, int>{};
+  final hits = <int, Map<String, int>>{};
+  for (var i = 0; i < n; i++) {
+    final s = texts[i];
+    for (final t in terms.keys) {
+      final c = countWord(s, t);
+      if (c > 0) {
+        (hits[i] ??= {})[t] = c;
+        df[t] = (df[t] ?? 0) + 1;
+      }
+    }
+  }
+  final scored = <(double, int)>[];
+  hits.forEach((i, m) {
+    final len = texts[i].length;
+    var s = 0.0;
+    m.forEach((t, c) => s += terms[t]! * log((n + 1) / (df[t]! + 0.5)) * (c * 2.2 / (c + 1.2 * (0.25 + 0.75 * len / avg))));
+    if (sahih[i]) s *= 1.15;
+    scored.add((s, i));
+  });
+  scored.sort((a, b) => b.$1.compareTo(a.$1));
+  return [for (final x in scored.take(limit)) x.$2];
+}
+
+List<int> _rankHadithIsolate((List<String>, List<bool>, Map<String, double>, int) a) => rankHadithTexts(a.$1, a.$2, a.$3, limit: a.$4);
 
 /// توحيد للبحث الذكي: [normalizeArabic] ثم حذف ما ليس حرفاً عربياً.
 String smartNorm(String s) => normalizeArabic(s).replaceAll(RegExp('[^ء-ي ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -172,7 +276,7 @@ class SmartSearch {
       ];
 
   /// يبحث: الآيات الأصلية للموضوع أولاً، ثم أقرب المقاطع بالمصطلحات.
-  static Future<SmartResult> search(String query, {int maxUnits = 6}) async {
+  static Future<SmartResult> search(String query, {int maxUnits = 6, int maxHadith = 5}) async {
     final all = await topics();
     final tops = detectTopics(query, all);
     final words = queryWords(query);
@@ -203,6 +307,55 @@ class SmartSearch {
       if (units.length >= maxUnits + (tops.isEmpty ? 0 : 2)) break;
       if (!units.contains(u)) units.add(u);
     }
-    return SmartResult(tops, units, words);
+    // أحاديث الكتب الستة الأقرب إلى السؤال (طلب المالك ١٤ ديسمبر): تعمل مع كل سؤال، ولو لم يُفهم له موضوع
+    final had = <SmartHadith>[];
+    try {
+      final docs = await _hadithDocs();
+      if (docs != null) {
+        final skip = {for (final t in tops) for (final h in t.hadith) '${h.book}:${h.n}'};
+        final hterms = <String, double>{for (final w in hadithWords(query)) w: 1.0};
+        for (final tp in tops) {
+          for (final x in tp.terms) {
+            hterms.putIfAbsent(x, () => 0.8);
+          }
+        }
+        final idx = await compute(_rankHadithIsolate, (docs.$1, docs.$2, hterms, maxHadith + skip.length));
+        for (final i in idx) {
+          final x = docs.$3[i];
+          if (skip.contains('${x.$1}:${x.$2}')) continue;
+          had.add(SmartHadith(x.$1, bookArOf(x.$1), x.$2, x.$3, smartGradeAr(x.$1, x.$4)));
+          if (had.length >= maxHadith) break;
+        }
+      }
+    } catch (_) {}
+    return SmartResult(tops, units, words, had);
+  }
+
+  static (List<String>, List<bool>, List<(String, String, String, List<(String, String)>)>)? _had;
+
+  /// متون الكتب الستة المقبولة (الصحيحان وما صحّحه أو حسّنه الألباني)، موحَّدة للبحث. تُحمَّل مرة واحدة.
+  static Future<(List<String>, List<bool>, List<(String, String, String, List<(String, String)>)>)?> _hadithDocs() async {
+    if (_had != null) return _had;
+    final all = await LocalSixBooks.all();
+    if (all == null) return null;
+    final texts = <String>[], sahih = <bool>[], meta = <(String, String, String, List<(String, String)>)>[];
+    for (final x in all) {
+      if (!smartGradeOk(x.$1, x.$4)) continue;
+      texts.add(' ${smartNorm(x.$5)} ');
+      sahih.add(x.$1 == 'bukhari' || x.$1 == 'muslim');
+      meta.add((x.$1, x.$2, x.$3, x.$4));
+    }
+    return _had = (texts, sahih, meta);
   }
 }
+
+/// اسم الكتاب بالعربية.
+String bookArOf(String b) => const {
+      'bukhari': 'صحيح البخاري',
+      'muslim': 'صحيح مسلم',
+      'abudawud': 'سنن أبي داود',
+      'tirmidhi': 'جامع الترمذي',
+      'nasai': 'سنن النسائي',
+      'ibnmajah': 'سنن ابن ماجه',
+    }[b] ??
+    b;

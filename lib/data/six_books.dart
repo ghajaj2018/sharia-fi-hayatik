@@ -55,6 +55,16 @@ class LocalSixBooks {
         }
       }();
 
+  /// كل الأحاديث (للبحث الذكي)؛ ولا شيء إن تعذّر تحميل الملف (النسخة الخفيفة قبل تنزيله).
+  static Future<List<(String, String, String, List<(String, String)>, String)>?> all() async {
+    try {
+      if (_all == null) await load();
+      return _all;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// بعد تحميل الملف في النسخة الخفيفة.
   static void reset() => _loading = null;
 
