@@ -21,7 +21,7 @@ if "%K%"=="" (
   pause
   exit /b
 )
-> ".env" echo GEMINI_API_KEY=%K%
+powershell -NoProfile -Command "$f='.env'; $l=@(); if(Test-Path $f){$l=@(Get-Content $f | Where-Object {$_ -notmatch '^GEMINI_API_KEY='})}; $l+=('GEMINI_API_KEY='+$env:K); Set-Content -Path $f -Value $l -Encoding ASCII"
 set "K="
 cls
 echo.

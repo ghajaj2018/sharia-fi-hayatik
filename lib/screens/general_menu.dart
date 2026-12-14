@@ -24,6 +24,7 @@ import 'tasbih.dart';
 import 'tools.dart';
 import 'zakat.dart';
 import 'bukhari_sharh.dart';
+import 'turath_search.dart';
 
 /// القائمة العامة للتطبيق (أمر المالك ١٠ ديسمبر ١١:٥٢ ص و١١:٥٨ ص، ووافق على الصورة ١٢:٠١ م):
 /// زر ☰ في الركن الأيسر من الواجهة الأمامية تحت الجرس، تُفتح منه قائمة من اليسار فيها الأقسام الأساسية،
@@ -102,6 +103,7 @@ List<_Branch> _branches(AppState s) => [
         _Leaf(Icons.list_alt_rounded, 0xFF1565C0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '01'))),
       ]),
       _Branch(Icons.psychology_alt_rounded, 0xFFC9A227, 'البحث الذكي', const [], open: (h) => _go(h, const SmartSearchScreen())),
+      _Branch(Icons.local_library_rounded, 0xFF1E7F4F, 'بحث في كتب التراث', const [], open: (h) => _go(h, const TurathSearchScreen())),
       _Branch(Icons.access_time_filled_rounded, 0xFF00897B, 'الصلاة', [
         _Leaf(Icons.campaign_rounded, 0xFF00897B, 'الأذان', (h) => _go(h, const AdhanScreen())),
         _Leaf(Icons.access_time_filled_rounded, 0xFF2E7D32, 'مواقيت الصلاة', (h) => _go(h, const PrayerScreen())),

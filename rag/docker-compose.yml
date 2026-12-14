@@ -47,6 +47,8 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
       # مفتاح GitHub (صلاحية كتابة محتوى هذا المستودع فقط) لنشر عنوان الخادم للتطبيق — في ملف .env أيضاً
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # مفتاح مكتبة «قاف» للبحث في كتب التراث (أمر الشيخ وحيد ١٤ ديسمبر) — في ملف .env أيضاً
+      QAF_API_KEY: ${QAF_API_KEY:-}
       # النفق يعمل داخل الخادم نفسه (TUNNEL=off لإيقافه)
       TUNNEL: ${TUNNEL:-on}
     volumes:

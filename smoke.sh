@@ -518,6 +518,17 @@ need "البحث الذكي" 110-home; sleep 4; shot 117-smart3
 need "ما حكم الوشم" 117-smart3; k=0; until grep -q "التخريج:" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 4 ] && adb shell input swipe 25 1700 25 900 300; k=$((k+1)); done; alive
 grep -q "التخريج:" $OUT/118-wasm.xml && log "سؤال بلا موضوع («حكم الوشم») أجاب عنه البحث الذكي بأحاديث مخرَّجة: $(grep -o 'التخريج: [^&]*' $OUT/118-wasm.xml | head -1) ✓" || { log "البحث الذكي لم يجد أحاديث لسؤال الوشم ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
+# الإصدار ٤٤: «بحث في كتب التراث» عبر مكتبة قاف (أمر الشيخ وحيد ١٤ ديسمبر)
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; adb shell input swipe 540 1700 540 900 400; sleep 3; shot 119-home
+grep -q "بحث في كتب التراث" $OUT/119-home.xml && log "بطاقة «بحث في كتب التراث» في الرئيسية ✓" || log "بطاقة كتب التراث لم تظهر في أول صورة (ستُبحث بالتمرير)"
+need "بحث في كتب التراث" 119-home; sleep 3; shot 120-turath
+grep -q "وليست جواباً ولا فتوى" $OUT/120-turath.xml && log "شاشة «بحث في كتب التراث» تُفتح وفيها التنبيه ✓" || { log "شاشة كتب التراث لم تُفتح ✗"; FAIL=1; }
+need "الصبر عند المصيبة" 120-turath; k=0; until grep -q -E "الكتاب:|مكتبة قاف|يحتاج الاتصال|لم أجد في كتب" $OUT/121-turath-res.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 121-turath-res; k=$((k+1)); done; alive
+if grep -q "الكتاب:" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر نصوصاً بمصادرها من قاف ✓"
+elif grep -q "مفتاح مكتبة قاف" $OUT/121-turath-res.xml; then log "مفتاح قاف لم يوضع على اللابتوب بعد، فظهرت رسالة واضحة (تنبيه)"
+elif grep -q -E "يحتاج الاتصال|لم أجد في كتب" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر رسالة واضحة دون نصوص (تنبيه)"
+else log "البحث في كتب التراث لم يُظهر نتيجة ولا رسالة ✗"; FAIL=1; fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
 more "الوضوء · الفاتحة" 80-learn
 grep -q "الوضوء" $OUT/80-learn.xml && grep -q "تعلّم الصلاة" $OUT/80-learn.xml && log "شاشة «تعلّم» فيها الوضوء والفاتحة والصلاة ✓" || { log "شاشة «تعلّم» لم تظهر ✗"; FAIL=1; }

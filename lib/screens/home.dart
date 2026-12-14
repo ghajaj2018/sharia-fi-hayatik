@@ -26,6 +26,7 @@ import 'zakat.dart';
 import 'learn.dart';
 import 'settings.dart';
 import 'bukhari_sharh.dart';
+import 'turath_search.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
 TextStyle display(bool ar, {double size = 18, Color? color, FontWeight weight = FontWeight.w700, double? height}) => ar
@@ -75,6 +76,9 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
                   const _SmartCard(),
+                  const SizedBox(height: 10),
+                  // بحث في كتب التراث عبر مكتبة «قاف» (أمر الشيخ وحيد ١٤ ديسمبر؛ النموذج الأخضر الأول باختيار المالك)
+                  const TurathCard(),
                   const SizedBox(height: 14),
                   // ترتيب الأيقونات كلٌّ في موضعه (أمر المالك ١٠ ديسمبر ١١:٥٢ ص، وأكّده ١١ ديسمبر ١٢:٣٥ ص؛ الصورة المقترحة الأولى)،
                   // وما فوق «الصلاة» لا يتغيّر
