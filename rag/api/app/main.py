@@ -306,7 +306,8 @@ def qaf_result(x: dict) -> dict:
     return {
         'id': x.get('id') or '',
         'text': _plain(x.get('text') or ''),
-        'title': _plain(x.get('title') or ''),
+        # عنوان قاف بالحروف اللاتينية (مثل Fatawa ... vol. 13, p. 204) لا يُعرض؛ فالكتاب والمؤلف والموضع بالعربية تحته
+        'title': t if re.search('[\u0600-\u06FF]', t := _plain(x.get('title') or '')) else '',
         'book': b.get('titleArabic') or b.get('title') or '',
         'author': a.get('nameArabic') or a.get('name') or '',
         'pages': [{'vol': p.get('vol'), 'page': p.get('page')} for p in (x.get('pages') or []) if isinstance(p, dict)],
