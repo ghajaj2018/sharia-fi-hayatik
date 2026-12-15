@@ -63,7 +63,7 @@ void main() {
       expect(f.readAsStringSync().contains('qaf_sk_'), isFalse, reason: f.path);
     }
     // الخادم يقرأ المفتاح من ملف .env وحده
-    expect(File('rag/api/app/main.py').readAsStringSync(), contains("os.environ.get('QAF_API_KEY'"));
+    expect(File('rag/api/app/turath.py').readAsStringSync(), contains("os.environ.get('QAF_API_KEY'"));
     expect(File('rag/docker-compose.yml').readAsStringSync(), contains(r'QAF_API_KEY: ${QAF_API_KEY:-}'));
   });
 
