@@ -111,6 +111,9 @@ class _TurathSearchScreenState extends State<TurathSearchScreen> {
                 Text('المصدر: مكتبة «قاف» (qaf.ai)', textAlign: TextAlign.center, style: TextStyle(color: hint, fontSize: 12)),
               ],
             ],
+            // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
+            const Divider(height: 32),
+            const CreditFooter(),
           ]),
         ),
       ]),

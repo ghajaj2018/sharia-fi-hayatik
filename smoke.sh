@@ -236,7 +236,7 @@ need "الأحاديث النبوية" 13-home-again; sleep 5; alive; shot 15-su
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
-grep -q "تحت إشراف الشيخ وحيد بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
+grep -q "فضيلة الشيخ وحيد عبد السلام بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
 grep -q "فكرة الشيخ" $OUT/14c-six.xml && { log "ما زالت كلمة «فكرة» ظاهرة ✗"; FAIL=1; }
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done

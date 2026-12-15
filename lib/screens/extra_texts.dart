@@ -157,6 +157,9 @@ class _ExtraListState extends State<_ExtraList> {
                 padding: const EdgeInsets.all(8),
                 child: Text(ar ? 'المصادر: Al-Quran Cloud، ومشروع tafsir_api عن quran.com.' : 'Sources: Al-Quran Cloud and tafsir_api (quran.com).', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
               ),
+              // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
+              const Divider(height: 32),
+              const CreditFooter(),
             ]),
           ),
         ]),

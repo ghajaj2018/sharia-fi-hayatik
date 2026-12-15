@@ -349,6 +349,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 const Divider(height: 1),
               ],
+              // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
+              const Divider(height: 32),
+              const CreditFooter(),
             ]),
           ),
         ]),

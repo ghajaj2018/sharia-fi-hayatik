@@ -110,6 +110,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     ),
                   ),
                 ),
+              // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
+              const Divider(height: 32),
+              const CreditFooter(),
             ]),
           ),
         ]),
