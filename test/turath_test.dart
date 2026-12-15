@@ -22,6 +22,11 @@ void main() {
     expect(h.link, 'https://qaf.ai/p/a1');
   });
 
+  test('عنوان قاف اللاتيني لا يُعرض، والعربي يُعرض', () {
+    expect(TurathHit.fromJson({'text': 'نص', 'title': 'Fatawa wa Istisharat — Various Authors, vol. 13, p. 204'}).title, '');
+    expect(TurathHit.fromJson({'text': 'نص', 'title': 'باب الصبر'}).title, 'باب الصبر');
+  });
+
   test('الصفحة الواحدة، وبلا جزء، والرابط غير الآمن لا يُفتح', () {
     final h = TurathHit.fromJson({'id': 'x', 'text': 'نص', 'pages': [{'vol': 0, 'page': 7}], 'url': 'http://x', 'turathUrl': ''});
     expect(h.place, 'ص ٧');

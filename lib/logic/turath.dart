@@ -18,7 +18,8 @@ class TurathHit {
     return TurathHit(
       id: '${j['id'] ?? ''}',
       text: '${j['text'] ?? ''}'.trim(),
-      title: '${j['title'] ?? ''}'.trim(),
+      // العنوان يُعرض إن كان عربياً فقط (قاف قد يرسله بحروف لاتينية)
+      title: RegExp('[\u0600-\u06FF]').hasMatch('${j['title'] ?? ''}') ? '${j['title']}'.trim() : '',
       book: '${j['book'] ?? ''}'.trim(),
       author: '${j['author'] ?? ''}'.trim(),
       url: '${j['url'] ?? ''}',
