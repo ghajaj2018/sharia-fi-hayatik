@@ -64,7 +64,19 @@ class PrayerWidget : AppWidgetProvider() {
             am.set(AlarmManager.RTC, at, p) // RTC بلا إيقاظ: يُسلَّم حين يكون الهاتف مستيقظاً، فلا يستهلك البطارية
         }
 
+        /**
+         * أمر المالك (١٥ ديسمبر ٤:٤١ م): «مواقيت الصلاة غير ظاهرة على شاشة الهاتف» — الأوقات كانت تُقصّ من الأسفل.
+         * فالبطاقة تُبنى لكل مصغّرة بحسب ارتفاعها: إن كانت قصيرة أُخفي سطر التاريخ الميلادي وسطر «مضى على الأذان»
+         * حتى تظهر الأوقات الستة كاملة.
+         */
         fun update(c: Context, m: AppWidgetManager, ids: IntArray) {
+            for (id in ids) {
+                val h = try { m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) } catch (e: Exception) { 0 }
+                m.updateAppWidget(id, build(c, h in 1..139))
+            }
+        }
+
+        private fun build(c: Context, compact: Boolean): RemoteViews {
             val v = RemoteViews(c.packageName, R.layout.prayer_widget)
             val open = c.packageManager.getLaunchIntentForPackage(c.packageName)
             if (open != null) {
@@ -144,11 +156,18 @@ class PrayerWidget : AppWidgetProvider() {
             } catch (e: Exception) {
                 v.setTextViewText(R.id.w_next, "افتح التطبيق لتحديث المواقيت")
             }
-            m.updateAppWidget(ids, v)
+            if (compact) {
+                v.setViewVisibility(R.id.w_greg, View.GONE)
+                v.setViewVisibility(R.id.w_since, View.GONE)
+            }
+            return v
         }
     }
 
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = update(c, m, ids)
+
+    // تكبير البطاقة أو تصغيرها على الشاشة يعيد بناءها بحسب ارتفاعها الجديد
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: android.os.Bundle) = update(c, m, intArrayOf(id))
 
     override fun onReceive(c: Context, i: Intent) {
         super.onReceive(c, i)

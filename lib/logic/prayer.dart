@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:hijri/hijri_calendar.dart';
+
 /// حساب مواقيت الصلاة فلكياً على الجهاز، دون إنترنت.
 /// نفس خوارزمية نسخة الويب، وقد طابقت تقويم أم القرى في الرياض.
 
@@ -265,6 +267,35 @@ double cityOffset(City c, DateTime d) {
   }
 }
 
+/// تفضيلات المستخدم في حساب المواقيت وعرضها (أمر المالك ١٥ ديسمبر: إعدادات مثل تطبيق «صلاتك»).
+/// تُحمَّل من التفضيلات عند بدء التطبيق (AppState) وعند كل تغيير، فتتبعها كل الشاشات والأذان والبطاقة.
+class PrayerPrefs {
+  /// مذهب العصر: false الجمهور (ظل المثل)، true الحنفي (ظل المثلين).
+  static bool hanafi = false;
+
+  /// تعديل يدوي بالدقائق لكل صلاة (−٣٠ إلى +٣٠).
+  static Map<String, int> adjust = {};
+
+  /// تعديل التاريخ الهجري بالأيام (−٢ إلى +٢).
+  static int hijriAdj = 0;
+
+  /// عرض الأوقات بنظام ٢٤ ساعة بدل ١٢.
+  static bool h24 = false;
+
+  static const keys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+  static void load(dynamic prefs) {
+    hanafi = prefs.getBool('asr_hanafi') ?? false;
+    hijriAdj = prefs.getInt('hijri_adj') ?? 0;
+    h24 = prefs.getBool('time_24') ?? false;
+    adjust = {for (final k in keys) k: prefs.getInt('adj_$k') ?? 0};
+  }
+}
+
+/// التاريخ الهجري لليوم، بعد تعديل المستخدم بالأيام.
+HijriCalendar hijriToday() => hijriOf(DateTime.now());
+HijriCalendar hijriOf(DateTime d) => HijriCalendar.fromDate(d.add(Duration(days: PrayerPrefs.hijriAdj)));
+
 double _rad(double d) => d * pi / 180;
 double _deg(double r) => r * 180 / pi;
 
@@ -300,7 +331,8 @@ Map<String, double> prayerTimes(DateTime date, double lat, double lng, double tz
 
   double asrT(double f) {
     final (_, dec) = noonAt(f);
-    final ang = -_deg(atan(1 / (1 + tan((_rad(lat) - dec).abs()))));
+    // ظل المثل (الجمهور) أو المثلين (الحنفي)
+    final ang = -_deg(atan(1 / ((PrayerPrefs.hanafi ? 2 : 1) + tan((_rad(lat) - dec).abs()))));
     return t(ang, f);
   }
 
@@ -314,7 +346,8 @@ Map<String, double> prayerTimes(DateTime date, double lat, double lng, double tz
   };
   raw['isha'] = m.ishaMinutes != null ? raw['maghrib']! + (ramadan ? 120 : m.ishaMinutes!) / 60 : base + t(m.isha!, .8);
   final off = tz - lng / 15;
-  return raw.map((k, v) => MapEntry(k, ((v + off) % 24 + 24) % 24));
+  // التعديل اليدوي بالدقائق لكل صلاة
+  return raw.map((k, v) => MapEntry(k, ((v + off + (PrayerPrefs.adjust[k] ?? 0) / 60) % 24 + 24) % 24));
 }
 
 /// اتجاه القبلة بالدرجات من الشمال باتجاه عقارب الساعة.

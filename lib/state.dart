@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data/repository.dart';
+import 'logic/prayer.dart';
 import 'l10n.dart';
 
 /// حالة التطبيق: اللغة، المفضلة، حجم خط المصحف. تُحفظ على الجهاز.
@@ -13,6 +14,7 @@ class AppState extends ChangeNotifier {
         favorites = prefs.getStringList('favs') ?? [] {
     // وصول مادة جديدة من الخادم يعيد بناء الشاشات
     repo.addListener(notifyListeners);
+    PrayerPrefs.load(prefs);
   }
 
   bool ar;
@@ -82,6 +84,14 @@ class AppState extends ChangeNotifier {
 
   void setMethod(String m) {
     prefs.setString('method', m);
+    notifyListeners();
+  }
+
+  /// إعدادات حساب المواقيت وعرضها (مذهب العصر، التعديل بالدقائق، تعديل الهجري، ١٢/٢٤ ساعة).
+  void setPrayerPref(String key, Object v) {
+    if (v is bool) prefs.setBool(key, v);
+    if (v is int) prefs.setInt(key, v);
+    PrayerPrefs.load(prefs);
     notifyListeners();
   }
 

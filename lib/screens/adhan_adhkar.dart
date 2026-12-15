@@ -192,6 +192,63 @@ class _AdhanScreenState extends State<AdhanScreen> {
           ]),
         ]),
       ),
+      // أمر المالك (١٥ ديسمبر ٤:٤١ م): خيارات مثل تطبيق «صلاتك»
+      LabeledCard(
+        icon: Icons.tune_rounded,
+        accent: SectionColors.apply,
+        tone: Tone.green,
+        label: 'خيارات الأذان',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.inSilent(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('adhan_in_silent', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('الأذان في الوضع الصامت', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text(Adhan.inSilent(p)
+                ? 'يُرفع الأذان وإن كان الهاتف صامتاً (بصوت المنبّه)'
+                : 'إذا كان الهاتف صامتاً لم يُسمع الأذان (بصوت الإشعارات)'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.vibrate(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('adhan_vib', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('اهتزاز مع الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يهتزّ الهاتف عند رفع الأذان'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.ongoingOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await Adhan.requestPermissions();
+                    await p.setBool('next_on', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('الإشعار المستمر', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('الصلاة القادمة ووقتها في شريط الإشعارات دائماً'),
+          ),
+          const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.volume_up_rounded),
+            title: Text('مستوى صوت الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('يتبع صوت المنبّه في هاتفك إذا كان «الأذان في الوضع الصامت» مفعّلاً، وإلا صوت الإشعارات. اضبطه من أزرار الصوت في الهاتف.'),
+          ),
+        ]),
+      ),
       const PlacePicker(),
       _BeforeAfter(dnd: _dnd, prePending: _prePending, widgets: _widgets, apply: _apply, refresh: _refresh),
       group('الحرمان الشريفان والسعودية', 'sa'),

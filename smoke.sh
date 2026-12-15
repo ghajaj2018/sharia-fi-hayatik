@@ -320,21 +320,36 @@ grep -q "عدّ مفتوح" $OUT/25d-added.xml && grep -q 'test' $OUT/25d-added.
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
 need "الإعدادات" 17-more; sleep 4; shot 18-settings
-# الإصدار ٢٩ (أمر المالك ي): «خط المصحف: عادي / سميك»
-cp $OUT/18-settings.xml $OUT/18a-font.xml; k=0; until grep -q "خط المصحف" $OUT/18a-font.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1000 400; sleep 2; shot 18a-font; k=$((k+1)); done
-grep -q "خط المصحف" $OUT/18a-font.xml && grep -q "سميك" $OUT/18a-font.xml && log "الإعدادات فيها «خط المصحف: عادي / سميك» ✓" || { log "«خط المصحف» لم يظهر في الإعدادات ✗"; FAIL=1; }
-grep -q "لوّن مصحفك" $OUT/18-settings.xml $OUT/18a-font.xml && log "الإعدادات فيها «لوّن مصحفك» بالألوان التسعة ✓" || { log "«لوّن مصحفك» لم يظهر في الإعدادات ✗"; FAIL=1; }
-for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
+# الإصدار ٤٥ (أمر المالك ١٥ ديسمبر): الإعدادات أقسام رئيسية تتفرّع مثل القائمة العامة
+grep -q "اضغط القسم ليظهر ما فيه" $OUT/18-settings.xml && grep -q "الصلاة" $OUT/18-settings.xml && grep -q "عن التطبيق" $OUT/18-settings.xml && log "الإعدادات أقسام رئيسية تتفرّع ✓" || { log "الإعدادات المتفرعة لم تظهر ✗"; FAIL=1; }
+need "الصلاة" 18-settings; sleep 2; shot 18p-prayer
+grep -q "حساب أوقات الصلاة" $OUT/18p-prayer.xml && grep -q "التوقيت والتقويم" $OUT/18p-prayer.xml && grep -q "الأذان والتنبيهات" $OUT/18p-prayer.xml && log "قسم «الصلاة» يتفرّع إلى المواقيت والتوقيت والأذان والبطاقة ✓" || { log "فروع «الصلاة» لم تظهر ✗"; FAIL=1; }
+need "حساب أوقات الصلاة" 18p-prayer; sleep 3; shot 18q-calc
+grep -q "مذهب صلاة العصر" $OUT/18q-calc.xml && log "«حساب أوقات الصلاة» فيه مذهب العصر ✓" || { log "صفحة «حساب أوقات الصلاة» لم تظهر ✗"; FAIL=1; }
+k=0; until grep -q "تعديل يدوي بالدقائق" $OUT/18q-calc.xml || [ $k -ge 4 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18q-calc; k=$((k+1)); done
+grep -q "تعديل يدوي بالدقائق" $OUT/18q-calc.xml && log "التعديل اليدوي بالدقائق لكل صلاة ✓" || { log "التعديل بالدقائق لم يظهر ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 18p-prayer
+need "التوقيت والتقويم" 18p-prayer; sleep 3; shot 18r-time
+grep -q "تعديل التاريخ الهجري" $OUT/18r-time.xml && grep -q "نظام عرض الأوقات" $OUT/18r-time.xml && log "«التوقيت والتقويم»: تعديل الهجري ونظام عرض الأوقات ✓" || { log "صفحة «التوقيت والتقويم» لم تظهر ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 18-settings
+need "المظهر واللغة" 18-settings; sleep 2; shot 18s-look
+need "خط المصحف" 18s-look; sleep 3; shot 18a-font
+grep -q "سميك" $OUT/18a-font.xml && log "الإعدادات فيها «خط المصحف: عادي / سميك» ✓" || { log "«خط المصحف» لم يظهر في الإعدادات ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 18s-look
+grep -q "لوّن مصحفك" $OUT/18s-look.xml && log "الإعدادات فيها «لوّن مصحفك» ✓" || { log "«لوّن مصحفك» لم يظهر في الإعدادات ✗"; FAIL=1; }
+need "تواصل معنا" 18s-look; sleep 2; shot 18b-contact
+grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && grep -q "راسلنا بالبريد" $OUT/18b-contact.xml && grep -q "بلّغ عن خطأ" $OUT/18b-contact.xml && log "«تواصل معنا»: البريد والبلاغ عن خطأ واقتراح ميزة ✓" || { log "«تواصل معنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
+need "عن التطبيق" 18b-contact; sleep 2; shot 18t-about
+grep -q "الخروج من التطبيق" $OUT/18t-about.xml && grep -q "شارك التطبيق" $OUT/18t-about.xml && log "«عن التطبيق»: المشاركة والإصدار والخروج من التطبيق ✓" || { log "فروع «عن التطبيق» لم تظهر ✗"; FAIL=1; }
+# الإصدار ٤٤: ملف تعريف التطبيق في الإعدادات (أمر المالك)
+need "تعريف التطبيق" 18t-about; sleep 5; shot 18c-about
+grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml || { sleep 2; shot 18t-about; need "تعريف التطبيق" 18t-about; sleep 6; shot 18c-about; }
+grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml && log "«تعريف التطبيق» يُفتح من الإعدادات ✓" || { log "ملف تعريف التطبيق لم يُفتح ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 18t-about
+need "المحتوى والتحميل" 18t-about; sleep 2; shot 18u-content
+need "تحديث التطبيق" 18u-content; sleep 3; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
-k=0; until grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 18b-contact; k=$((k+1)); done
-grep -q "ghajaj2018@gmail.com" $OUT/18b-contact.xml && grep -q "راسلنا بالبريد" $OUT/18b-contact.xml && log "«اتصل بنا» في الإعدادات بالبريد ✓" || { log "«اتصل بنا» لم يظهر في الإعدادات ✗"; FAIL=1; }
-# الإصدار ٤٤: ملف تعريف التطبيق في الإعدادات (أمر المالك)
-need "اقرأ تعريف التطبيق" 18b-contact; sleep 5; shot 18c-about
-# إن وقع الضغط والشاشة ما زالت تتحرك فلم يُفتح الملف، نعيد التصوير والضغط مرة واحدة
-grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml || { sleep 2; shot 18b-contact; need "اقرأ تعريف التطبيق" 18b-contact; sleep 6; shot 18c-about; }
-grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml && log "«تعريف التطبيق» يُفتح من الإعدادات ✓" || { log "ملف تعريف التطبيق لم يُفتح ✗"; FAIL=1; }
-adb shell input keyevent KEYCODE_BACK; sleep 2
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
 grep -o "النسخة المثبّتة: الإصدار [^\"]*" $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml 2>/dev/null | head -1 | sed 's/.*xml://' | grep -q "الإصدار" && log "رقم الإصدار ظاهر: $(grep -oh 'النسخة المثبّتة: الإصدار [^"]*' $OUT/18-settings.xml $OUT/18b-contact.xml $OUT/20-settings2.xml | head -1) ✓" || { log "رقم الإصدار لم يظهر في الإعدادات ✗"; FAIL=1; }
 need "البحث عن تحديث" 18-settings
@@ -361,6 +376,8 @@ grep -q -E "update this app|تحديث هذا التطبيق" $OUT/20c-download.
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell am force-stop $PKG; adb shell am force-stop com.google.android.packageinstaller 2>/dev/null; adb shell am force-stop com.android.packageinstaller 2>/dev/null; sleep 1
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 8; alive; shot 20r-home
 need "المزيد" 20r-home; sleep 3; shot 20r-more; need "الإعدادات" 20r-more; sleep 4; shot 20-settings2
+need "المحتوى والتحميل" 20-settings2; sleep 2; shot 20-settings2; need "تحديث التطبيق" 20-settings2; sleep 3; shot 20-settings2
+k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/20-settings2.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 20-settings2; k=$((k+1)); done
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
 need "إلغاء" 21-uninstall-confirm; sleep 2; alive

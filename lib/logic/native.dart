@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/tools.dart' show fmtHour, hijriMonths, gregMonths;
 import '../util/arabic.dart';
@@ -79,7 +78,7 @@ class NativeBridge {
     for (var d = 0; d < 7; d++) {
       final day = DateTime(start.year, start.month, start.day).add(Duration(days: d));
       final t = prayerTimes(day, place.lat, place.lng, place.tz, place.method);
-      final h = HijriCalendar.fromDate(day);
+      final h = hijriOf(day);
       days.add({
         'd': '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
         'hijri': '${digits(h.hDay, true)} ${hijriMonths(true)[h.hMonth - 1]} ${digits(h.hYear, true)}هـ',

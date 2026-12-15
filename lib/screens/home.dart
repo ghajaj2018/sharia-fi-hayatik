@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:hijri/hijri_calendar.dart';
 import '../logic/prayer.dart';
 import '../logic/updater.dart';
 import 'downloads.dart';
@@ -402,7 +401,7 @@ class _PrayerCardState extends State<_PrayerCard> {
     final ar = s.ar;
     final p = currentPlace(s);
     final now = DateTime.now();
-    final h = HijriCalendar.now();
+    final h = hijriToday();
     final t = prayerTimes(now, p.lat, p.lng, p.tz, p.method, ramadan: h.hMonth == 9);
     final local = (now.toUtc().hour + now.toUtc().minute / 60 + p.tz + 24) % 24;
     const five = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
