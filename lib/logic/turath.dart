@@ -61,6 +61,34 @@ class TurathResult {
 }
 
 class TurathSearch {
+  /// التنبيه الثابت بنصّ الشيخ وحيد (الضابط الخامس، ١٥ ديسمبر ٢٠٢٦).
+  static const notice = 'هذه نصوصٌ تراثيةٌ إضافيةٌ للاستئناس والمراجعة العلمية من مكتبة قاف، وليست فتوى صادرة عن التطبيق، '
+      'ولا تُغني عن مراجعة درجة الأحاديث والقول الراجح عند أهل العلم';
+
+  /// عنوان القسم تحت جواب البحث الذكي (الضابط الثاني).
+  static const sectionTitle = 'من كتب التراث – مكتبة قاف';
+
+  static const closed = 'البحث في كتب التراث في مرحلة تجريبية للمراجعة العلمية، ويُفتح للجميع قريباً بإذن الله.';
+
+  static bool? _open;
+  static DateTime? _openAt;
+
+  /// هل فُتحت الخدمة للعامة؟ (الضابط السادس: مرحلة تجريبية مغلقة حتى يأذن الشيخ). يُحفظ الجواب عشر دقائق.
+  static Future<bool> isOpen() async {
+    if (_openAt != null && DateTime.now().difference(_openAt!) < const Duration(minutes: 10)) return _open ?? false;
+    var open = false;
+    try {
+      final u = await SmartServer.url();
+      if (u != null) {
+        final r = await http.get(Uri.parse('$u/turath/status')).timeout(const Duration(seconds: 6));
+        if (r.statusCode == 200) open = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['open'] == true;
+      }
+    } catch (_) {}
+    _open = open;
+    _openAt = DateTime.now();
+    return open;
+  }
+
   static const offline = 'البحث في كتب التراث يحتاج الاتصال بالإنترنت وتشغيل خادم البحث الذكي. حاول بعد قليل.';
   static const needsUpdate = 'البحث في كتب التراث يحتاج تحديث خادم البحث الذكي. حاول لاحقاً بإذن الله.';
 
@@ -79,19 +107,21 @@ class TurathSearch {
     }
     // خادم قديم لم يُحدَّث بعد (لا يعرف هذه الخدمة)
     if (status == 404) return const TurathResult([], needsUpdate);
+    // مرحلة تجريبية مغلقة
+    if (status == 423) return const TurathResult([], closed);
     // رسالة الخادم تُعرض إن كانت عربية، وإلا رسالة واضحة
     final detail = j?['detail'];
     return TurathResult(const [], detail is String && RegExp('[ء-ي]').hasMatch(detail) ? detail : offline);
   }
 
-  static Future<TurathResult> search(String q) async {
+  static Future<TurathResult> search(String q, {int limit = 4}) async {
     q = q.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (q.length < 2) return const TurathResult([], 'اكتب كلمتين أو أكثر للبحث.');
     final u = await SmartServer.url();
     if (u == null) return const TurathResult([], offline);
     try {
       final r = await http
-          .post(Uri.parse('$u/turath'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'q': q, 'limit': 8}))
+          .post(Uri.parse('$u/turath'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'q': q, 'limit': limit}))
           .timeout(const Duration(seconds: 40));
       return parse(r.statusCode, utf8.decode(r.bodyBytes));
     } catch (_) {

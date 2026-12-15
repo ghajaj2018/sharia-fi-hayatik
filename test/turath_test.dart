@@ -37,6 +37,7 @@ void main() {
   test('رسائل الخطأ: رسالة الخادم تظهر، وإلا رسالة واضحة، ولا يتوقف التطبيق', () {
     expect(TurathSearch.parse(503, '{"detail":"مفتاح مكتبة قاف لم يوضع على الخادم بعد"}').error, 'مفتاح مكتبة قاف لم يوضع على الخادم بعد');
     expect(TurathSearch.parse(502, 'ليس JSON').error, TurathSearch.offline);
+    expect(TurathSearch.parse(423, '{"detail":"x"}').error, TurathSearch.closed);
     expect(TurathSearch.parse(404, '{"detail":"Not Found"}').error, TurathSearch.needsUpdate);
     expect(TurathSearch.parse(500, '{"detail":"Internal Server Error"}').error, TurathSearch.offline);
     expect(TurathSearch.parse(200, 'خطأ').error, TurathSearch.offline);
@@ -54,13 +55,31 @@ void main() {
     expect(File('lib/screens/home.dart').readAsStringSync(), contains('const TurathCard()'));
     expect(File('lib/screens/general_menu.dart').readAsStringSync(), contains("'بحث في كتب التراث', const [], open:"));
     final screen = File('lib/screens/turath_search.dart').readAsStringSync();
-    expect(screen, contains('وليست جواباً ولا فتوى'));
+    expect(screen, contains('TurathSearch.notice'));
     expect(screen, contains('بحث إسلامي موثَّق'));
+    // الضابط السادس: البطاقة لا تظهر إلا بعد فتح الخدمة
+    expect(screen, contains('TurathSearch.isOpen()'));
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       expect(f.readAsStringSync().contains('qaf_sk_'), isFalse, reason: f.path);
     }
     // الخادم يقرأ المفتاح من ملف .env وحده
     expect(File('rag/api/app/main.py').readAsStringSync(), contains("os.environ.get('QAF_API_KEY'"));
     expect(File('rag/docker-compose.yml').readAsStringSync(), contains(r'QAF_API_KEY: ${QAF_API_KEY:-}'));
+  });
+
+  test('ضوابط الشيخ وحيد لقاف: التنبيه بنصّه، والقسم المستقل تحت جواب البحث الذكي، والقائمة البيضاء والمرحلة المغلقة في الخادم', () {
+    expect(TurathSearch.notice,
+        'هذه نصوصٌ تراثيةٌ إضافيةٌ للاستئناس والمراجعة العلمية من مكتبة قاف، وليست فتوى صادرة عن التطبيق، ولا تُغني عن مراجعة درجة الأحاديث والقول الراجح عند أهل العلم');
+    expect(TurathSearch.sectionTitle, 'من كتب التراث – مكتبة قاف');
+    final smart = File('lib/screens/smart_search.dart').readAsStringSync();
+    expect(smart, contains('TurathSection(q: _asked'));
+    expect(smart, contains('limit: 4'));
+    final srv = File('rag/api/app/turath.py').readAsStringSync();
+    for (final b in ['جامع البيان', 'معالم التنزيل', 'تيسير الكريم الرحمن', 'صحيح البخاري', 'صحيح مسلم', 'فتح الباري', 'المنهاج شرح صحيح مسلم', 'عون المعبود', 'تحفة الأحوذي', 'سبل السلام', 'نيل الأوطار', 'بدائع الصنائع', 'بداية المجتهد', 'التمهيد', 'المجموع شرح المهذب', 'المغني', 'الشرح الممتع', 'الزهد والرقائق', 'ابن تيمية', 'ابن قيم الجوزية', 'البربهاري', 'اللالكائي', 'ابن رجب', 'أصول السنة', 'السنة لابن أبي عاصم']) {
+      expect(srv, contains(b), reason: b);
+    }
+    expect(srv.contains('المسند'), isFalse); // تؤجَّل المسانيد
+    expect(srv, contains("TURATH_OPEN"));
+    expect(srv, contains('def allowed('));
   });
 }
