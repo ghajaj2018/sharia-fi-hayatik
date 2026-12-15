@@ -155,7 +155,7 @@ class HijriScreen extends StatefulWidget {
 }
 
 class _HijriScreenState extends State<HijriScreen> {
-  final today = HijriCalendar.now();
+  final today = hijriToday();
   late int y = today.hYear, m = today.hMonth;
 
   void shift(int d) => setState(() {
@@ -237,6 +237,8 @@ class _HijriScreenState extends State<HijriScreen> {
 String fmtHour(double h, bool ar) {
   final mins = (h * 60).round() % 1440;
   final hh = mins ~/ 60, mm = mins % 60;
+  // نظام عرض الأوقات: ٢٤ ساعة إن اختاره المستخدم
+  if (PrayerPrefs.h24) return '${digits(hh.toString().padLeft(2, '0'), ar)}:${digits(mm.toString().padLeft(2, '0'), ar)}';
   final h12 = ((hh + 11) % 12) + 1;
   return '${digits(h12, ar)}:${digits(mm.toString().padLeft(2, '0'), ar)} ${ar ? (hh < 12 ? 'ص' : 'م') : (hh < 12 ? 'AM' : 'PM')}';
 }
@@ -361,7 +363,7 @@ class PrayerScreen extends StatelessWidget {
     final s = AppScope.of(context);
     final p = currentPlace(s);
     final now = DateTime.now();
-    final ramadan = HijriCalendar.now().hMonth == 9;
+    final ramadan = hijriToday().hMonth == 9;
     final t = prayerTimes(now, p.lat, p.lng, p.tz, p.method, ramadan: ramadan);
     final local = (now.toUtc().hour + now.toUtc().minute / 60 + p.tz + 24) % 24;
     const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];

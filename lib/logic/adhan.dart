@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../util/arabic.dart';
 import 'native.dart';
 import 'prayer.dart';
+import '../screens/tools.dart' show fmtHour;
 
 /// مؤذن: ملف صوته داخل التطبيق في android/app/src/main/res/raw/adhan_<id>.mp3
 /// (يُنسخ من android_extra/res/raw عند البناء)، فيعمل الأذان دون إنترنت.
@@ -85,20 +88,88 @@ class Adhan {
     return await _android?.canScheduleExactNotifications() ?? true;
   }
 
-  static NotificationDetails _details(Muezzin m) => NotificationDetails(
-        android: AndroidNotificationDetails(
-          'adhan_v1_${m.id}', // لكل مؤذن قناة، لأن صوت القناة لا يتغيّر بعد إنشائها
-          'الأذان: ${m.ar}',
-          channelDescription: 'تنبيه دخول وقت الصلاة بصوت الأذان',
-          importance: Importance.max,
-          priority: Priority.max,
-          category: AndroidNotificationCategory.alarm,
-          sound: RawResourceAndroidNotificationSound(m.sound),
-          audioAttributesUsage: AudioAttributesUsage.alarm,
-          playSound: true,
-          ticker: 'الأذان',
-        ),
-      );
+  // ===== خيارات الأذان الجديدة (أمر المالك ١٥ ديسمبر: مثل تطبيق «صلاتك») =====
+  /// الأذان في الوضع الصامت: يُرفع بصوت المنبّه وإن كان الهاتف صامتاً (الافتراضي كما كان).
+  static bool inSilent(SharedPreferences p) => p.getBool('adhan_in_silent') ?? true;
+
+  /// اهتزاز مع الأذان.
+  static bool vibrate(SharedPreferences p) => p.getBool('adhan_vib') ?? false;
+
+  /// الإشعار المستمر: الصلاة القادمة في شريط الإشعارات دائماً.
+  static bool ongoingOn(SharedPreferences p) => p.getBool('next_on') ?? false;
+
+  static bool _inSilent = true, _vib = false;
+  static void loadOpts(SharedPreferences p) {
+    _inSilent = inSilent(p);
+    _vib = vibrate(p);
+  }
+
+  /// لكل مؤذن قناة (صوت القناة لا يتغيّر بعد إنشائها)، ولكل خيار من الصامت والاهتزاز قناة أيضاً.
+  static NotificationDetails _details(Muezzin m) {
+    final plain = _inSilent && !_vib;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        plain ? 'adhan_v1_${m.id}' : 'adhan_v2_${m.id}_${_inSilent ? 'a' : 'n'}${_vib ? 'v' : ''}',
+        'الأذان: ${m.ar}${_inSilent ? '' : ' (يتبع الصامت)'}${_vib ? ' مع اهتزاز' : ''}',
+        channelDescription: 'تنبيه دخول وقت الصلاة بصوت الأذان',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: _inSilent ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder,
+        sound: RawResourceAndroidNotificationSound(m.sound),
+        // صوت المنبّه يُسمع في الوضع الصامت، وصوت الإشعارات يتبع الصامت
+        audioAttributesUsage: _inSilent ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+        enableVibration: _vib,
+        vibrationPattern: _vib ? Int64List.fromList([0, 600, 400, 600, 400, 600]) : null,
+        playSound: true,
+        ticker: 'الأذان',
+      ),
+    );
+  }
+
+  // ===== الإشعار المستمر بالصلاة القادمة =====
+  static const _nextBase = 7600; // 7600–7640
+  static const _nextDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'next_prayer_v1',
+      'الصلاة القادمة',
+      channelDescription: 'إشعار دائم يبيّن الصلاة القادمة ووقتها',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      playSound: false,
+      enableVibration: false,
+      showWhen: false,
+    ),
+  );
+
+  static Future<void> _scheduleNext(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place, AndroidScheduleMode mode) async {
+    for (var i = 0; i < 41; i++) {
+      await _plugin.cancel(_nextBase + i);
+    }
+    if (!ongoingOn(p)) return;
+    final now = DateTime.now().toUtc();
+    final list = <(DateTime, String, double)>[];
+    for (var d = 0; d < 8; d++) {
+      final day = DateTime.now().add(Duration(days: d));
+      final t = prayerTimes(day, place.lat, place.lng, place.tz, place.method);
+      for (final k in prayers) {
+        list.add((DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round())), k, t[k]!));
+      }
+    }
+    final i0 = list.indexWhere((x) => x.$1.isAfter(now));
+    if (i0 < 0) return;
+    String title(int i) => 'الصلاة القادمة: ${prayerAr[list[i].$2]} ${fmtHour(list[i].$3, true)}';
+    final body = 'حسب توقيت ${place.name}';
+    // الآن: الصلاة القادمة، ثم عند كل أذان تُستبدل بالتي بعدها (الرقم نفسه فيبقى إشعاراً واحداً)
+    await _plugin.show(_nextBase, title(i0), body, _nextDetails);
+    var n = 1;
+    for (var i = i0; i < list.length - 1 && n < 41; i++, n++) {
+      await _plugin.zonedSchedule(_nextBase + n, title(i + 1), body, tz.TZDateTime.from(list[i].$1.add(const Duration(minutes: 1)), tz.UTC), _nextDetails,
+          androidScheduleMode: mode);
+    }
+  }
 
   // ===== التنبيه قبل الأذان (أمر المالك ٣ ديسمبر) =====
   static const _preBase = 7200; // 7200–7299
@@ -195,6 +266,7 @@ class Adhan {
       await _plugin.cancel(_friBase + i);
     }
     final mode = (await exactAllowed()) ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+    loadOpts(p);
     final now = DateTime.now().toUtc();
     final pre = preMinutes(p);
     var n = 0;
@@ -238,6 +310,7 @@ class Adhan {
       }
     }
     await _scheduleReminders(p, mode);
+    await _scheduleNext(p, place, mode);
     await NativeBridge.scheduleSilent(p, place);
     await NativeBridge.updateWidget(place);
     return n;
