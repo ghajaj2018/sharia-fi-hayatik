@@ -22,7 +22,8 @@ NOTICE = ('هذه نصوصٌ تراثيةٌ إضافيةٌ للاستئناس و
           'ولا تُغني عن مراجعة درجة الأحاديث والقول الراجح عند أهل العلم')
 CLOSED = 'البحث في كتب التراث في مرحلة تجريبية للمراجعة العلمية، ويُفتح للجميع قريباً بإذن الله.'
 
-# القائمة البيضاء (الضابط الثالث). كل عنصر: (القسم، النوع، الاسم الذي يُبحث به في فهرس قاف، كلمة من اسم المؤلف للتحقق)
+# القائمة البيضاء (الضابط الثالث). كل عنصر: (المجموعة، القسم، النوع، أسماء البحث في فهرس قاف مفصولة بـ |،
+# كلمة من اسم المؤلف للتحقق، [كلمة يجب أن تكون في اسم الكتاب]، [كلمة يجب ألّا تكون فيه])
 # المجموعة «أ» كتب بعينها (حدّ قاف ٢٠ كتاباً في الطلب الواحد)، والمجموعة «ب» مؤلفون بكل كتبهم مع كتب العقيدة.
 WHITELIST = [
     # ١. التفسير
@@ -34,7 +35,7 @@ WHITELIST = [
     # ٢. الحديث وشروحه (تؤجَّل المسانيد والكتب التي يكثر فيها الضعيف)
     ('أ', 'الحديث وشروحه', 'book', 'صحيح البخاري', 'البخاري'),
     ('أ', 'الحديث وشروحه', 'book', 'صحيح مسلم', 'مسلم'),
-    ('أ', 'الحديث وشروحه', 'book', 'فتح الباري شرح صحيح البخاري', 'حجر'),
+    ('أ', 'الحديث وشروحه', 'book', 'فتح الباري شرح صحيح البخاري|فتح الباري لابن حجر|فتح الباري', 'حجر', 'فتح الباري'),
     ('أ', 'الحديث وشروحه', 'book', 'المنهاج شرح صحيح مسلم بن الحجاج', 'النووي'),
     ('أ', 'الحديث وشروحه', 'book', 'عون المعبود شرح سنن أبي داود', 'آبادي'),
     ('أ', 'الحديث وشروحه', 'book', 'تحفة الأحوذي بشرح جامع الترمذي', 'المباركفوري'),
@@ -43,7 +44,7 @@ WHITELIST = [
     # ٤. الفقه وأصوله (ومجموع الفتاوى داخل كتب ابن تيمية في المجموعة «ب»)
     ('أ', 'الفقه', 'book', 'بدائع الصنائع في ترتيب الشرائع', 'الكاساني'),
     ('أ', 'الفقه', 'book', 'بداية المجتهد ونهاية المقتصد', 'رشد'),
-    ('أ', 'الفقه', 'book', 'التمهيد لما في الموطأ من المعاني والأسانيد', 'عبد البر'),
+    ('أ', 'الفقه', 'book', 'التمهيد لما في الموطأ من المعاني والأسانيد|التمهيد لابن عبد البر|التمهيد', 'عبد البر', 'التمهيد', 'تجريد'),
     ('أ', 'الفقه', 'book', 'المجموع شرح المهذب', 'النووي'),
     ('أ', 'الفقه', 'book', 'المغني', 'قدامة'),
     ('أ', 'الفقه', 'book', 'الشرح الممتع على زاد المستقنع', 'عثيمين'),
@@ -56,9 +57,9 @@ WHITELIST = [
     ('ب', 'العقيدة', 'author', 'اللالكائي', 'اللالكائي'),
     ('ب', 'الرقائق والآداب', 'author', 'ابن رجب الحنبلي', 'رجب'),
     # كتب الإمام أحمد وابن أبي عاصم في العقيدة والزهد بعينها، حتى لا تدخل كتب المسانيد
-    ('ب', 'العقيدة', 'book', 'أصول السنة أحمد بن حنبل', 'حنبل'),
+    ('ب', 'العقيدة', 'book', 'أصول السنة للإمام أحمد|أصول السنة|أصول السنة أحمد بن حنبل', 'حنبل', 'أصول السنة'),
     ('ب', 'العقيدة', 'book', 'الرد على الجهمية والزنادقة', 'حنبل'),
-    ('ب', 'الرقائق والآداب', 'book', 'الزهد أحمد بن حنبل', 'حنبل'),
+    ('ب', 'الرقائق والآداب', 'book', 'الزهد للإمام أحمد|الزهد لأحمد بن حنبل|الزهد', 'حنبل', 'الزهد'),
     ('ب', 'العقيدة', 'book', 'السنة لابن أبي عاصم', 'عاصم'),
 ]
 
@@ -95,13 +96,18 @@ _lock = threading.Lock()
 _resolved: list | None = None
 
 
-def pick(kind: str, hint: str, candidates: list) -> dict | None:
-    """يختار من نتائج فهرس قاف ما يطابق اسم المؤلف المتوقَّع، ولا يقبل التطابق الضعيف."""
-    h = _n(hint)
+def pick(kind: str, hint: str, candidates: list, must: str = '', never: str = '') -> dict | None:
+    """يختار من نتائج فهرس قاف ما يطابق اسم المؤلف المتوقَّع (واسم الكتاب إن حُدّد)، ولا يقبل التطابق الضعيف."""
+    h, m, nv = _n(hint), _n(must), _n(never)
     for c in candidates:
         if not isinstance(c, dict) or c.get('type') != kind:
             continue
         who = _n(c.get('authorLabel') if kind == 'book' else c.get('label'))
+        label = _n(c.get('label'))
+        if m and m not in label:
+            continue
+        if nv and nv in label:
+            continue
         if h in who and float(c.get('matchScore') or 0) >= 0.5:
             return c
     return None
@@ -113,21 +119,26 @@ def resolve(force: bool = False) -> list:
         if _resolved is not None and not force:
             return _resolved
         out = []
-        for group, cat, kind, query, hint in WHITELIST:
-            item = {'group': group, 'category': cat, 'type': kind, 'query': query, 'hint': hint, 'id': None, 'label': None, 'author': None}
-            try:
-                r = httpx.get(f'{API}/catalog/lookup', params={'type': kind, 'query': query, 'locale': 'ar'}, headers=_headers(), timeout=20)
-                if r.status_code == 200:
-                    c = pick(kind, hint, r.json().get('candidates') or [])
-                    if c:
-                        item.update(id=c.get('id'), label=c.get('label'), author=c.get('authorLabel') or c.get('label'),
-                                    score=c.get('matchScore'))
-                else:
-                    item['error'] = r.status_code
-            except Exception as e:  # الشبكة: يبقى العنصر بلا رقم، ويُعاد المحاولة لاحقاً
-                item['error'] = str(e)[:80]
+        for group, cat, kind, queries, hint, *rest in WHITELIST:
+            must = rest[0] if rest else ''
+            never = rest[1] if len(rest) > 1 else ''
+            item = {'group': group, 'category': cat, 'type': kind, 'query': queries, 'hint': hint, 'id': None, 'label': None, 'author': None}
+            for query in queries.split('|'):  # تُجرَّب الأسماء بالترتيب حتى يطابق أحدها
+                try:
+                    r = httpx.get(f'{API}/catalog/lookup', params={'type': kind, 'query': query, 'locale': 'ar'}, headers=_headers(), timeout=20)
+                    if r.status_code == 200:
+                        c = pick(kind, hint, r.json().get('candidates') or [], must, never)
+                        if c:
+                            item.update(id=c.get('id'), label=c.get('label'), author=c.get('authorLabel') or c.get('label'),
+                                        score=c.get('matchScore'))
+                    else:
+                        item['error'] = r.status_code
+                except Exception as e:  # الشبكة: يبقى العنصر بلا رقم، ويُعاد المحاولة لاحقاً
+                    item['error'] = str(e)[:80]
+                time.sleep(0.3)  # حدّ قاف ٦٠ طلباً في الدقيقة
+                if item['id']:
+                    break
             out.append(item)
-            time.sleep(0.3)  # حدّ قاف ٦٠ طلباً في الدقيقة
         if any(i['id'] for i in out):
             _resolved = out
         return out
@@ -229,8 +240,9 @@ def search(q: str, limit: int) -> list[dict]:
         for lst in lists:
             if k < len(lst):
                 r = lst[k]
-                if r['id'] not in seen and r['text'] and allowed(r, items):
-                    seen.add(r['id'])
+                sig = _n(re.sub('[^\u0621-\u064A ]', '', r['text']))[:80]  # النص نفسه من طبعتين مختلفتين يُعرض مرة
+                if r['id'] not in seen and sig not in seen and r['text'] and allowed(r, items):
+                    seen.update((r['id'], sig))
                     out.append(r)
     out = out[:limit]
     if len(_cache) > 2000:
