@@ -72,7 +72,7 @@ class PrayerWidget : AppWidgetProvider() {
         fun update(c: Context, m: AppWidgetManager, ids: IntArray) {
             for (id in ids) {
                 val h = try { m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) } catch (e: Exception) { 0 }
-                m.updateAppWidget(id, build(c, h in 1..139))
+                m.updateAppWidget(id, build(c, h in 1..159))
             }
         }
 
@@ -139,7 +139,8 @@ class PrayerWidget : AppWidgetProvider() {
                         val x = t.getJSONObject(i)
                         val hl = i == next || (next < 0 && i == 0)
                         v.setTextViewText(names[i], x.getString("n"))
-                        v.setTextViewText(times[i], x.getString("s"))
+                        // أمر المالك (١٥ ديسمبر ٦:١٣ م): «اريد ارقام المواقيت كبيرة»؛ فيُكتب الوقت بلا «ص/م» ليتسع للخط الكبير
+                        v.setTextViewText(times[i], x.getString("s").replace(" ص", "").replace(" م", "").replace(" AM", "").replace(" PM", ""))
                         v.setInt(cells[i], "setBackgroundResource", if (hl) R.drawable.widget_cell_next else R.drawable.widget_cell)
                         val col = if (hl) Color.parseColor("#4E2C0E") else if (x.optString("k") == "sunrise") Color.parseColor("#E2C072") else Color.WHITE
                         v.setTextColor(names[i], col)
