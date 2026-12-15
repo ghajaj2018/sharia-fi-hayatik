@@ -158,6 +158,9 @@ class _TafsirSearchScreenState extends State<TafsirSearchScreen> {
                     ),
                   ),
                 ),
+              // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
+              const Divider(height: 32),
+              const CreditFooter(),
             ]),
           ),
         ]),

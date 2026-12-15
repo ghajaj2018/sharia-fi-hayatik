@@ -341,25 +341,36 @@ class Bullets extends StatelessWidget {
 }
 
 
-/// تذييل «تعلّم، وافهم، واعمل — وقفٌ لله تعالى — حول البرنامج — جميع الحقوق محفوظة».
-/// يظهر أسفل الصفحات الداخلية، وأسفل الواجهة الرئيسية (أمر المالك ١١ ديسمبر ١٢:٣١ ص).
+/// تذييل «حول البرنامج» أسفل صفحات التطبيق (أمر المالك ١١ ديسمبر ١٢:٣١ ص)،
+/// بالشكل الذي اعتمده المالك وبمسافات صغيرة بين الأسطر (أمر المالك ١٥ ديسمبر ٦:٢٩ م).
 class CreditFooter extends StatelessWidget {
   const CreditFooter({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
+    final ar = AppScope.of(context).ar;
+    const green = Color(Brand.green);
+    const bold = TextStyle(fontWeight: FontWeight.w800, color: green);
+    // سطر «عنوان: قيمة»: العنوان عريض أخضر والقيمة بخط عادي
+    Widget line(String k, String v) => Text.rich(
+          TextSpan(children: [TextSpan(text: k, style: bold), TextSpan(text: v)]),
+          textAlign: TextAlign.center,
+        );
     return Semantics(
       container: true,
-      child: Center(
-        child: Column(children: [
-          Text(s.t('tag'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-          Text(s.t('waqf'), textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          Text(s.t('aboutT'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green))),
-          Text(s.t('credit'), textAlign: TextAlign.center, style: const TextStyle(height: 1.7)),
-          const SizedBox(height: 6),
-          Text(s.t('rights')),
-        ]),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(fontSize: 14.5, height: 1.35),
+        textAlign: TextAlign.center,
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(ar ? 'حول البرنامج' : 'About the app', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: green)),
+            const SizedBox(height: 2),
+            line(ar ? 'تطبيق الشريعة في حياتك' : 'Sharia in Your Life', ar ? ' — تعلَّم، وافهم، واعمل' : ' — Learn, understand, and act'),
+            line(ar ? 'الإشراف العلمي: ' : 'Scholarly supervision: ', ar ? 'فضيلة الشيخ وحيد عبد السلام بالي' : 'Sheikh Waheed Abdussalam Bali'),
+            line(ar ? 'المادة العلمية: ' : 'Scholarly content: ', ar ? 'مجموعة من الباحثين' : 'a group of researchers'),
+            line(ar ? 'تصميم وبرمجة: ' : 'Design and programming: ', ar ? 'المبرمج جمال حجاج' : 'programmer Gamal Haggag'),
+            Text(ar ? 'وقفٌ لله تعالى وصدقة جارية — © جميع الحقوق محفوظة' : 'An endowment for Allah — © All rights reserved'),
+          ]),
+        ),
       ),
     );
   }
