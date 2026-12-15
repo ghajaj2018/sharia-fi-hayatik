@@ -49,6 +49,8 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       # مفتاح مكتبة «قاف» للبحث في كتب التراث (أمر الشيخ وحيد ١٤ ديسمبر) — في ملف .env أيضاً
       QAF_API_KEY: ${QAF_API_KEY:-}
+      # فتح البحث في كتب التراث للعامة بعد موافقة الشيخ على النماذج (الضابط السادس): 1
+      TURATH_OPEN: ${TURATH_OPEN:-}
       # النفق يعمل داخل الخادم نفسه (TUNNEL=off لإيقافه)
       TUNNEL: ${TUNNEL:-on}
     volumes:

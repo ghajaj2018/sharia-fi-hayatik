@@ -76,7 +76,6 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
                   const _SmartCard(),
-                  const SizedBox(height: 10),
                   // بحث في كتب التراث عبر مكتبة «قاف» (أمر الشيخ وحيد ١٤ ديسمبر؛ النموذج الأخضر الأول باختيار المالك)
                   const TurathCard(),
                   const SizedBox(height: 14),

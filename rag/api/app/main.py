@@ -110,7 +110,7 @@ def health():
             n = dict(pg.execute('SELECT kind, count(*) FROM docs GROUP BY kind').fetchall())
     except Exception as e:
         raise HTTPException(503, f'قاعدة البيانات غير جاهزة: {e}')
-    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'published': publish.state['published'] == publish.state['url'] and bool(publish.state['url']), 'tunnel': publish.state['tunnel'], 'publish_error': publish.state['error'], 'qaf': bool(QAF_KEY)}
+    return {'ok': True, 'docs': n, 'model': MODEL_NAME, 'provider': PROVIDER, 'public_url': publish.state['url'], 'published': publish.state['published'] == publish.state['url'] and bool(publish.state['url']), 'tunnel': publish.state['tunnel'], 'publish_error': publish.state['error'], 'qaf': bool(qaf.key()), 'turath_open': qaf.is_open()}
 
 
 @app.get('/', response_class=HTMLResponse)
@@ -279,65 +279,40 @@ def answer(inp: AnswerIn):
             'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}
 
 
-# ===== البحث في كتب التراث عبر مكتبة «قاف» (qaf.ai) =====
-# أمر الشيخ وحيد (١٤ ديسمبر ٢٠٢٦): «نعمل أيقونة داخل التطبيق بحث في كتب التراث ونربطها بمكتبة قاف».
-# المفتاح في ملف .env على هذا الجهاز وحده (QAF_API_KEY)، ولا يوضع في التطبيق. والنصوص تُعرض كما هي
-# بكتابها ومؤلفها وجزئها وصفحتها، ولا يُكتب منها جواب، ولا تُخلط بمكتبة التطبيق.
-QAF_KEY = os.environ.get('QAF_API_KEY', '').strip()
-QAF_URL = 'https://api.qaf.ai/v1/search'
-_qaf_cache: dict = {}  # حفظ نتائج الأسئلة المتكررة يوفّر حصة قاف (٢٥٠٠ بحث في الأسبوع)
+# ===== البحث في كتب التراث عبر مكتبة «قاف» بضوابط الشيخ وحيد (التفاصيل في turath.py) =====
+from fastapi import Header  # noqa: E402
+
+from . import turath as qaf  # noqa: E402
 
 
 class TurathIn(BaseModel):
     q: str = Field(min_length=2, max_length=300)
-    limit: int = Field(default=8, ge=1, le=15)
+    limit: int = Field(default=4, ge=1, le=10)
 
 
-def _plain(t: str) -> str:
-    """إزالة وسوم HTML إن وُجدت، وتوحيد المسافات، مع إبقاء النص كما هو."""
-    t = re.sub(r'<br\s*/?>|</p>', '\n', t or '')
-    t = re.sub(r'<[^>]+>', '', t)
-    return re.sub(r'[ \t]+', ' ', t).strip()
+def _pilot(x_turath_pilot: str | None) -> bool:
+    """المرحلة التجريبية المغلقة: تُفتح للعامة بـ TURATH_OPEN=1، وللنماذج بالترويسة X-Turath-Pilot."""
+    return qaf.is_open() or (x_turath_pilot or '') == '1'
 
 
-def qaf_result(x: dict) -> dict:
-    b = x.get('book') or {}
-    a = x.get('author') or {}
-    return {
-        'id': x.get('id') or '',
-        'text': _plain(x.get('text') or ''),
-        # عنوان قاف بالحروف اللاتينية (مثل Fatawa ... vol. 13, p. 204) لا يُعرض؛ فالكتاب والمؤلف والموضع بالعربية تحته
-        'title': t if re.search('[\u0600-\u06FF]', t := _plain(x.get('title') or '')) else '',
-        'book': b.get('titleArabic') or b.get('title') or '',
-        'author': a.get('nameArabic') or a.get('name') or '',
-        'pages': [{'vol': p.get('vol'), 'page': p.get('page')} for p in (x.get('pages') or []) if isinstance(p, dict)],
-        'url': x.get('url') or '',
-        'turathUrl': x.get('turathUrl') or '',
-    }
+@app.get('/turath/status')
+def turath_status():
+    return {'open': qaf.is_open(), 'key': bool(qaf.key()), 'notice': qaf.NOTICE}
+
+
+@app.get('/turath/whitelist')
+def turath_whitelist(x_turath_pilot: str | None = Header(default=None)):
+    """للمراجعة: ما الذي طابق كل كتاب أو مؤلف من القائمة البيضاء في فهرس قاف."""
+    if not qaf.key():
+        raise HTTPException(503, 'مفتاح مكتبة قاف لم يوضع على الخادم بعد')
+    return {'items': qaf.resolve(force=(x_turath_pilot or '') == 'refresh')}
 
 
 @app.post('/turath')
-def turath(inp: TurathIn):
-    if not QAF_KEY:
-        raise HTTPException(503, 'مفتاح مكتبة قاف لم يوضع على الخادم بعد')
-    q = ' '.join(inp.q.split())
-    key = (q, inp.limit)
-    hit = _qaf_cache.get(key)
-    if hit and time.time() - hit[0] < 7 * 86400:
-        return hit[1]
+def turath(inp: TurathIn, x_turath_pilot: str | None = Header(default=None)):
+    if not _pilot(x_turath_pilot):
+        raise HTTPException(423, qaf.CLOSED)
     try:
-        r = httpx.post(QAF_URL, headers={'Authorization': f'Bearer {QAF_KEY}', 'Content-Type': 'application/json'},
-                       json={'query': q, 'limit': inp.limit}, timeout=30)
-    except Exception as e:
-        raise HTTPException(502, f'تعذّر الاتصال بمكتبة قاف: {e}')
-    if r.status_code == 401:
-        raise HTTPException(503, 'مفتاح مكتبة قاف غير صحيح')
-    if r.status_code == 429:
-        raise HTTPException(429, 'بلغ البحث في كتب التراث حدّه الآن، حاول بعد قليل')
-    if r.status_code != 200:
-        raise HTTPException(502, f'مكتبة قاف أجابت بالرمز {r.status_code}')
-    out = {'results': [qaf_result(x) for x in (r.json().get('results') or []) if isinstance(x, dict)], 'source': 'qaf.ai'}
-    if len(_qaf_cache) > 2000:
-        _qaf_cache.clear()
-    _qaf_cache[key] = (time.time(), out)
-    return out
+        return {'results': qaf.search(inp.q, inp.limit), 'source': 'qaf.ai', 'notice': qaf.NOTICE}
+    except qaf.QafError as e:
+        raise HTTPException(e.status, e.message)

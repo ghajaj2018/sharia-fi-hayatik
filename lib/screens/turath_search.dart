@@ -75,8 +75,9 @@ class _TurathSearchScreenState extends State<TurathSearchScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: const Color(Brand.softGold), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(Brand.goldLight))),
+              // نصّ التنبيه الثابت كما كتبه الشيخ وحيد (الضابط الخامس)
               child: const Text(
-                'هذه نصوص من كتب التراث كما وردت، بأسماء كتبها ومؤلفيها وصفحاتها، وليست جواباً ولا فتوى. وللجواب الموثَّق من مكتبة التطبيق استعمل «البحث الذكي».',
+                '${TurathSearch.notice}.',
                 style: TextStyle(fontSize: 12.5, height: 1.7, color: Color(Brand.goldText)),
               ),
             ),
@@ -106,7 +107,7 @@ class _TurathSearchScreenState extends State<TurathSearchScreen> {
               else ...[
                 Text('نصوص من كتب التراث: «$_asked»', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
                 const SizedBox(height: 8),
-                for (final h in r.hits) _HitCard(h),
+                for (final h in r.hits) TurathHitCard(h),
                 Text('المصدر: مكتبة «قاف» (qaf.ai)', textAlign: TextAlign.center, style: TextStyle(color: hint, fontSize: 12)),
               ],
             ],
@@ -129,9 +130,9 @@ class _Msg extends StatelessWidget {
 }
 
 /// بطاقة نص واحد: النص كما هو، ثم الكتاب والمؤلف والجزء والصفحة، ثم فتح الصفحة والنسخ.
-class _HitCard extends StatelessWidget {
+class TurathHitCard extends StatelessWidget {
   final TurathHit h;
-  const _HitCard(this.h);
+  const TurathHitCard(this.h);
   @override
   Widget build(BuildContext context) {
     final link = h.link;
@@ -179,6 +180,16 @@ class TurathCard extends StatelessWidget {
   const TurathCard({super.key});
   @override
   Widget build(BuildContext context) {
+    // الضابط السادس: مرحلة تجريبية مغلقة، فلا تظهر البطاقة للعامة حتى يأذن الشيخ ويُفتح الخادم
+    return FutureBuilder<bool>(
+      future: TurathSearch.isOpen(),
+      builder: (context, snap) => snap.data == true
+          ? Padding(padding: const EdgeInsets.only(top: 10), child: _card(context))
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return Semantics(
       button: true,
       label: 'بحث في كتب التراث – بحث إسلامي موثَّق',

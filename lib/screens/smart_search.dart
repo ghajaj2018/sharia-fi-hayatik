@@ -11,6 +11,8 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'books.dart';
 import 'bukhari_sharh.dart';
+import 'turath_search.dart';
+import '../logic/turath.dart';
 import '../data/bukhari_sharh.dart';
 import 'learn.dart';
 import 'quran.dart';
@@ -424,7 +426,57 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                 'كل ما سبق نصوص من مكتبة التطبيق بمصادرها: المصحف، و«التفسير الإيماني العملي» للشيخ وحيد بالي ود. إبراهيم متولي، والكتب الستة، و«صحيح الآداب الإسلامية». والمسائل التي تتوقف على تفاصيل حالك يُسأل فيها أهل العلم.',
                 style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
           ),
+        // قسم مستقل أسفل الجواب: «من كتب التراث – مكتبة قاف» (ضوابط الشيخ وحيد ١٥ ديسمبر ٢٠٢٦)
+        TurathSection(q: _asked, key: ValueKey('turath:$_asked')),
       ],
     ]);
+  }
+}
+
+/// القسم المستقل لنصوص قاف تحت جواب البحث الذكي: لا يُخلط بالجواب (الضابط الأول)، ٣–٤ نصوص بمصادرها (الثاني)،
+/// تحت عنوانه التنبيه الثابت (الخامس)، ولا يظهر إلا بعد فتح الخدمة للعامة (السادس).
+class TurathSection extends StatefulWidget {
+  final String q;
+  const TurathSection({super.key, required this.q});
+  @override
+  State<TurathSection> createState() => _TurathSectionState();
+}
+
+class _TurathSectionState extends State<TurathSection> {
+  List<TurathHit> _hits = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.q.trim().length < 3 || !await TurathSearch.isOpen()) return;
+    final r = await TurathSearch.search(widget.q, limit: 4);
+    if (mounted && r.error == null) setState(() => _hits = r.hits.take(4).toList());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hits.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [
+          Icon(Icons.local_library_rounded, color: Color(Brand.green2)),
+          SizedBox(width: 8),
+          Expanded(child: Text(TurathSearch.sectionTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+        ]),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(10),
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(color: const Color(Brand.softGold), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(Brand.goldLight))),
+          child: const Text('«${TurathSearch.notice}».', style: TextStyle(fontSize: 12.5, height: 1.7, color: Color(Brand.goldText))),
+        ),
+        for (final h in _hits) TurathHitCard(h),
+      ]),
+    );
   }
 }

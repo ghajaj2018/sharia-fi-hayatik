@@ -1,0 +1,21 @@
+# نماذج قاف للشيخ وحيد (الضابط السادس): يعمل عند الدفع إلى فرع turath-samples، ويحفظ النتائج في فرع turath-samples-out
+name: turath-samples
+on:
+  push:
+    branches: [turath-samples]
+permissions:
+  contents: write
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: سؤال خادم اللابتوب ١٥ سؤالاً
+        run: python3 tools/turath/samples.py /tmp/samples.json
+      - name: حفظ النتائج في فرع turath-samples-out
+        run: |
+          cd /tmp && git init -q out && cd out
+          cp /tmp/samples.json .
+          git add samples.json
+          git -c user.name=ci -c user.email=ci@local commit -qm "نماذج قاف ${{ github.run_number }} [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:turath-samples-out
