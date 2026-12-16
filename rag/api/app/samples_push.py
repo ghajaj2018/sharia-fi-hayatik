@@ -32,17 +32,19 @@ def call(c, path, body=None, pilot='1'):
 
 def main():
     res = {'server': 'laptop', 'at': int(time.time())}
-    with httpx.Client(timeout=120) as c:
+    with httpx.Client(timeout=600) as c:
         res['status'] = call(c, '/turath/status')[1]
         st, wl = call(c, '/turath/whitelist', pilot='refresh')
         res['whitelist'] = wl.get('items') if st == 200 else {'error': st, 'detail': wl}
+        print('Whitelist ready. Waiting one minute (Qaf limit: 60 requests per minute)...', flush=True)
+        time.sleep(65)
         res['closed_check'] = call(c, '/turath', {'q': 'الصبر', 'limit': 1}, pilot='')[0]
         res['samples'] = []
         for i, (cat, q) in enumerate(QUESTIONS, 1):
             st, body = call(c, '/turath', {'q': q, 'limit': 4})
             res['samples'].append({'category': cat, 'q': q, 'status': st, 'results': body.get('results'), 'detail': body.get('detail')})
             print(f'{i}/15  status {st}', flush=True)
-            time.sleep(2)
+            time.sleep(5)  # كل سؤال حتى ٥ طلبات إلى قاف
     ok = sum(1 for s in res['samples'] if s['results'])
     print(f'samples with results: {ok}/15', flush=True)
     if not TOKEN:
