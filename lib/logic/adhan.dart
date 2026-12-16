@@ -145,9 +145,10 @@ class Adhan {
   );
 
   static Future<void> _scheduleNext(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place, AndroidScheduleMode mode) async {
-    for (var i = 0; i < 41; i++) {
-      await _plugin.cancel(_nextBase + i);
+    for (final x in await _plugin.pendingNotificationRequests()) {
+      if (x.id > _nextBase && x.id < _nextBase + 41) await _plugin.cancel(x.id);
     }
+    if (!ongoingOn(p)) await _plugin.cancel(_nextBase); // الإشعار الظاهر نفسه
     if (!ongoingOn(p)) return;
     final now = DateTime.now().toUtc();
     final list = <(DateTime, String, double)>[];
@@ -252,8 +253,8 @@ class Adhan {
 
   /// ترتيب تذكيرات الأيام السبعة القادمة بالتوقيت المحلي للهاتف.
   static Future<void> _scheduleReminders(SharedPreferences p, AndroidScheduleMode mode) async {
-    for (var i = 0; i < 28; i++) {
-      await _plugin.cancel(_remBase + i);
+    for (final x in await _plugin.pendingNotificationRequests()) {
+      if (x.id >= _remBase && x.id < _remBase + 28) await _plugin.cancel(x.id);
     }
     final now = DateTime.now();
     for (final (ri, r) in reminders.indexed) {
@@ -282,13 +283,12 @@ class Adhan {
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
     if (!supported) return 0;
     await init();
-    for (var i = 0; i < 100; i++) {
-      await _plugin.cancel(_base + i);
-      await _plugin.cancel(_preBase + i);
-    }
-    for (var i = 0; i < 7; i++) {
-      await _plugin.cancel(_friBase + i);
-      await _plugin.cancel(_sunBase + i);
+    // يُلغى المرتَّب فعلاً فقط (لا ٢١٤ إلغاءً): كل إلغاء يعيد كتابة قائمة التنبيهات المحفوظة،
+    // فكان الإلغاء الكامل يشغل الهاتف ثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٦)
+    final pend = {for (final x in await _plugin.pendingNotificationRequests()) x.id};
+    bool mine(int id) => (id >= _base && id < _base + 100) || (id >= _preBase && id < _preBase + 100) || (id >= _friBase && id < _friBase + 7) || (id >= _sunBase && id < _sunBase + 7);
+    for (final id in pend.where(mine)) {
+      await _plugin.cancel(id);
     }
     final mode = (await exactAllowed()) ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     loadOpts(p);
