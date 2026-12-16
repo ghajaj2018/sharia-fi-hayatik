@@ -72,6 +72,15 @@ object AdhanPlayer {
         set(c.getSystemService(Context.ALARM_SERVICE) as AlarmManager, at, pi(c, MAX, JSONObject(job)))
     }
 
+    /** عدد الأذانات المرتَّبة القادمة. */
+    fun count(c: Context): Int {
+        val arr = try { JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("jobs", "[]")) } catch (e: Exception) { JSONArray() }
+        val now = System.currentTimeMillis()
+        var n = 0
+        for (i in 0 until arr.length()) if (arr.getJSONObject(i).optLong("at", 0) > now) n++
+        return n
+    }
+
     fun rearm(c: Context) = arm(c, c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("jobs", "[]"))
 
     fun start(c: Context, job: String) {

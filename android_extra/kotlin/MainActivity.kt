@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
                         if (sec <= 0) AdhanPlayer.start(this, job) else AdhanPlayer.later(this, job, System.currentTimeMillis() + sec * 1000L)
                         result.success(true)
                     }
+                    "adhanCount" -> result.success(AdhanPlayer.count(this))
                     "adhanStop" -> { AdhanPlayer.stop(this); result.success(true) }
                     "ringerMode" -> result.success(SilentReceiver.ringerMode(this))
                     "widgetData" -> {

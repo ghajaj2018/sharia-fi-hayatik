@@ -72,6 +72,7 @@ class NativeBridge {
   static Future<int?> adhanSchedule(List<Map<String, Object>> jobs) => _call<int>('adhanSchedule', {'jobs': jsonEncode(jobs)});
   static Future<bool?> adhanNow(Map<String, Object> job, {int seconds = 0}) => _call<bool>('adhanNow', {'job': jsonEncode(job), 'seconds': seconds});
   static Future<bool?> adhanStop() => _call<bool>('adhanStop');
+  static Future<int?> adhanCount() => _call<int>('adhanCount');
 
   // ===== مصغّرة مواقيت الصلاة =====
   /// بيانات ٧ أيام بنصوص جاهزة (أرقام عربية)، كما في بطاقة الرئيسية.

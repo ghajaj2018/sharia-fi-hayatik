@@ -490,6 +490,7 @@ class Adhan {
     if (!supported) return 0;
     await init();
     final l = await _plugin.pendingNotificationRequests();
-    return l.where((x) => x.id >= _base && x.id < _base + 100).length;
+    // الأذانات في مشغّل أندرويد، وما بقي منها إشعاراتٍ (إن تعذّر المشغّل)
+    return l.where((x) => x.id >= _base && x.id < _base + 100).length + (await NativeBridge.adhanCount() ?? 0);
   }
 }
