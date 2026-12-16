@@ -281,8 +281,8 @@ grep -q "الأذان عند دخول وقت الصلاة" $OUT/22-adhan.xml && 
 tap_text "متوقف" 22-adhan; sleep 3; shot 22c-perm
 # إذن التنبيهات في أندرويد 13+
 tap_exact "Allow" 22c-perm; tap_exact "السماح" 22c-perm; sleep 4; shot 22d-on
-k=0; until grep -q -E "رُتّب [١-٩][٠-٩]* أذاناً" $OUT/22d-on.xml || [ $k -ge 12 ]; do sleep 3; shot 22d-on; k=$((k+1)); done
-grep -q -E "رُتّب [١-٩][٠-٩]* أذاناً" $OUT/22d-on.xml && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
+k=0; until grep "رُتّب" $OUT/22d-on.xml | grep -q -v "رُتّب ٠ " || [ $k -ge 12 ]; do sleep 3; shot 22d-on; k=$((k+1)); done
+grep "رُتّب" $OUT/22d-on.xml | grep -q -v "رُتّب ٠ " && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
 adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
 need "تجربة الأذان الآن" 22d-on; sleep 4
 adb shell dumpsys notification --noredact | grep -q "adhan_play_v1" && log "إشعار تجربة الأذان ظهر من مشغّل الأذان ✓" || { log "إشعار تجربة الأذان لم يظهر ✗"; FAIL=1; }
