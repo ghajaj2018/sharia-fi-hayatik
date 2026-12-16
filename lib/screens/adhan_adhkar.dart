@@ -662,6 +662,30 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
         ]),
       ),
+      // أمر المالك (١٦ ديسمبر ٦:٤٧ ص): «اريد التنبيه عند الشروق»
+      LabeledCard(
+        icon: Icons.wb_twilight_rounded,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'تنبيه الشروق',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.sunriseOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    if (v) await Adhan.requestPermissions();
+                    await p.setBool('sunrise_on', v);
+                    setState(() {});
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(Adhan.sunriseOn(p) ? 'تنبيه كل يوم عند طلوع الشمس' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('بصوت الإشعار العادي لا بالأذان: انتهاء وقت الفجر، وقرب وقت الضحى'),
+          ),
+          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testSunrise : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الشروق الآن')),
+        ]),
+      ),
       // أمر المالك (٩ ديسمبر): «التحكم بالإشعارات»
       LabeledCard(
         icon: Icons.notifications_rounded,
