@@ -491,8 +491,6 @@ sleep 15  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات 
 k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 20 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 700; sleep 2; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
-grep -q "التنبيه قبل الأذان" $OUT/121-adhan.xml $OUT/122-silent.xml && log "إعداد «التنبيه قبل الأذان» ظاهر ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
-grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/121-adhan.xml $OUT/122-silent.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/121-adhan.xml $OUT/122-silent.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
 tap_text "جرّب الصامت لمدة دقيقة" 122-silent >/dev/null; sleep 5; shot 123-silent-on
 A=$(adb shell settings get global mode_ringer | tr -d '\r')
@@ -502,12 +500,10 @@ if [ "$A" != "0" ] && [ "$Z" = "0" ]; then shot 122-silent; tap_text "جرّب �
 [ "$A" = "0" ] || [ "$Z" != "0" ] && log "زر تجربة الصامت جعل الهاتف صامتاً (الرنين قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✓" || { log "الهاتف لم يصبح صامتاً (قبل: $B، بعد: $A، عدم الإزعاج: $Z) ✗"; FAIL=1; }
 sleep 70; R2=$(adb shell settings get global mode_ringer | tr -d '\r')
 [ "$R2" = "$B" ] && log "عاد صوت الهاتف إلى وضعه السابق بعد دقيقة (${R2}) ✓" || log "وضع الرنين بعد دقيقة: $R2 (كان $B) (تنبيه)"
-# الإصدار ٢٧: تنبيه «آخر ساعة من يوم الجمعة» (البطاقة تحت الصامت)
-k=0; until grep -q "جرّب تنبيه الجمعة الآن" $OUT/124-friday.xml 2>/dev/null || [ $k -ge 10 ]; do adb shell input swipe 25 1700 25 900 300; sleep 1; shot 124-friday; k=$((k+1)); done
-grep -q "آخر ساعة من يوم الجمعة" $OUT/124-friday.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
-tap_text "جرّب تنبيه الجمعة الآن" 124-friday >/dev/null; sleep 3
-adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
-# الإصدار ٣٢: «التحكم بالإشعارات» بعد بطاقة الجمعة
+# الإصدار ٤٧: «التنبيه قبل الأذان» تحت الصامت، أول بطاقات التنبيهات (أمر المالك ١٠:٥٣ ص)
+k=0; until grep -q "التنبيه قبل الأذان" $OUT/123b-pre.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 25 1700 25 1100 300; sleep 1; shot 123b-pre; k=$((k+1)); done
+grep -q "التنبيه قبل الأذان" $OUT/123b-pre.xml && log "إعداد «التنبيه قبل الأذان» ظاهر مع التنبيهات ✓" || { log "إعداد التنبيه قبل الأذان لم يظهر ✗"; FAIL=1; }
+grep -q -E "رُتّب [^ ]+ تنبيهاً" $OUT/123b-pre.xml && log "رُتّبت تنبيهات قبل الأذان: $(grep -h -o -E 'رُتّب [^ ]+ تنبيهاً' $OUT/123b-pre.xml | head -1) ✓" || log "عدد تنبيهات قبل الأذان لم يظهر في الصورة (تنبيه)"
 # الإصدار ٤٦: «تنبيه الشروق» بين الجمعة والتحكم بالإشعارات
 k=0; until grep -q "جرّب تنبيه الشروق الآن" $OUT/124b-sunrise.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 25 1700 25 1100 300; sleep 1; shot 124b-sunrise; k=$((k+1)); done
 grep -q "تنبيه الشروق" $OUT/124b-sunrise.xml && log "بطاقة «تنبيه الشروق» في شاشة الأذان ✓" || { log "بطاقة تنبيه الشروق لم تظهر ✗"; FAIL=1; }
@@ -518,7 +514,13 @@ k=0; until grep -q "جرّب تنبيه قيام الليل الآن" $OUT/124c-
 grep -q "تنبيه قيام الليل" $OUT/124c-qiyam.xml && grep -q "أول الثلث الأخير" $OUT/124c-qiyam.xml && log "بطاقة «تنبيه قيام الليل» بأوقاتها الثلاثة ✓" || { log "بطاقة قيام الليل لم تظهر ✗"; FAIL=1; }
 tap_text "جرّب تنبيه قيام الليل الآن" 124c-qiyam >/dev/null; sleep 3
 adb shell dumpsys notification --noredact 2>/dev/null | grep -q "قيام الليل" && log "تنبيه قيام الليل ظهر في الهاتف ✓" || log "تنبيه قيام الليل لم يُرصد في الإشعارات (تنبيه)"
-cp $OUT/124c-qiyam.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
+# الإصدار ٢٧: تنبيه «آخر ساعة من يوم الجمعة» (البطاقة تحت الصامت)
+k=0; until grep -q "جرّب تنبيه الجمعة الآن" $OUT/124-friday.xml 2>/dev/null || [ $k -ge 10 ]; do adb shell input swipe 25 1700 25 900 300; sleep 1; shot 124-friday; k=$((k+1)); done
+grep -q "آخر ساعة من يوم الجمعة" $OUT/124-friday.xml && log "إعداد «آخر ساعة من يوم الجمعة» ظاهر ✓" || { log "إعداد تنبيه الجمعة لم يظهر ✗"; FAIL=1; }
+tap_text "جرّب تنبيه الجمعة الآن" 124-friday >/dev/null; sleep 3
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
+# الإصدار ٣٢: «التحكم بالإشعارات» بعد بطاقة الجمعة
+cp $OUT/124-friday.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
 grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم بالإشعارات»: الورد اليومي والكهف والملك والتحفيظ ✓" || { log "«التحكم بالإشعارات» لم يظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
