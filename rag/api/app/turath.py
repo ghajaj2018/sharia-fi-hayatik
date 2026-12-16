@@ -178,6 +178,9 @@ def resolve(force: bool = False) -> list:
             for query in queries.split('|'):  # تُجرَّب الأسماء بالترتيب حتى يطابق أحدها
                 try:
                     r = httpx.get(f'{API}/catalog/lookup', params={'type': kind, 'query': query, 'locale': 'ar'}, headers=_headers(), timeout=20)
+                    if r.status_code == 429:  # تجاوز حدّ الدقيقة: انتظار ثم محاولة واحدة أخرى
+                        time.sleep(30)
+                        r = httpx.get(f'{API}/catalog/lookup', params={'type': kind, 'query': query, 'locale': 'ar'}, headers=_headers(), timeout=20)
                     if r.status_code == 200:
                         c = pick(kind, hint, r.json().get('candidates') or [], must, never)
                         if c:
@@ -187,7 +190,7 @@ def resolve(force: bool = False) -> list:
                         item['error'] = r.status_code
                 except Exception as e:  # الشبكة: يبقى العنصر بلا رقم، ويُعاد المحاولة لاحقاً
                     item['error'] = str(e)[:80]
-                time.sleep(0.3)  # حدّ قاف ٦٠ طلباً في الدقيقة
+                time.sleep(1.1)  # حدّ قاف ٦٠ طلباً في الدقيقة: طلب واحد كل ثانية تقريباً
                 if item['id']:
                     break
             out.append(item)
