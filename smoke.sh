@@ -346,8 +346,9 @@ need "تعريف التطبيق" 18t-about; sleep 5; shot 18c-about
 grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml || { sleep 2; shot 18t-about; need "تعريف التطبيق" 18t-about; sleep 6; shot 18c-about; }
 grep -q "تعريف تطبيق الشريعة في حياتك" $OUT/18c-about.xml && log "«تعريف التطبيق» يُفتح من الإعدادات ✓" || { log "ملف تعريف التطبيق لم يُفتح ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 18t-about
-need "المحتوى والتحميل" 18t-about; sleep 2; shot 18u-content
-need "تحديث التطبيق" 18u-content; sleep 3; shot 18-settings
+need "تحديث التطبيق" 18t-about; sleep 2; shot 18u-content
+grep -q "البحث عن تحديث" $OUT/18u-content.xml && log "«تحديث التطبيق» قسم رئيسي في الإعدادات ✓" || { log "قسم «تحديث التطبيق» غير ظاهر ✗"; FAIL=1; }
+need "النسخة المثبّتة والإزالة" 18u-content; sleep 3; shot 18-settings
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 18-settings; k=$((k+1)); done
 grep -q "إزالة تثبيت التطبيق" $OUT/18-settings.xml && grep -q "تحميل أحدث نسخة" $OUT/18-settings.xml && log "أزرار التحميل والتحديث والإزالة ظاهرة في الإعدادات ✓" || { log "أزرار التطبيق غير ظاهرة في الإعدادات ✗"; FAIL=1; }
 for i in 1 2 3; do adb shell input swipe 540 900 540 1700 300; sleep 1; done; shot 18-settings
@@ -376,7 +377,7 @@ grep -q -E "update this app|تحديث هذا التطبيق" $OUT/20c-download.
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell am force-stop $PKG; adb shell am force-stop com.google.android.packageinstaller 2>/dev/null; adb shell am force-stop com.android.packageinstaller 2>/dev/null; sleep 1
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 8; alive; shot 20r-home
 need "المزيد" 20r-home; sleep 3; shot 20r-more; need "الإعدادات" 20r-more; sleep 4; shot 20-settings2
-need "المحتوى والتحميل" 20-settings2; sleep 2; shot 20-settings2; need "تحديث التطبيق" 20-settings2; sleep 3; shot 20-settings2
+need "تحديث التطبيق" 20-settings2; sleep 2; shot 20-settings2; need "النسخة المثبّتة والإزالة" 20-settings2; sleep 3; shot 20-settings2
 k=0; until grep -q "إزالة تثبيت التطبيق" $OUT/20-settings2.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1900 540 700 400; sleep 2; shot 20-settings2; k=$((k+1)); done
 need "إزالة تثبيت التطبيق" 20-settings2; sleep 3; shot 21-uninstall-confirm
 grep -q "هل تريد المتابعة" $OUT/21-uninstall-confirm.xml && log "الإزالة تطلب التأكيد أولاً ✓" || { log "الإزالة لم تطلب التأكيد ✗"; FAIL=1; }
