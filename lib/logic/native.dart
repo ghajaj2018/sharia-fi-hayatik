@@ -67,6 +67,12 @@ class NativeBridge {
         0;
   }
 
+  // ===== مشغّل الأذان (أمر المالك ١٦ ديسمبر ٥:٣٨ م): زر الصوت يرفع الأذان ولا يوقفه =====
+  /// يرتّب الأذانات في مشغّل أندرويد؛ يعيد عددها، أو null إن تعذّر (فيُرتَّب الأذان إشعاراً كما كان).
+  static Future<int?> adhanSchedule(List<Map<String, Object>> jobs) => _call<int>('adhanSchedule', {'jobs': jsonEncode(jobs)});
+  static Future<bool?> adhanNow(Map<String, Object> job, {int seconds = 0}) => _call<bool>('adhanNow', {'job': jsonEncode(job), 'seconds': seconds});
+  static Future<bool?> adhanStop() => _call<bool>('adhanStop');
+
   // ===== مصغّرة مواقيت الصلاة =====
   /// بيانات ٧ أيام بنصوص جاهزة (أرقام عربية)، كما في بطاقة الرئيسية.
   static String widgetJson(({String name, double lat, double lng, double tz, String method}) place, {DateTime? from}) {

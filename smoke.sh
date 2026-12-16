@@ -284,7 +284,11 @@ tap_exact "Allow" 22c-perm; tap_exact "السماح" 22c-perm; sleep 4; shot 22d
 grep -q "رُتّب" $OUT/22d-on.xml && log "الأذان مفعّل ومرتّب للأيام القادمة: $(grep -o 'رُتّب [^"]*' $OUT/22d-on.xml | head -1) ✓" || { log "لم يُرتَّب الأذان ✗"; FAIL=1; }
 adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
 need "تجربة الأذان الآن" 22d-on; sleep 4
-adb shell dumpsys notification --noredact | grep -q "adhan_v1_makkah" && log "تنبيه تجربة الأذان ظهر بصوت المؤذن ✓" || { log "تنبيه تجربة الأذان لم يظهر ✗"; FAIL=1; }
+adb shell dumpsys notification --noredact | grep -q "adhan_play_v1" && log "إشعار تجربة الأذان ظهر من مشغّل الأذان ✓" || { log "إشعار تجربة الأذان لم يظهر ✗"; FAIL=1; }
+# أمر المالك (١٦ ديسمبر ٥:٣٨ م): زر رفع الصوت لا يوقف الأذان
+adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "مشغّل الأذان يعمل ✓" || { log "مشغّل الأذان لا يعمل ✗"; FAIL=1; }
+adb shell input keyevent 24; sleep 1; adb shell input keyevent 24; sleep 2
+adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "بعد رفع الصوت بالزر بقي الأذان يعمل ✓" || { log "زر رفع الصوت أوقف الأذان ✗"; FAIL=1; }
 shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
 # الموقع اليدوي: اختيار دولة أخرى (مصر) فتتغير المدينة ويُعاد ترتيب الأذان
 shot 22f-place; need "الدولة" 22f-place; sleep 2; shot 22g-countries

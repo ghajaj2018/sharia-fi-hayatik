@@ -26,6 +26,14 @@ class MainActivity : FlutterActivity() {
                         val min = call.argument<Int>("minutes") ?: 1
                         result.success(SilentReceiver.applyNow(this, System.currentTimeMillis() + min * 60_000L))
                     }
+                    "adhanSchedule" -> result.success(AdhanPlayer.schedule(this, call.argument<String>("jobs") ?: "[]"))
+                    "adhanNow" -> {
+                        val job = call.argument<String>("job") ?: "{}"
+                        val sec = call.argument<Int>("seconds") ?: 0
+                        if (sec <= 0) AdhanPlayer.start(this, job) else AdhanPlayer.later(this, job, System.currentTimeMillis() + sec * 1000L)
+                        result.success(true)
+                    }
+                    "adhanStop" -> { AdhanPlayer.stop(this); result.success(true) }
                     "ringerMode" -> result.success(SilentReceiver.ringerMode(this))
                     "widgetData" -> {
                         PrayerWidget.save(this, call.argument<String>("json") ?: "{}")

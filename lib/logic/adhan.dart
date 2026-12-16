@@ -322,7 +322,7 @@ class Adhan {
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
     final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
-    final sig = jsonEncode([today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
+    final sig = jsonEncode(["v2-native", today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
     if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
       await NativeBridge.updateWidget(place);
@@ -339,6 +339,7 @@ class Adhan {
     loadOpts(p);
     final now = DateTime.now().toUtc();
     final pre = preMinutes(p);
+    final jobs = <(int, DateTime, Muezzin, String, String)>[];
     var n = 0;
     for (var d = 0; d < 7; d++) {
       final day = DateTime.now().add(Duration(days: d));
@@ -373,14 +374,7 @@ class Adhan {
         final id = d * 5 + prayers.indexOf(k);
         if (enabled(p) && at.isAfter(now.add(const Duration(seconds: 30)))) {
           final m = k == 'fajr' ? fajrMuezzin(p) : muezzin(p);
-          await _plugin.zonedSchedule(
-            _base + id,
-            'حان الآن موعد أذان ${prayerAr[k]}',
-            'حسب توقيت ${place.name} – ${m.ar}',
-            tz.TZDateTime.from(at, tz.UTC),
-            _details(m),
-            androidScheduleMode: mode,
-          );
+          jobs.add((id, at, m, 'حان الآن موعد أذان ${prayerAr[k]}', 'حسب توقيت ${place.name} – ${m.ar}'));
           n++;
         }
         final before = at.subtract(Duration(minutes: pre));
@@ -394,6 +388,13 @@ class Adhan {
             androidScheduleMode: mode,
           );
         }
+      }
+    }
+    // الأذان بمشغّل أندرويد (زر الصوت يرفعه ولا يوقفه)، وإن تعذّر فإشعار بصوت الأذان كما كان
+    final native = await NativeBridge.adhanSchedule([for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2)]);
+    if (native == null) {
+      for (final j in jobs) {
+        await _plugin.zonedSchedule(_base + j.$1, j.$4, j.$5, tz.TZDateTime.from(j.$2, tz.UTC), _details(j.$3), androidScheduleMode: mode);
       }
     }
     await _scheduleReminders(p, mode);
@@ -442,10 +443,21 @@ class Adhan {
     await _plugin.show(_friBase + 7, fridayTitle, fridayBody, _friDetails);
   }
 
+  /// مهمة لمشغّل الأذان في أندرويد: الصوت والنص، ويُسمع في الصامت إن اختار ذلك المستخدم، ومع الاهتزاز إن اختاره.
+  static Map<String, Object> _job(Muezzin m, String title, String body, {DateTime? at}) => {
+        if (at != null) 'at': at.millisecondsSinceEpoch,
+        'sound': m.sound,
+        'title': title,
+        'body': body,
+        'alarm': _inSilent,
+        'vib': _vib,
+      };
+
   /// تجربة: أذان بعد [seconds] ثانية (أو فوراً) بصوت المؤذن المختار.
   static Future<void> test(Muezzin m, {int seconds = 0}) async {
     if (!supported) return;
     await init();
+    if (await NativeBridge.adhanNow(_job(m, 'تجربة الأذان', '${m.ar} — اضغط زر رفع الصوت: يعلو الأذان ولا يتوقف'), seconds: seconds) == true) return;
     if (seconds <= 0) {
       await _plugin.show(_base + 100, 'تجربة الأذان', m.ar, _details(m));
     } else {
@@ -462,6 +474,7 @@ class Adhan {
 
   static Future<void> stop() async {
     if (!supported) return;
+    await NativeBridge.adhanStop();
     await init();
     for (final id in [_base + 100]) {
       await _plugin.cancel(id);

@@ -1,0 +1,219 @@
+package org.waqf.sharia_fi_hayatik
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * مشغّل الأذان (أمر المالك ١٦ ديسمبر ٥:٣٨ م: «عندما اريد رفع صوت الاذان يفصل الاذان»).
+ * كان الأذان صوتَ إشعار، وأندرويد يوقف صوت الإشعار عند الضغط على زر الصوت.
+ * صار الأذان يُشغَّل بمشغّل صوت في خدمة أمامية: زرّا الصوت يرفعانه ويخفضانه ولا يوقفانه،
+ * ويوقفه زر «إيقاف الأذان» في الإشعار أو سحب الإشعار.
+ */
+object AdhanPlayer {
+    const val PLAY = "org.waqf.sharia_fi_hayatik.ADHAN_PLAY"
+    const val STOP = "org.waqf.sharia_fi_hayatik.ADHAN_STOP"
+    private const val PREFS = "waqf_adhan"
+    private const val MAX = 40
+    const val CH = "adhan_play_v1"
+
+    private fun pi(c: Context, i: Int, extras: JSONObject?): PendingIntent {
+        val it = Intent(c, AdhanReceiver::class.java).setAction(PLAY)
+        if (extras != null) it.putExtra("job", extras.toString())
+        return PendingIntent.getBroadcast(c, 8300 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun set(am: AlarmManager, at: Long, p: PendingIntent) {
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+        else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+        else am.setExact(AlarmManager.RTC_WAKEUP, at, p)
+    }
+
+    /** يرتّب الأذانات [{at, sound, title, body, alarm, vib}] ويحفظها لإعادتها بعد إعادة تشغيل الهاتف. */
+    fun schedule(c: Context, jobs: String): Int {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("jobs", jobs).apply()
+        return arm(c, jobs)
+    }
+
+    fun arm(c: Context, jobs: String?): Int {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        for (i in 0 until MAX) am.cancel(pi(c, i, null))
+        val arr = try { JSONArray(jobs ?: "[]") } catch (e: Exception) { JSONArray() }
+        val now = System.currentTimeMillis()
+        var n = 0
+        for (i in 0 until minOf(arr.length(), MAX)) {
+            val j = arr.getJSONObject(i)
+            val at = j.getLong("at")
+            if (at <= now) continue
+            set(am, at, pi(c, i, j))
+            n++
+        }
+        return n
+    }
+
+    /** تجربة بعد مدة، لا تمسّ الأذانات المرتَّبة. */
+    fun later(c: Context, job: String, at: Long) {
+        set(c.getSystemService(Context.ALARM_SERVICE) as AlarmManager, at, pi(c, MAX, JSONObject(job)))
+    }
+
+    fun rearm(c: Context) = arm(c, c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("jobs", "[]"))
+
+    fun start(c: Context, job: String) {
+        val it = Intent(c, AdhanService::class.java).setAction(PLAY).putExtra("job", job)
+        try {
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(it) else c.startService(it)
+        } catch (e: Exception) {
+            fallback(c, JSONObject(job))
+        }
+    }
+
+    fun stop(c: Context) {
+        c.stopService(Intent(c, AdhanService::class.java))
+    }
+
+    fun channel(c: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(CH) != null) return
+        val ch = NotificationChannel(CH, "الأذان", NotificationManager.IMPORTANCE_HIGH)
+        ch.description = "إشعار الأذان وزر إيقافه (الصوت من مشغّل الأذان)"
+        ch.setSound(null, null)
+        ch.enableVibration(false)
+        nm.createNotificationChannel(ch)
+    }
+
+    fun notification(c: Context, j: JSONObject, playing: Boolean): Notification {
+        channel(c)
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CH) else Notification.Builder(c)
+        val open = c.packageManager.getLaunchIntentForPackage(c.packageName)
+        b.setSmallIcon(c.applicationInfo.icon)
+            .setContentTitle(j.optString("title", "الأذان"))
+            .setContentText(j.optString("body", ""))
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setShowWhen(true)
+            .setAutoCancel(true)
+        if (open != null) b.setContentIntent(PendingIntent.getActivity(c, 8390, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        if (playing) {
+            val stopPi = PendingIntent.getBroadcast(c, 8391, Intent(c, AdhanReceiver::class.java).setAction(STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            b.setDeleteIntent(stopPi)
+            @Suppress("DEPRECATION")
+            b.addAction(0, "إيقاف الأذان", stopPi)
+        }
+        if (Build.VERSION.SDK_INT < 26) @Suppress("DEPRECATION") b.setPriority(Notification.PRIORITY_MAX)
+        return b.build()
+    }
+
+    /** إن تعذّر تشغيل الخدمة: إشعار عادي على الأقل. */
+    fun fallback(c: Context, j: JSONObject) {
+        try {
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(8392, notification(c, j, false))
+        } catch (e: Exception) {
+        }
+    }
+}
+
+class AdhanReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        try {
+            when (i.action) {
+                AdhanPlayer.PLAY -> AdhanPlayer.start(c, i.getStringExtra("job") ?: "{}")
+                AdhanPlayer.STOP -> AdhanPlayer.stop(c)
+                Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, "android.intent.action.QUICKBOOT_POWERON" -> AdhanPlayer.rearm(c)
+            }
+        } catch (e: Exception) {
+        }
+    }
+}
+
+class AdhanService : Service() {
+    private var mp: MediaPlayer? = null
+    private var am: AudioManager? = null
+
+    override fun onBind(i: Intent?): IBinder? = null
+
+    override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
+        val j = try { JSONObject(i?.getStringExtra("job") ?: "{}") } catch (e: Exception) { JSONObject() }
+        val n = AdhanPlayer.notification(this, j, true)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(8393, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(8393, n)
+        release()
+        val alarm = j.optBoolean("alarm", true)
+        val a = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am = a
+        // «الأذان يتبع الصامت»: إن كان الهاتف صامتاً أو على الاهتزاز فلا صوت
+        val mute = !alarm && a.ringerMode != AudioManager.RINGER_MODE_NORMAL
+        if (j.optBoolean("vib", false)) vibrate()
+        val res = resources.getIdentifier(j.optString("sound", "adhan_makkah"), "raw", packageName)
+        if (mute || res == 0) {
+            finish()
+            return START_NOT_STICKY
+        }
+        try {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(if (alarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val fd = resources.openRawResourceFd(res)
+            val p = MediaPlayer()
+            p.setAudioAttributes(attrs)
+            p.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            fd.close()
+            p.setOnCompletionListener { finish() }
+            p.setOnErrorListener { _, _, _ -> finish(); true }
+            p.prepare()
+            if (Build.VERSION.SDK_INT >= 26) {
+                a.requestAudioFocus(android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build())
+            }
+            p.start()
+            mp = p
+        } catch (e: Exception) {
+            finish()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun vibrate() {
+        try {
+            val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            val pattern = longArrayOf(0, 600, 400, 600, 400, 600)
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(pattern, -1)) else @Suppress("DEPRECATION") v.vibrate(pattern, -1)
+        } catch (e: Exception) {
+        }
+    }
+
+    /** انتهى الأذان: يبقى الإشعار (بلا زر الإيقاف) ويتوقف المشغّل. */
+    private fun finish() {
+        release()
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_DETACH) else @Suppress("DEPRECATION") stopForeground(false)
+        stopSelf()
+    }
+
+    private fun release() {
+        try {
+            mp?.stop()
+        } catch (e: Exception) {
+        }
+        mp?.release()
+        mp = null
+    }
+
+    override fun onDestroy() {
+        release()
+        super.onDestroy()
+    }
+}
