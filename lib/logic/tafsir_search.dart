@@ -188,6 +188,37 @@ class TafsirSearch {
     return _manarBodies = l;
   }
 
+  /// بحث سريع للبحث الذكي (أمر المالك ١٦ ديسمبر): تفسير الشيخ وحيد ثم التفاسير المحمَّلة على الهاتف فقط،
+  /// بلا إنترنت ولا ترجمات. يعيد حتى [max] نتيجة: (اسم التفسير، المصدر أو null لتفسير الشيخ، الموضع).
+  static Future<List<(String, ExtraSource?, TafsirHit)>> quick(String phrase, {int max = 4}) async {
+    final nq = normQuery(phrase);
+    if (nq.length < 2) return const [];
+    final out = <(String, ExtraSource?, TafsirHit)>[];
+    final mb = await _manar();
+    final r = await compute(searchBodies, <String, Object>{'q': nq, 'manar': true, 'bodies': mb, 'surahs': [for (var s = 1; s <= 114; s++) s]});
+    for (final h in _hits(r).take(2)) {
+      out.add((_manarTitle, null, h));
+    }
+    final saved = await store.keys();
+    for (final x in extraTafsirs) {
+      if (out.length >= max) break;
+      final bodies = <String>[], surahs = <int>[];
+      for (var s = 1; s <= 114; s++) {
+        if (!saved.contains(ExtraTexts.keyOf(x, s))) continue;
+        final b = await store.readKey(ExtraTexts.keyOf(x, s));
+        if (b != null) {
+          bodies.add(b);
+          surahs.add(s);
+        }
+      }
+      if (bodies.isEmpty) continue;
+      final rr = await compute(searchBodies, <String, Object>{'q': nq, 'manar': false, 'bodies': bodies, 'surahs': surahs});
+      final hs = _hits(rr);
+      if (hs.isNotEmpty) out.add((x.ar, x, hs.first));
+    }
+    return out.take(max).toList();
+  }
+
   static Stream<TafsirSearchEvent> run(String query) async* {
     final nq = normQuery(query);
     if (nq.length < 2) return;
