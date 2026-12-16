@@ -513,7 +513,12 @@ k=0; until grep -q "جرّب تنبيه الشروق الآن" $OUT/124b-sunrise
 grep -q "تنبيه الشروق" $OUT/124b-sunrise.xml && log "بطاقة «تنبيه الشروق» في شاشة الأذان ✓" || { log "بطاقة تنبيه الشروق لم تظهر ✗"; FAIL=1; }
 tap_text "جرّب تنبيه الشروق الآن" 124b-sunrise >/dev/null; sleep 3
 adb shell dumpsys notification --noredact 2>/dev/null | grep -q "حان وقت الشروق" && log "تنبيه الشروق ظهر في الهاتف ✓" || log "تنبيه الشروق لم يُرصد في الإشعارات (تنبيه)"
-cp $OUT/124b-sunrise.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
+# الإصدار ٤٧: «تنبيه قيام الليل» بعد الشروق
+k=0; until grep -q "جرّب تنبيه قيام الليل الآن" $OUT/124c-qiyam.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 25 1700 25 1100 300; sleep 1; shot 124c-qiyam; k=$((k+1)); done
+grep -q "تنبيه قيام الليل" $OUT/124c-qiyam.xml && grep -q "أول الثلث الأخير" $OUT/124c-qiyam.xml && log "بطاقة «تنبيه قيام الليل» بأوقاتها الثلاثة ✓" || { log "بطاقة قيام الليل لم تظهر ✗"; FAIL=1; }
+tap_text "جرّب تنبيه قيام الليل الآن" 124c-qiyam >/dev/null; sleep 3
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "قيام الليل" && log "تنبيه قيام الليل ظهر في الهاتف ✓" || log "تنبيه قيام الليل لم يُرصد في الإشعارات (تنبيه)"
+cp $OUT/124c-qiyam.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
 grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم بالإشعارات»: الورد اليومي والكهف والملك والتحفيظ ✓" || { log "«التحكم بالإشعارات» لم يظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====

@@ -223,6 +223,39 @@ class Adhan {
     ),
   );
 
+  // ===== تنبيه قيام الليل (أمر المالك ١٦ ديسمبر ١٠:٤٧ ص) =====
+  // الوقت: أول الثلث الأخير من الليل (بين المغرب والفجر)، أو قبل الفجر بساعة أو بنصف ساعة.
+  static const _qiyBase = 7430; // 7430–7437
+  static bool qiyamOn(SharedPreferences p) => p.getBool('qiyam_on') ?? false;
+  /// ٠ = أول الثلث الأخير، وغيره = دقائق قبل الفجر.
+  static int qiyamMode(SharedPreferences p) => p.getInt('qiyam_mode') ?? 0;
+  static const qiyamTitle = 'قيام الليل';
+  static const qiyamBody = 'دخل الثلث الأخير من الليل. قال رسول الله ﷺ: «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ» متفق عليه (البخاري ١١٤٥، مسلم ٧٥٨).';
+  static String qiyamBodyFor(int mode) => mode == 0
+      ? qiyamBody
+      : qiyamBody.replaceFirst('دخل الثلث الأخير من الليل.', 'بقي على أذان الفجر ${_mins(mode)}، وهذا من الثلث الأخير من الليل.');
+  static const _qiyDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'qiyam_v1',
+      'قيام الليل',
+      channelDescription: 'تنبيه لقيام الليل في الثلث الأخير',
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: BigTextStyleInformation(qiyamBody),
+      ticker: 'قيام الليل',
+    ),
+  );
+
+  /// وقت التنبيه لليلة التي تبدأ بمغرب [mg] وتنتهي بفجر [fj] (بالتوقيت العالمي).
+  static DateTime qiyamAt(DateTime mg, DateTime fj, int mode) =>
+      mode == 0 ? fj.subtract(Duration(minutes: (fj.difference(mg).inMinutes / 3).round())) : fj.subtract(Duration(minutes: mode));
+
+  static Future<void> testQiyam(SharedPreferences p) async {
+    if (!supported) return;
+    await init();
+    await _plugin.show(_qiyBase + 7, qiyamTitle, qiyamBodyFor(qiyamMode(p)), _qiyDetails);
+  }
+
   static Future<void> testSunrise() async {
     if (!supported) return;
     await init();
@@ -286,7 +319,7 @@ class Adhan {
     // يُلغى المرتَّب فعلاً فقط (لا ٢١٤ إلغاءً): كل إلغاء يعيد كتابة قائمة التنبيهات المحفوظة،
     // فكان الإلغاء الكامل يشغل الهاتف ثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٦)
     final pend = {for (final x in await _plugin.pendingNotificationRequests()) x.id};
-    bool mine(int id) => (id >= _base && id < _base + 100) || (id >= _preBase && id < _preBase + 100) || (id >= _friBase && id < _friBase + 7) || (id >= _sunBase && id < _sunBase + 7);
+    bool mine(int id) => (id >= _base && id < _base + 100) || (id >= _preBase && id < _preBase + 100) || (id >= _friBase && id < _friBase + 7) || (id >= _sunBase && id < _sunBase + 7) || (id >= _qiyBase && id < _qiyBase + 7);
     for (final id in pend.where(mine)) {
       await _plugin.cancel(id);
     }
@@ -303,6 +336,16 @@ class Adhan {
         final at = mg.subtract(const Duration(hours: 1));
         if (at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_friBase + d, fridayTitle, fridayBody, tz.TZDateTime.from(at, tz.UTC), _friDetails, androidScheduleMode: mode);
+        }
+      }
+      if (qiyamOn(p)) {
+        final next = day.add(const Duration(days: 1));
+        final t2 = prayerTimes(next, place.lat, place.lng, place.tz, place.method);
+        final mg = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t['maghrib']! - place.tz) * 60).round()));
+        final fj = DateTime.utc(next.year, next.month, next.day).add(Duration(minutes: ((t2['fajr']! - place.tz) * 60).round()));
+        final at = qiyamAt(mg, fj, qiyamMode(p));
+        if (at.isAfter(now.add(const Duration(seconds: 30)))) {
+          await _plugin.zonedSchedule(_qiyBase + d, qiyamTitle, qiyamBodyFor(qiyamMode(p)), tz.TZDateTime.from(at, tz.UTC), _qiyDetails, androidScheduleMode: mode);
         }
       }
       if (sunriseOn(p)) {
