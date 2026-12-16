@@ -555,34 +555,6 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
         ]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LabeledCard(
-        icon: Icons.alarm_rounded,
-        accent: SectionColors.tafsir,
-        titleColor: SectionColors.heading,
-        label: 'التنبيه قبل الأذان',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: preOn,
-            onChanged: Adhan.supported
-                ? (v) async {
-                    if (v) await Adhan.requestPermissions();
-                    await p.setBool('pre_on', v);
-                    setState(() {});
-                    await widget.apply();
-                  }
-                : null,
-            title: Text(preOn ? 'تنبيه قبل الأذان بـ${mins(preMin)}' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('يذكّرك بالاستعداد للصلاة قبل دخول وقتها'),
-          ),
-          chips(const [5, 10, 15, 20, 30], preMin, preOn, (m) async {
-            await p.setInt('pre_min', m);
-            setState(() {});
-            await widget.apply();
-          }),
-          if (preOn && (widget.prePending ?? 0) > 0) Padding(padding: const EdgeInsets.only(top: 6), child: Text('رُتّب ${digits(widget.prePending!, true)} تنبيهاً للأيام السبعة القادمة ✓', style: TextStyle(color: hint))),
-        ]),
-      ),
-      LabeledCard(
         icon: Icons.volume_off_rounded,
         accent: SectionColors.message,
         titleColor: SectionColors.heading,
@@ -639,27 +611,33 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           ),
         ]),
       ),
+      // أمر المالك (١٦ ديسمبر ١٠:٥٣ ص): «تنبيه الأذان يضاف في هذه القائمة» ← التنبيهات معاً: قبل الأذان، الشروق، قيام الليل، الجمعة
       LabeledCard(
-        icon: Icons.notifications_active_rounded,
+        icon: Icons.alarm_rounded,
         accent: SectionColors.tafsir,
         titleColor: SectionColors.heading,
-        label: 'آخر ساعة من يوم الجمعة',
+        label: 'التنبيه قبل الأذان',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            value: Adhan.fridayOn(p),
+            value: preOn,
             onChanged: Adhan.supported
                 ? (v) async {
                     if (v) await Adhan.requestPermissions();
-                    await p.setBool('fri_on', v);
+                    await p.setBool('pre_on', v);
                     setState(() {});
                     await widget.apply();
                   }
                 : null,
-            title: Text(Adhan.fridayOn(p) ? 'تنبيه كل جمعة قبل المغرب بساعة' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('ساعة يُرجى فيها قبول الدعاء: «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)'),
+            title: Text(preOn ? 'تنبيه قبل الأذان بـ${mins(preMin)}' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يذكّرك بالاستعداد للصلاة قبل دخول وقتها'),
           ),
-          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
+          chips(const [5, 10, 15, 20, 30], preMin, preOn, (m) async {
+            await p.setInt('pre_min', m);
+            setState(() {});
+            await widget.apply();
+          }),
+          if (preOn && (widget.prePending ?? 0) > 0) Padding(padding: const EdgeInsets.only(top: 6), child: Text('رُتّب ${digits(widget.prePending!, true)} تنبيهاً للأيام السبعة القادمة ✓', style: TextStyle(color: hint))),
         ]),
       ),
       // أمر المالك (١٦ ديسمبر ٦:٤٧ ص): «اريد التنبيه عند الشروق»
@@ -723,6 +701,29 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           ]),
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: Adhan.supported ? () => Adhan.testQiyam(p) : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه قيام الليل الآن')),
+        ]),
+      ),
+      LabeledCard(
+        icon: Icons.notifications_active_rounded,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'آخر ساعة من يوم الجمعة',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.fridayOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    if (v) await Adhan.requestPermissions();
+                    await p.setBool('fri_on', v);
+                    setState(() {});
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(Adhan.fridayOn(p) ? 'تنبيه كل جمعة قبل المغرب بساعة' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('ساعة يُرجى فيها قبول الدعاء: «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)'),
+          ),
+          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
         ]),
       ),
       // أمر المالك (٩ ديسمبر): «التحكم بالإشعارات»
