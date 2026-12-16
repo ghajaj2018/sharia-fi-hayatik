@@ -686,6 +686,45 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testSunrise : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الشروق الآن')),
         ]),
       ),
+      // أمر المالك (١٦ ديسمبر ١٠:٤٧ ص): «تنبيه قيام الليل»
+      LabeledCard(
+        icon: Icons.nightlight_round,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'تنبيه قيام الليل',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.qiyamOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    if (v) await Adhan.requestPermissions();
+                    await p.setBool('qiyam_on', v);
+                    setState(() {});
+                    await widget.apply();
+                  }
+                : null,
+            title: Text(Adhan.qiyamOn(p) ? 'تنبيه كل ليلة لقيام الليل' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('«يَنْزِلُ رَبُّنَا… حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ» متفق عليه'),
+          ),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final (m, t) in const [(0, 'أول الثلث الأخير'), (60, 'قبل الفجر بساعة'), (30, 'قبل الفجر بنصف ساعة')])
+              ChoiceChip(
+                label: Text(t),
+                selected: Adhan.qiyamMode(p) == m,
+                onSelected: Adhan.qiyamOn(p)
+                    ? (_) async {
+                        await p.setInt('qiyam_mode', m);
+                        setState(() {});
+                        await widget.apply();
+                      }
+                    : null,
+              ),
+          ]),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: Adhan.supported ? () => Adhan.testQiyam(p) : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه قيام الليل الآن')),
+        ]),
+      ),
       // أمر المالك (٩ ديسمبر): «التحكم بالإشعارات»
       LabeledCard(
         icon: Icons.notifications_rounded,
