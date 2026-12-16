@@ -9,21 +9,39 @@ class SmartServer {
   static String? _url;
   static DateTime? _at;
 
-  static Future<String?> url() async {
-    if (_at != null && DateTime.now().difference(_at!) < const Duration(minutes: 10)) return _url;
-    try {
-      final r = await http.get(Uri.parse(_urlFile)).timeout(const Duration(seconds: 6));
-      if (r.statusCode == 200) {
-        final u = '${(jsonDecode(utf8.decode(r.bodyBytes)) as Map)['url'] ?? ''}'.trim();
-        _url = u.startsWith('https://') ? u.replaceAll(RegExp(r'/+$'), '') : null;
-      } else {
-        _url = null;
-      }
-    } catch (_) {
-      _url = null;
+  /// العنوان الجديد يتأخر في raw.githubusercontent.com نحو ٥ دقائق، فعند فشل الاتصال
+  /// يُقرأ من واجهة GitHub مباشرة (بلا تأخير) ويُعاد الطلب مرة (أمر المالك ١٦ ديسمبر ٧:٥٤ ص).
+  static const _apiFile = 'https://api.github.com/repos/ghajaj2018/sharia-fi-hayatik/contents/server.json?ref=server-url';
+
+  static String? _parse(String body) {
+    final u = '${(jsonDecode(body) as Map)['url'] ?? ''}'.trim();
+    return u.startsWith('https://') ? u.replaceAll(RegExp(r'/+$'), '') : null;
+  }
+
+  static Future<String?> url({bool fresh = false}) async {
+    if (!fresh && _at != null && DateTime.now().difference(_at!) < const Duration(minutes: 10)) return _url;
+    String? u;
+    if (fresh) {
+      try {
+        final r = await http.get(Uri.parse(_apiFile), headers: {'Accept': 'application/vnd.github.raw'}).timeout(const Duration(seconds: 6));
+        if (r.statusCode == 200) u = _parse(utf8.decode(r.bodyBytes));
+      } catch (_) {}
     }
+    if (u == null) {
+      try {
+        final r = await http.get(Uri.parse(_urlFile)).timeout(const Duration(seconds: 6));
+        if (r.statusCode == 200) u = _parse(utf8.decode(r.bodyBytes));
+      } catch (_) {}
+    }
+    _url = u;
     _at = DateTime.now();
     return _url;
+  }
+
+  /// بعد فشل الاتصال بالعنوان [old]: يجلب العنوان الجديد، ويعيده إن تغيّر (وإلا null).
+  static Future<String?> refreshed(String old) async {
+    final u = await url(fresh: true);
+    return (u != null && u != old) ? u : null;
   }
 
   static Future<Map<String, dynamic>?> _post(String path, Map<String, Object?> body, Duration timeout) async {
@@ -34,7 +52,15 @@ class SmartServer {
       if (r.statusCode != 200) return null;
       return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
-      return null;
+      final u2 = await refreshed(u);
+      if (u2 == null) return null;
+      try {
+        final r = await http.post(Uri.parse('$u2$path'), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body)).timeout(timeout);
+        if (r.statusCode != 200) return null;
+        return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      } catch (_) {
+        return null;
+      }
     }
   }
 
