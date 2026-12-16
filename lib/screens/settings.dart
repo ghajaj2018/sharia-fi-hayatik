@@ -189,7 +189,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (Platform.isAndroid) ...[
           _Leaf(Icons.download_for_offline_rounded, s.ar ? 'التحميل للعمل دون إنترنت' : 'Downloads for offline use', (c) => go(c, const DownloadsScreen()),
               sub: s.ar ? 'التلاوات وصوت الأذكار' : null),
-          _Leaf(Icons.system_update_rounded, s.ar ? 'تحديث التطبيق' : 'App update',
+        ],
+      ]),
+      // أمر المالك (١٦ ديسمبر ٩:٠٠ ص): «يجب ان يكون في قائمة الإعدادات تحديث»، ثم ٩:٠٤ ص على الصورة المقترحة: «جميل هذا نفذه»
+      if (Platform.isAndroid)
+        _Branch(Icons.system_update_rounded, 0xFF2E7D32, s.ar ? 'تحديث التطبيق' : 'App update', [
+          _Leaf(Icons.system_update, s.ar ? 'البحث عن تحديث' : 'Check for update', (c) => Updater.check(c, ar: s.ar, manual: true),
+              sub: s.ar ? 'يبحث عن إصدار أحدث ويثبّته' : null),
+          _Leaf(Icons.download_rounded, s.ar ? 'تحميل أحدث نسخة' : 'Download latest version', (c) => Updater.installLatest(c, ar: s.ar)),
+            _Leaf(Icons.info_outline_rounded, s.ar ? 'النسخة المثبّتة والإزالة' : 'Installed version & uninstall',
               (c) => go(c, _Sub(s.ar ? 'تحديث التطبيق' : 'App update', Icons.system_update_rounded, (context, s) => [
           LabeledCard(
             label: s.ar ? 'التطبيق: التحميل والتحديث والإزالة' : 'App: download, update, uninstall',
@@ -231,9 +239,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
-                  ])), sub: s.ar ? 'البحث عن تحديث، تحميل أحدث نسخة، نسخ رابط التحميل' : null),
-        ],
-      ]),
+                  ])), sub: s.ar ? 'رقم الإصدار، ونسخ رابط التحميل، وإزالة التثبيت' : null),
+        ]),
       // «اتصل بنا» (أمر المالك ٥ ديسمبر) صار قسم «تواصل معنا»: البريد، والبلاغ عن خطأ، واقتراح ميزة
       _Branch(Icons.mail_rounded, 0xFFE57373, s.ar ? 'تواصل معنا' : 'Contact us', [
         _Leaf(Icons.email_rounded, s.ar ? 'راسلنا بالبريد' : 'Email us', (c) => _mail(c, s, AppConfig.nameAr), sub: AppConfig.contactEmail),
