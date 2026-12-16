@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../logic/smart_server.dart';
 
 /// مصدر استند إليه الجواب. [ref] رابط داخل التطبيق (ayah:S:A، hadith:ID) أو null.
 class AskSource {
@@ -44,7 +45,33 @@ class AskClient {
         'Content-Type': 'application/json',
       };
 
+  /// أمر المالك (١٦ ديسمبر ١١:٣٢ ص): يسأل خادم اللابتوب أولاً (مكتبة التطبيق وجوابها المصوغ بمراجعه)،
+  /// فإن تعذّر سأل دالة Supabase كما كان.
+  Future<AskResult?> _laptop(String question, {required bool ar}) async {
+    final u = await SmartServer.url();
+    if (u == null) return null;
+    Future<AskResult?> go(String base) async {
+      try {
+        final r = await _client
+            .post(Uri.parse('$base/ask'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'question': question, 'lang': ar ? 'ar' : 'en'}))
+            .timeout(const Duration(seconds: 120));
+        if (r.statusCode != 200) return null;
+        return AskResult.fromJson(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+      } catch (_) {
+        return null;
+      }
+    }
+    final first = await go(u);
+    if (first != null) return first;
+    final u2 = await SmartServer.refreshed(u);
+    return u2 == null ? null : go(u2);
+  }
+
   Future<AskResult> ask(String question, {required bool ar}) async {
+    if (question.trim().length >= 3) {
+      final l = await _laptop(question, ar: ar);
+      if (l != null) return l;
+    }
     if (!Server.enabled) throw const AskError('askOff');
     final http.Response r;
     try {

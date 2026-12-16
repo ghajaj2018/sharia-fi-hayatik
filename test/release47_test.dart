@@ -22,4 +22,16 @@ void main() {
     expect(Adhan.qiyamBodyFor(30).contains('بقي على أذان الفجر نصف ساعة'), isTrue);
     expect(File('lib/screens/adhan_adhkar.dart').readAsStringSync().contains("'تنبيه قيام الليل'"), isTrue);
   });
+
+  // أمر المالك (١٦ ديسمبر ١١:٣٢ ص): «اسأل الموسوعة» من خادم اللابتوب، والبحث الذكي في التفاسير وشرح البخاري
+  test('«اسأل الموسوعة» يسأل خادم اللابتوب أولاً، وللخادم مسار /ask', () {
+    expect(File('lib/data/assistant.dart').readAsStringSync().contains("'\$base/ask'"), isTrue);
+    expect(File('rag/api/app/main.py').readAsStringSync().contains("@app.post('/ask')"), isTrue);
+  });
+  test('البحث الذكي يعرض «من كتب التفسير» و«الشرح الإيماني لصحيح البخاري»', () {
+    final s = File('lib/screens/smart_search.dart').readAsStringSync();
+    expect(s.contains('class LibrarySection'), isTrue);
+    expect(s.contains("'من كتب التفسير'"), isTrue);
+    expect(File('lib/logic/tafsir_search.dart').readAsStringSync().contains('static Future<List<(String, ExtraSource?, TafsirHit)>> quick('), isTrue);
+  });
 }

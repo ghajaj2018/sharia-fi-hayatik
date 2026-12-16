@@ -279,6 +279,34 @@ def answer(inp: AnswerIn):
             'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000)}
 
 
+# ===== «اسأل الموسوعة» من التطبيق (أمر المالك ١٦ ديسمبر ١١:٣٢ ص) =====
+# كان يسأل دالة على Supabase غير منشورة (رمز ٤٠٤ في كل اختبار)، فصار يسأل هذا الخادم:
+# بحث بالمعنى في مكتبة التطبيق ثم جواب مصوغ منها وحدها بأرقام مراجعه، بالشكل الذي يفهمه التطبيق.
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    lang: str = 'ar'
+
+
+@app.post('/ask')
+def ask_app(inp: AskIn):
+    found = search(SearchIn(q=inp.question))
+    items = found['ayat'][:4] + found['hadith'][:4] + found['chapters'][:2] + found['lessons'][:2]
+    if not items:
+        return {'answered': False, 'answer': 'لم أجد في مكتبة التطبيق ما يكفي للجواب عن هذا.', 'sources': [], 'log_id': None}
+    a = answer(AnswerIn(q=inp.question, ids=[d['id'] for d in items]))
+    by_id = {d['id']: d for d in items}
+    to_int = lambda x: int(str(x).translate(str.maketrans(AR, '0123456789')))
+    sources = []
+    for c in a.get('cited', []):
+        d = by_id.get(c['id'])
+        if not d:
+            continue
+        ref = f"ayah:{d['surah']}:{d['fromAyah']}" if d['kind'] == 'ayah' else None
+        title = d['ref'] if d['kind'] != 'hadith' else f"{d['ref']} – {d.get('grade', '')}"
+        sources.append({'n': to_int(c['n']), 'title': title, 'excerpt': (d.get('text') or '')[:300], 'ref': ref})
+    return {'answered': bool(sources), 'answer': a['answer'], 'sources': sources, 'log_id': None}
+
+
 # ===== البحث في كتب التراث عبر مكتبة «قاف» بضوابط الشيخ وحيد (التفاصيل في turath.py) =====
 from fastapi import Header  # noqa: E402
 

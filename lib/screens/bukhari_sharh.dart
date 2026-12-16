@@ -193,14 +193,14 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
           Text('في الأحاديث والأبواب: ${digits(found!.heads.length, true)}${found!.heads.length >= 80 ? '+' : ''}',
               style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
           const SizedBox(height: 6),
-          for (final h in found!.heads) _HitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
+          for (final h in found!.heads) BukhariHitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
         ],
         if (found!.sharh.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('في نص الشرح: ${digits(found!.sharh.length, true)}${found!.sharh.length >= 80 ? '+' : ''}',
               style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
           const SizedBox(height: 6),
-          for (final h in found!.sharh) _HitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
+          for (final h in found!.sharh) BukhariHitTile(hit: h, book: b.firstWhere((x) => x.n == h.book)),
         ],
         if (found!.savedBooks < b.length - 1 && int.tryParse(toLatinDigits(_q.text.trim())) == null)
           Card(
@@ -289,10 +289,10 @@ class _BukhariHomeScreenState extends State<BukhariHomeScreen> {
   }
 }
 
-class _HitTile extends StatelessWidget {
+class BukhariHitTile extends StatelessWidget {
   final BkHit hit;
   final BkBook book;
-  const _HitTile({required this.hit, required this.book});
+  const BukhariHitTile({required this.hit, required this.book});
   @override
   Widget build(BuildContext context) {
     final row = hit.unit < book.rows.length ? book.rows[hit.unit] : const BkRow('', [], '');

@@ -12,6 +12,9 @@ import '../widgets.dart';
 import 'books.dart';
 import 'bukhari_sharh.dart';
 import 'turath_search.dart';
+import 'extra_texts.dart' show ExtraSurahScreen;
+import '../logic/tafsir_search.dart' show TafsirSearch, TafsirHit;
+import '../logic/extra_texts.dart' show ExtraSource;
 import '../logic/turath.dart';
 import '../data/bukhari_sharh.dart';
 import 'learn.dart';
@@ -426,6 +429,8 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                 'كل ما سبق نصوص من مكتبة التطبيق بمصادرها: المصحف، و«التفسير الإيماني العملي» للشيخ وحيد بالي ود. إبراهيم متولي، والكتب الستة، و«صحيح الآداب الإسلامية». والمسائل التي تتوقف على تفاصيل حالك يُسأل فيها أهل العلم.',
                 style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
           ),
+        // أمر المالك (١٦ ديسمبر ١١:٣٢ ص): البحث الذكي في التفاسير المحمَّلة وفي «الشرح الإيماني لصحيح البخاري»
+        if (!nothing && r != null) LibrarySection(words: r.words, key: ValueKey('lib:$_asked')),
         // قسم مستقل أسفل الجواب: «من كتب التراث – مكتبة قاف» (ضوابط الشيخ وحيد ١٥ ديسمبر ٢٠٢٦)
         TurathSection(q: _asked, key: ValueKey('turath:$_asked')),
       ],
@@ -478,5 +483,94 @@ class _TurathSectionState extends State<TurathSection> {
         for (final h in _hits) TurathHitCard(h),
       ]),
     );
+  }
+}
+
+
+/// نصوص من التفاسير المحمَّلة ومن «الشرح الإيماني لصحيح البخاري» للشيخ وحيد بالي، بكلمات السؤال (دون إنترنت).
+/// تُجرَّب عبارة السؤال كاملة، ثم أطول كلماته، فيظهر أول ما يوجد.
+class LibrarySection extends StatefulWidget {
+  final List<String> words;
+  const LibrarySection({super.key, required this.words});
+  @override
+  State<LibrarySection> createState() => _LibrarySectionState();
+}
+
+class _LibrarySectionState extends State<LibrarySection> {
+  List<(String, ExtraSource?, TafsirHit)> _taf = const [];
+  List<BkHit> _bk = const [];
+  List<BkBook> _books = const [];
+
+  List<String> get _phrases {
+    final w = widget.words.where((x) => x.length >= 3).toList();
+    final byLen = [...w]..sort((a, b) => b.length - a.length);
+    return {if (w.length > 1) w.join(' '), ...byLen.take(2)}.toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    for (final p in _phrases) {
+      final t = await TafsirSearch.quick(p);
+      if (t.isNotEmpty) {
+        if (mounted) setState(() => _taf = t);
+        break;
+      }
+    }
+    try {
+      for (final p in _phrases) {
+        final f = await BukhariSharh.find(p);
+        final hits = [...f.sharh, ...f.heads].take(3).toList();
+        if (hits.isNotEmpty) {
+          final books = await BukhariSharh.index();
+          if (mounted) setState(() => (_bk = hits, _books = books));
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Widget _title(String t, IconData i) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 6),
+        child: Row(children: [
+          Icon(i, color: const Color(Brand.green2)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_taf.isNotEmpty) ...[
+        _title('من كتب التفسير', Icons.menu_book_rounded),
+        for (final (name, src, h) in _taf)
+          Card(
+            margin: const EdgeInsets.only(bottom: 7),
+            child: InkWell(
+              onTap: () => src == null ? go(context, AyahScreen(surah: h.surah, ayah: h.from)) : go(context, ExtraSurahScreen(source: src, surah: h.surah, ayah: h.from)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('$name — ${s.repo.surah(h.surah).name(true)} ${digits(h.from, true)}${h.to != h.from ? '–${digits(h.to, true)}' : ''}',
+                      style: const TextStyle(fontSize: 12.5, color: Color(Brand.goldText), fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(h.snippet, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.6)),
+                ]),
+              ),
+            ),
+          ),
+      ],
+      if (_bk.isNotEmpty) ...[
+        _title('من «الشرح الإيماني لصحيح البخاري» للشيخ وحيد بالي', Icons.lightbulb_rounded),
+        for (final h in _bk)
+          if (_books.any((b) => b.n == h.book)) BukhariHitTile(hit: h, book: _books.firstWhere((b) => b.n == h.book)),
+      ],
+    ]);
   }
 }

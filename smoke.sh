@@ -443,10 +443,11 @@ RES=$(grep -o -E "النتائج: [^\"—]+" $OUT/71-search-results.xml | head -
 [ -n "$RES" ] && log "البحث يعمل: كلمة «الصبر» ← $RES ✓" || { log "البحث لم يُظهر نتائج ✗"; FAIL=1; }
 tap_text "اسأل الموسوعة عن هذا" 71-search-results >/dev/null; sleep 3; shot 72-ask
 tap_text "إرسال" 72-ask >/dev/null; k=0; ANS=""
-until [ -n "$ANS" ] || [ $k -ge 12 ]; do sleep 2; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
+until [ -n "$ANS" ] || [ $k -ge 40 ]; do sleep 3; shot 73-ask-answer; ANS=$(grep -o -E "الجواب|لا توجد مادة كافية|تعذّر الاتصال|تعذّر الرد|بعد ربط التطبيق بالخادم" $OUT/73-ask-answer.xml | head -1); k=$((k+1)); done
 SU=$(grep -o "SUPABASE_URL', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//"); SK=$(grep -o "SUPABASE_ANON', defaultValue: '[^']*" lib/config.dart | sed "s/.*'//")
-CODE=$(curl -s -m 60 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$SU/functions/v1/ask" -H "apikey: $SK" -H "Content-Type: application/json" -d '{"question":"ما حكم بيع الذهب بالتقسيط؟","lang":"ar"}')
-log "خادم «اسأل» مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
+LU=$(curl -s -m 20 https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/server-url/server.json | python3 -c "import sys,json;print(json.load(sys.stdin)['url'])" 2>/dev/null)
+CODE=$(curl -s -m 120 -o $OUT/ask-server.txt -w "%{http_code}" -X POST "$LU/ask" -H "Content-Type: application/json" -d '{"question":"ما حكم بيع الذهب بالتقسيط؟","lang":"ar"}')
+log "خادم «اسأل» (اللابتوب) مباشرةً: رمز $CODE — $(head -c 300 $OUT/ask-server.txt | tr '\n' ' ')"
 case "$ANS" in الجواب|"لا توجد مادة كافية") log "«اسأل الموسوعة» يجيب من الخادم: «$ANS» ✓";; *) log "«اسأل الموسوعة» لم يُجب: «${ANS:-لا رد}» (تنبيه)";; esac
 alive
 # ===== بحث القرآن والأحاديث، وفهرسا صحيح الآداب وبداية المتفقه =====
@@ -543,6 +544,11 @@ for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; do
 need "البحث الذكي" 110-home; sleep 4; shot 115-smart2
 need "ما هي مفطرات الصيام" 115-smart2; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/116-fiqh.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 116-fiqh; k=$((k+1)); done; alive
 grep -q "الصيام ورمضان ومفطراته" $OUT/116-fiqh.xml && log "البحث الذكي فهم سؤال فقه «مفطرات الصيام» ✓" || { log "البحث الذكي لم يفهم سؤال الصيام ✗"; FAIL=1; }
+# الإصدار ٤٧: البحث الذكي في كتب التفسير وفي «الشرح الإيماني لصحيح البخاري» (أمر المالك ١٦ ديسمبر)
+cp $OUT/116-fiqh.xml $OUT/116b-lib.xml; k=0; until grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml || [ $k -ge 12 ]; do adb shell input swipe 25 1700 25 700 300; sleep 2; shot 116b-lib; k=$((k+1)); done
+grep -q "من كتب التفسير" $OUT/116b-lib.xml $OUT/116-fiqh.xml && log "البحث الذكي أظهر «من كتب التفسير» ✓" || log "قسم «من كتب التفسير» لم يظهر في الصور (تنبيه)"
+grep -q "الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml $OUT/116-fiqh.xml && log "البحث الذكي أظهر «من الشرح الإيماني لصحيح البخاري» ✓" || log "قسم الشرح الإيماني لم يظهر في الصور (تنبيه)"
+grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml $OUT/116-fiqh.xml || { log "البحث الذكي لم يبحث في التفاسير ولا في شرح البخاري ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; adb shell input swipe 540 1600 540 1150 400; sleep 3; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 117-smart3
