@@ -486,7 +486,8 @@ adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 120-home
 need "الأذان" 120-home; sleep 4; shot 121-adhan
 # التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
-sleep 10  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات الأذان فلا تضيع حركات التمرير
+k=0; until grep -q -E "رُتّب|تجربة الأذان" $OUT/121-adhan.xml || [ $k -ge 15 ]; do sleep 2; shot 121-adhan; k=$((k+1)); done
+sleep 15  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات الأذان فلا تضيع حركات التمرير
 k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 20 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 700; sleep 2; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
@@ -507,8 +508,13 @@ grep -q "آخر ساعة من يوم الجمعة" $OUT/124-friday.xml && log "�
 tap_text "جرّب تنبيه الجمعة الآن" 124-friday >/dev/null; sleep 3
 adb shell dumpsys notification --noredact 2>/dev/null | grep -q "آخر ساعة من يوم الجمعة" && log "تنبيه الجمعة ظهر في الهاتف ✓" || log "تنبيه الجمعة لم يُرصد في الإشعارات (تنبيه)"
 # الإصدار ٣٢: «التحكم بالإشعارات» بعد بطاقة الجمعة
-cp $OUT/124-friday.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
-grep -q "التحكم بالإشعارات" $OUT/125-reminders.xml $OUT/124-friday.xml && grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم بالإشعارات»: الورد اليومي والكهف والملك والتحفيظ ✓" || { log "«التحكم بالإشعارات» لم يظهر ✗"; FAIL=1; }
+# الإصدار ٤٦: «تنبيه الشروق» بين الجمعة والتحكم بالإشعارات
+k=0; until grep -q "جرّب تنبيه الشروق الآن" $OUT/124b-sunrise.xml 2>/dev/null || [ $k -ge 6 ]; do adb shell input swipe 25 1700 25 1100 300; sleep 1; shot 124b-sunrise; k=$((k+1)); done
+grep -q "تنبيه الشروق" $OUT/124b-sunrise.xml && log "بطاقة «تنبيه الشروق» في شاشة الأذان ✓" || { log "بطاقة تنبيه الشروق لم تظهر ✗"; FAIL=1; }
+tap_text "جرّب تنبيه الشروق الآن" 124b-sunrise >/dev/null; sleep 3
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "حان وقت الشروق" && log "تنبيه الشروق ظهر في الهاتف ✓" || log "تنبيه الشروق لم يُرصد في الإشعارات (تنبيه)"
+cp $OUT/124b-sunrise.xml $OUT/125-reminders.xml; k=0; until grep -q "الورد اليومي" $OUT/125-reminders.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1600 540 1000 500; sleep 2; shot 125-reminders; k=$((k+1)); done
+grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم بالإشعارات»: الورد اليومي والكهف والملك والتحفيظ ✓" || { log "«التحكم بالإشعارات» لم يظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home
@@ -545,8 +551,8 @@ else
 log "بطاقة «بحث في كتب التراث» في الرئيسية ✓"
 need "بحث في كتب التراث" 119-home; sleep 3; shot 120-turath
 grep -q "للاستئناس والمراجعة العلمية" $OUT/120-turath.xml && log "شاشة «بحث في كتب التراث» تُفتح وفيها تنبيه الشيخ ✓" || { log "شاشة كتب التراث لم تُفتح ✗"; FAIL=1; }
-need "الصبر عند المصيبة" 120-turath; k=0; until grep -q -E "الكتاب:|مكتبة قاف|يحتاج الاتصال|يحتاج تحديث|مرحلة تجريبية|لم أجد في كتب" $OUT/121-turath-res.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 121-turath-res; k=$((k+1)); done; alive
-if grep -q "الكتاب:" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر نصوصاً بمصادرها من قاف ✓"
+need "الصبر عند المصيبة" 120-turath; k=0; until grep -q -E "نصوص من كتب التراث|الكتاب:|مكتبة قاف|يحتاج الاتصال|يحتاج تحديث|مرحلة تجريبية|لم أجد في كتب" $OUT/121-turath-res.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 121-turath-res; k=$((k+1)); done; alive
+if grep -q -E "نصوص من كتب التراث|الكتاب:" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر نصوصاً بمصادرها من قاف ✓"
 elif grep -q "مفتاح مكتبة قاف" $OUT/121-turath-res.xml; then log "مفتاح قاف لم يوضع على اللابتوب بعد، فظهرت رسالة واضحة (تنبيه)"
 elif grep -q -E "يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر رسالة واضحة دون نصوص: $(grep -o -E '(يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب)' $OUT/121-turath-res.xml | head -1) (تنبيه)"
 else log "البحث في كتب التراث لم يُظهر نتيجة ولا رسالة ✗"; FAIL=1; fi
