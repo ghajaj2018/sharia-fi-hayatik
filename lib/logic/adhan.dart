@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -316,6 +317,17 @@ class Adhan {
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
     if (!supported) return 0;
     await init();
+    // إن لم يتغيّر شيء منذ آخر ترتيب اليوم (المكان والإعدادات والتنبيهات باقية) فلا يُعاد الترتيب:
+    // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
+    // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
+    final today = DateTime.now();
+    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
+    final sig = jsonEncode([today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
+    final pendNow = (await _plugin.pendingNotificationRequests()).length;
+    if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
+      await NativeBridge.updateWidget(place);
+      return p.getInt('sched_n') ?? 0;
+    }
     // يُلغى المرتَّب فعلاً فقط (لا ٢١٤ إلغاءً): كل إلغاء يعيد كتابة قائمة التنبيهات المحفوظة،
     // فكان الإلغاء الكامل يشغل الهاتف ثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٦)
     final pend = {for (final x in await _plugin.pendingNotificationRequests()) x.id};
@@ -388,6 +400,10 @@ class Adhan {
     await _scheduleNext(p, place, mode);
     await NativeBridge.scheduleSilent(p, place);
     await NativeBridge.updateWidget(place);
+    await p.setString('sched_sig', sig);
+    await p.setInt('sched_n', n);
+    // ما بقي مرتَّباً الآن، ناقص هامش لما يُطلق من التنبيهات خلال اليوم قبل الفتح التالي
+    await p.setInt('sched_pending', ((await _plugin.pendingNotificationRequests()).length - 12).clamp(0, 1 << 30));
     return n;
   }
 

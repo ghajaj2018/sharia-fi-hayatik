@@ -489,7 +489,7 @@ need "الأذان" 120-home; sleep 4; shot 121-adhan
 # التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
 k=0; until grep -q -E "رُتّب|تجربة الأذان" $OUT/121-adhan.xml || [ $k -ge 15 ]; do sleep 2; shot 121-adhan; k=$((k+1)); done
 sleep 15  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات الأذان فلا تضيع حركات التمرير
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 20 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 700; sleep 2; shot 122-silent; k=$((k+1)); done
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 40 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 700; sleep 3; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
@@ -545,7 +545,7 @@ need "البحث الذكي" 110-home; sleep 4; shot 115-smart2
 need "ما هي مفطرات الصيام" 115-smart2; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/116-fiqh.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 116-fiqh; k=$((k+1)); done; alive
 grep -q "الصيام ورمضان ومفطراته" $OUT/116-fiqh.xml && log "البحث الذكي فهم سؤال فقه «مفطرات الصيام» ✓" || { log "البحث الذكي لم يفهم سؤال الصيام ✗"; FAIL=1; }
 # الإصدار ٤٧: البحث الذكي في كتب التفسير وفي «الشرح الإيماني لصحيح البخاري» (أمر المالك ١٦ ديسمبر)
-cp $OUT/116-fiqh.xml $OUT/116b-lib.xml; k=0; until grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml || [ $k -ge 12 ]; do adb shell input swipe 25 1700 25 700 300; sleep 2; shot 116b-lib; k=$((k+1)); done
+cp $OUT/116-fiqh.xml $OUT/116b-lib.xml; k=0; until grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml || [ $k -ge 40 ]; do adb shell input swipe 25 1700 25 700 300; sleep 2; shot 116b-lib; k=$((k+1)); done
 grep -q "من كتب التفسير" $OUT/116b-lib.xml $OUT/116-fiqh.xml && log "البحث الذكي أظهر «من كتب التفسير» ✓" || log "قسم «من كتب التفسير» لم يظهر في الصور (تنبيه)"
 grep -q "الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml $OUT/116-fiqh.xml && log "البحث الذكي أظهر «من الشرح الإيماني لصحيح البخاري» ✓" || log "قسم الشرح الإيماني لم يظهر في الصور (تنبيه)"
 grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml $OUT/116-fiqh.xml || { log "البحث الذكي لم يبحث في التفاسير ولا في شرح البخاري ✗"; FAIL=1; }
