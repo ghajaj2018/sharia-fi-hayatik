@@ -76,17 +76,28 @@ class TurathSearch {
   /// هل فُتحت الخدمة للعامة؟ (الضابط السادس: مرحلة تجريبية مغلقة حتى يأذن الشيخ). يُحفظ الجواب عشر دقائق.
   static Future<bool> isOpen() async {
     if (_openAt != null && DateTime.now().difference(_openAt!) < const Duration(minutes: 10)) return _open ?? false;
-    var open = false;
-    try {
-      final u = await SmartServer.url();
-      if (u != null) {
+    bool? open;
+    Future<bool?> ask(String u) async {
+      try {
         final r = await http.get(Uri.parse('$u/turath/status')).timeout(const Duration(seconds: 6));
-        if (r.statusCode == 200) open = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['open'] == true;
+        if (r.statusCode == 200) return (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['open'] == true;
+        return false;
+      } catch (_) {
+        return null; // لم يصل: ربما تغيّر العنوان
       }
-    } catch (_) {}
-    _open = open;
-    _openAt = DateTime.now();
-    return open;
+    }
+    final u = await SmartServer.url();
+    if (u != null) {
+      open = await ask(u);
+      if (open == null) {
+        final u2 = await SmartServer.refreshed(u);
+        if (u2 != null) open = await ask(u2);
+      }
+    }
+    _open = open ?? false;
+    // إن لم يصل الخادم لا يُحفظ «مغلق» عشر دقائق، بل يُعاد السؤال بعد دقيقة
+    _openAt = open == null ? DateTime.now().subtract(const Duration(minutes: 9)) : DateTime.now();
+    return _open!;
   }
 
   static const offline = 'البحث في كتب التراث يحتاج الاتصال بالإنترنت وتشغيل خادم البحث الذكي. حاول بعد قليل.';
@@ -119,13 +130,20 @@ class TurathSearch {
     if (q.length < 2) return const TurathResult([], 'اكتب كلمتين أو أكثر للبحث.');
     final u = await SmartServer.url();
     if (u == null) return const TurathResult([], offline);
-    try {
-      final r = await http
-          .post(Uri.parse('$u/turath'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'q': q, 'limit': limit}))
-          .timeout(const Duration(seconds: 40));
-      return parse(r.statusCode, utf8.decode(r.bodyBytes));
-    } catch (_) {
-      return const TurathResult([], offline);
+    Future<TurathResult?> go(String base) async {
+      try {
+        final r = await http
+            .post(Uri.parse('$base/turath'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'q': q, 'limit': limit}))
+            .timeout(const Duration(seconds: 40));
+        return parse(r.statusCode, utf8.decode(r.bodyBytes));
+      } catch (_) {
+        return null;
+      }
     }
+    final first = await go(u);
+    if (first != null) return first;
+    // لم يصل: ربما تغيّر عنوان الخادم، فيُجلب الجديد ويُعاد مرة
+    final u2 = await SmartServer.refreshed(u);
+    return (u2 == null ? null : await go(u2)) ?? const TurathResult([], offline);
   }
 }
