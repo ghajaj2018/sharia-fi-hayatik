@@ -204,6 +204,30 @@ class Adhan {
     ),
   );
 
+  // ===== تنبيه الشروق (أمر المالك ١٦ ديسمبر ٦:٤٧ ص: «اريد التنبيه عند الشروق») =====
+  // تنبيه بصوت الإشعار العادي لا بالأذان، لأن الشروق ليس وقت صلاة.
+  static const _sunBase = 7420; // 7420–7427
+  static bool sunriseOn(SharedPreferences p) => p.getBool('sunrise_on') ?? true;
+  static const sunriseTitle = 'حان وقت الشروق';
+  static const sunriseBody = 'طلعت الشمس وانتهى وقت صلاة الفجر. ويبدأ وقت صلاة الضحى بعد ارتفاع الشمس قِيدَ رُمح (نحو ربع ساعة).';
+  static const _sunDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'sunrise_v1',
+      'تنبيه الشروق',
+      channelDescription: 'تنبيه عند طلوع الشمس',
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: BigTextStyleInformation(sunriseBody),
+      ticker: 'الشروق',
+    ),
+  );
+
+  static Future<void> testSunrise() async {
+    if (!supported) return;
+    await init();
+    await _plugin.show(_sunBase + 7, sunriseTitle, sunriseBody, _sunDetails);
+  }
+
   // ===== التحكم بالإشعارات (أمر المالك ٩ ديسمبر، كالصورة المرسلة) =====
   // الورد اليومي، وسورة الكهف يوم الجمعة، وسورة الملك، والتحفيظ — لكل منها تشغيل ووقت.
   static const _remBase = 7500; // 7500–7527
@@ -264,6 +288,7 @@ class Adhan {
     }
     for (var i = 0; i < 7; i++) {
       await _plugin.cancel(_friBase + i);
+      await _plugin.cancel(_sunBase + i);
     }
     final mode = (await exactAllowed()) ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     loadOpts(p);
@@ -278,6 +303,13 @@ class Adhan {
         final at = mg.subtract(const Duration(hours: 1));
         if (at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_friBase + d, fridayTitle, fridayBody, tz.TZDateTime.from(at, tz.UTC), _friDetails, androidScheduleMode: mode);
+        }
+      }
+      if (sunriseOn(p)) {
+        final sr = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t['sunrise']! - place.tz) * 60).round()));
+        if (sr.isAfter(now.add(const Duration(seconds: 30)))) {
+          await _plugin.zonedSchedule(_sunBase + d, sunriseTitle, '$sunriseBody\nحسب توقيت ${place.name}', tz.TZDateTime.from(sr, tz.UTC), _sunDetails,
+              androidScheduleMode: mode);
         }
       }
       for (final k in prayers) {
