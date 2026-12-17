@@ -288,6 +288,8 @@ need "تجربة الأذان الآن" 22d-on; sleep 4
 adb shell dumpsys notification --noredact | grep -q "adhan_play_v1" && log "إشعار تجربة الأذان ظهر من مشغّل الأذان ✓" || { log "إشعار تجربة الأذان لم يظهر ✗"; FAIL=1; }
 # أمر المالك (١٦ ديسمبر ٥:٣٨ م): زر رفع الصوت لا يوقف الأذان
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "مشغّل الأذان يعمل ✓" || { log "مشغّل الأذان لا يعمل ✗"; FAIL=1; }
+# أمر المالك (١٧ ديسمبر): مستوى صوت الأذان ١٠٠٪ افتراضياً ⇒ صوت المنبّه في أعلاه أثناء الأذان
+V=$(adb shell dumpsys audio | grep -A3 "STREAM_ALARM" | grep -o "Current: [^ ]*" | head -1); log "صوت المنبّه أثناء الأذان: $V"
 adb shell input keyevent 24; sleep 1; adb shell input keyevent 24; sleep 2
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "بعد رفع الصوت بالزر بقي الأذان يعمل ✓" || { log "زر رفع الصوت أوقف الأذان ✗"; FAIL=1; }
 shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
