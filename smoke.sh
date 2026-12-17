@@ -286,12 +286,6 @@ grep "رُتّب" $OUT/22d-on.xml | grep -q -v "رُتّب ٠ " && log "الأذ
 adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
 need "تجربة الأذان الآن" 22d-on; sleep 4
 adb shell dumpsys notification --noredact | grep -q "adhan_play_v1" && log "إشعار تجربة الأذان ظهر من مشغّل الأذان ✓" || { log "إشعار تجربة الأذان لم يظهر ✗"; FAIL=1; }
-# الإصدار ٥٠ (أمر المالك ١٧ ديسمبر): قرّاء mp3quran — أوقات الآيات وملف السورة متاحان
-curl -sL -m 30 -A "Mozilla/5.0 (Linux; Android 14)" -o /tmp/tim.json -w "%{http_code}" "https://mp3quran.net/api/v3/ayat_timing?surah=1&read=61" > /tmp/tim.code
-T=$(python3 -c "import json;d=json.load(open('/tmp/tim.json'));print(len([x for x in d if x['ayah']>=1]))" 2>/dev/null)
-[ "$T" = "7" ] || log "رد أوقات الآيات: رمز $(cat /tmp/tim.code)، بداية: $(head -c 150 /tmp/tim.json | tr '\n' ' ')"
-C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
-[ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
 # أمر المالك (١٦ ديسمبر ٥:٣٨ م): زر رفع الصوت لا يوقف الأذان
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "مشغّل الأذان يعمل ✓" || { log "مشغّل الأذان لا يعمل ✗"; FAIL=1; }
 # أمر المالك (١٧ ديسمبر): مستوى صوت الأذان ١٠٠٪ افتراضياً ⇒ صوت المنبّه في أعلاه أثناء الأذان
@@ -311,6 +305,12 @@ tap_exact "استمع" 22h-egypt; sleep 5; APID=$(adb shell pidof $PKG | tr -d '
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت الأذان (الاستماع) يعمل ✓"; else log "صوت الأذان لا يعمل ✗"; FAIL=1; fi
 shot 22b-adhan; tap_exact "إيقاف" 22b-adhan; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 23-home
+# الإصدار ٥٠ (أمر المالك ١٧ ديسمبر): قرّاء mp3quran — أوقات الآيات وملف السورة متاحان (خارج قسم الأذان حتى لا يؤخّر فحوصه)
+curl -sL -m 30 -A "Mozilla/5.0 (Linux; Android 14)" -o /tmp/tim.json -w "%{http_code}" "https://mp3quran.net/api/v3/ayat_timing?surah=1&read=61" > /tmp/tim.code
+T=$(python3 -c "import json;d=json.load(open('/tmp/tim.json'));print(len([x for x in d if x['ayah']>=1]))" 2>/dev/null)
+[ "$T" = "7" ] || log "رد أوقات الآيات: رمز $(cat /tmp/tim.code)، بداية: $(head -c 150 /tmp/tim.json | tr '\n' ' ')"
+C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
+[ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
 # ===== الأذكار والأدعية =====
 need "الأذكار والأدعية" 23-home; sleep 4; alive; shot 24-adhkar
 grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
