@@ -96,13 +96,19 @@ class Adhan {
   /// اهتزاز مع الأذان.
   static bool vibrate(SharedPreferences p) => p.getBool('adhan_vib') ?? false;
 
+  /// مستوى صوت الأذان بالمئة (أمر المالك ١٧ ديسمبر ٧:٣٩ ص): يُضبط صوت الهاتف عليه أثناء الأذان ثم يعود.
+  /// ٠ = يتبع صوت الهاتف كما هو.
+  static int level(SharedPreferences p) => p.getInt('adhan_level') ?? 100;
+
   /// الإشعار المستمر: الصلاة القادمة في شريط الإشعارات دائماً.
   static bool ongoingOn(SharedPreferences p) => p.getBool('next_on') ?? false;
 
   static bool _inSilent = true, _vib = false;
+  static int _level = 100;
   static void loadOpts(SharedPreferences p) {
     _inSilent = inSilent(p);
     _vib = vibrate(p);
+    _level = level(p);
   }
 
   /// لكل مؤذن قناة (صوت القناة لا يتغيّر بعد إنشائها)، ولكل خيار من الصامت والاهتزاز قناة أيضاً.
@@ -451,6 +457,7 @@ class Adhan {
         'body': body,
         'alarm': _inSilent,
         'vib': _vib,
+        'level': _level,
       };
 
   /// تجربة: أذان بعد [seconds] ثانية (أو فوراً) بصوت المؤذن المختار.

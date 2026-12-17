@@ -153,6 +153,8 @@ class AdhanReceiver : BroadcastReceiver() {
 class AdhanService : Service() {
     private var mp: MediaPlayer? = null
     private var am: AudioManager? = null
+    private var stream = -1
+    private var oldVol = -1
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -185,6 +187,19 @@ class AdhanService : Service() {
             p.setOnCompletionListener { finish() }
             p.setOnErrorListener { _, _, _ -> finish(); true }
             p.prepare()
+            // مستوى صوت الأذان من التطبيق (أمر المالك ١٧ ديسمبر ٧:٣٩ ص: «الصوت منخفض جداً»):
+            // يُرفع صوت المنبّه (أو الإشعارات) إلى المستوى المختار أثناء الأذان، ثم يعود كما كان
+            val level = j.optInt("level", 100)
+            if (level > 0) {
+                try {
+                    stream = if (alarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
+                    oldVol = a.getStreamVolume(stream)
+                    val max = a.getStreamMaxVolume(stream)
+                    a.setStreamVolume(stream, maxOf(1, Math.round(max * level / 100f)), 0)
+                } catch (e: Exception) {
+                    stream = -1
+                }
+            }
             if (Build.VERSION.SDK_INT >= 26) {
                 a.requestAudioFocus(android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build())
             }
@@ -219,6 +234,15 @@ class AdhanService : Service() {
         }
         mp?.release()
         mp = null
+        // يعود صوت الهاتف كما كان قبل الأذان
+        if (stream >= 0 && oldVol >= 0) {
+            try {
+                am?.setStreamVolume(stream, oldVol, 0)
+            } catch (e: Exception) {
+            }
+        }
+        stream = -1
+        oldVol = -1
     }
 
     override fun onDestroy() {

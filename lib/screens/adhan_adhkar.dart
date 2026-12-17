@@ -241,11 +241,21 @@ class _AdhanScreenState extends State<AdhanScreen> {
             title: const Text('الإشعار المستمر', style: TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('الصلاة القادمة ووقتها في شريط الإشعارات دائماً'),
           ),
-          const ListTile(
+          // أمر المالك (١٧ ديسمبر ٧:٣٩ ص): «مازال الصوت في الاذان منخفض جدا»
+          ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.volume_up_rounded),
-            title: Text('مستوى صوت الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('يتبع صوت المنبّه في هاتفك إذا كان «الأذان في الوضع الصامت» مفعّلاً، وإلا صوت الإشعارات. اضبطه من أزرار الصوت في الهاتف.'),
+            leading: const Icon(Icons.volume_up_rounded),
+            title: Text('مستوى صوت الأذان: ${Adhan.level(p) == 0 ? 'كصوت الهاتف' : '${digits(Adhan.level(p), true)}٪'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يُرفع صوت الهاتف إلى هذا المستوى أثناء الأذان، ثم يعود كما كان. وزرّا الصوت يرفعانه ويخفضانه أثناء الأذان.'),
+          ),
+          Slider(
+            value: Adhan.level(p).toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 10,
+            label: Adhan.level(p) == 0 ? 'كصوت الهاتف' : '${digits(Adhan.level(p), true)}٪',
+            onChanged: Adhan.supported ? (v) => setState(() => p.setInt('adhan_level', v.round())) : null,
+            onChangeEnd: Adhan.supported ? (_) => _apply() : null,
           ),
         ]),
       ),
