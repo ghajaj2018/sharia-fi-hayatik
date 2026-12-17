@@ -286,6 +286,10 @@ grep "رُتّب" $OUT/22d-on.xml | grep -q -v "رُتّب ٠ " && log "الأذ
 adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} echo "منبّهات التطبيق في النظام: {}" | while read -r l; do log "$l"; done
 need "تجربة الأذان الآن" 22d-on; sleep 4
 adb shell dumpsys notification --noredact | grep -q "adhan_play_v1" && log "إشعار تجربة الأذان ظهر من مشغّل الأذان ✓" || { log "إشعار تجربة الأذان لم يظهر ✗"; FAIL=1; }
+# الإصدار ٥٠ (أمر المالك ١٧ ديسمبر): قرّاء mp3quran — أوقات الآيات وملف السورة متاحان
+T=$(curl -s -m 30 "https://mp3quran.net/api/v3/ayat_timing?surah=1&read=61" | python3 -c "import sys,json;d=json.load(sys.stdin);print(len([x for x in d if x['ayah']>=1]))" 2>/dev/null)
+C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
+[ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
 # أمر المالك (١٦ ديسمبر ٥:٣٨ م): زر رفع الصوت لا يوقف الأذان
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "مشغّل الأذان يعمل ✓" || { log "مشغّل الأذان لا يعمل ✗"; FAIL=1; }
 # أمر المالك (١٧ ديسمبر): مستوى صوت الأذان ١٠٠٪ افتراضياً ⇒ صوت المنبّه في أعلاه أثناء الأذان
