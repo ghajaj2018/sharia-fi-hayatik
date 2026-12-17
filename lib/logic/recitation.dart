@@ -16,7 +16,13 @@ String styleName(RecStyle st, bool ar) => switch (st) {
 class Reciter {
   final String id, ar, en, folder;
   final RecStyle style;
-  const Reciter(this.id, this.ar, this.en, this.folder, [this.style = RecStyle.murattal]);
+  /// قرّاء mp3quran (أمر المالك ١٧ ديسمبر ٤:٢٦ م): ملف لكل سورة + أوقات الآيات من واجهة mp3quran.
+  /// [read] رقم القارئ في ayat_timing، و[server] مجلد سوره (ينتهي بـ /).
+  final int? read;
+  final String? server;
+  const Reciter(this.id, this.ar, this.en, this.folder, [this.style = RecStyle.murattal]) : read = null, server = null;
+  const Reciter.timed(this.id, this.ar, this.en, this.read, String this.server, [this.style = RecStyle.murattal]) : folder = 'mp3quran_$read';
+  bool get timed => read != null;
 }
 
 /// كل قارئ هنا تأكدنا (tools/reciter_candidates.txt وفحص check-reciters) أن له تسجيلاً كاملاً آيةً آيةً.
@@ -43,12 +49,40 @@ const reciters = <Reciter>[
   Reciter('abbad', 'فارس عباد', 'Fares Abbad', 'Fares_Abbad_64kbps'),
   Reciter('ajamy', 'أحمد العجمي', 'Ahmed al-Ajamy', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
   Reciter('tunaiji', 'خليفة الطنيجي', 'Khalifa at-Tunaiji', 'khalefa_al_tunaiji_64kbps'),
+  // أمر المالك (١٧ ديسمبر ٤:٢٦–٤:٣٧ م): «اريد اضافة قراء… الشيخ عبدالله خياط والشيخ عبدالله البعيجان والشيخ عبدالولي الاركاني وقراء آخرين» ثم «كلهم»
+  // من EveryAyah (ملف لكل آية):
+  Reciter('matroud', 'عبدالله المطرود', 'Abdullah al-Matroud', 'Abdullah_Matroud_128kbps'),
+  Reciter('budair', 'صلاح البدير', 'Salah al-Budair', 'Salah_Al_Budair_128kbps'),
+  Reciter('qahtani', 'خالد القحطاني', 'Khalid al-Qahtani', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
+  Reciter('jibreel', 'محمد جبريل', 'Muhammad Jibreel', 'Muhammad_Jibreel_128kbps'),
+  Reciter('bukhatir', 'صلاح بوخاطر', 'Salah Bukhatir', 'Salaah_AbdulRahman_Bukhatir_128kbps'),
+  Reciter('akhdar', 'إبراهيم الأخضر', 'Ibrahim al-Akhdar', 'Ibrahim_Akhdar_64kbps'),
+  Reciter('alaqimy', 'أكرم العلاقمي', 'Akram al-Alaqimy', 'Akram_AlAlaqimy_128kbps'),
+  Reciter('salamah', 'ياسر سلامة', 'Yaser Salamah', 'Yaser_Salamah_128kbps'),
+  Reciter('sahl', 'سهل ياسين', 'Sahl Yassin', 'Sahl_Yassin_128kbps'),
+  Reciter('abdulkareem', 'محمد عبدالكريم', 'Muhammad AbdulKareem', 'Muhammad_AbdulKareem_128kbps'),
+  Reciter('suesy', 'علي حجاج السويسي', 'Ali Hajjaj al-Suesy', 'Ali_Hajjaj_AlSuesy_128kbps'),
+  // من mp3quran (ملف لكل سورة مع أوقات الآيات):
+  Reciter.timed('khayyat', 'عبدالله خياط', 'Abdullah Khayyat', 61, 'https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/'),
+  Reciter.timed('buaijan', 'عبدالله البعيجان', 'Abdullah al-Buaijan', 58, 'https://cdn.mp3quran.net/audio/abdullah-buaijan/r1/'),
+  Reciter.timed('arkani', 'عبدالولي الأركاني', 'Abdulwali al-Arkani', 72, 'https://cdn.mp3quran.net/audio/abdulwali-arkani/r1/'),
+  Reciter.timed('jalil', 'خالد الجليل', 'Khalid al-Jalil', 20, 'https://cdn.mp3quran.net/audio/khalid-jalil/r1/'),
+  Reciter.timed('baleela', 'بندر بليلة', 'Bandar Baleela', 217, 'https://cdn.mp3quran.net/audio/bandar-baleela/r1/'),
+  Reciter.timed('abkar', 'إدريس أبكر', 'Idrees Abkar', 12, 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/'),
+  Reciter.timed('kalbani', 'عادل الكلباني', 'Adel al-Kalbani', 160, 'https://cdn.mp3quran.net/audio/adel-kalbani/r1/'),
+  Reciter.timed('luhaidan', 'محمد اللحيدان', 'Muhammad al-Luhaidan', 107, 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'),
+  Reciter.timed('sayegh', 'توفيق الصايغ', 'Tawfeeq as-Sayegh', 17, 'https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/'),
+  Reciter.timed('abdulaziz_ahmad', 'عبدالعزيز الأحمد', 'Abdulaziz al-Ahmad', 55, 'https://cdn.mp3quran.net/audio/abdulaziz-ahmad/r1/'),
+  Reciter.timed('ahmad_hudhaifi', 'أحمد بن علي الحذيفي', 'Ahmad al-Hudhaifi', 205, 'https://cdn.mp3quran.net/audio/ahmad-hudhaifi/r1/'),
+
   // التجويد
   Reciter('abdulbasit_mj', 'عبد الباسط عبد الصمد (مجوّد)', 'Abdul Basit (Mujawwad)', 'Abdul_Basit_Mujawwad_128kbps', RecStyle.mujawwad),
   Reciter('husary_mj', 'محمود خليل الحصري (مجوّد)', 'al-Husary (Mujawwad)', 'Husary_128kbps_Mujawwad', RecStyle.mujawwad),
   Reciter('minshawy_mj', 'محمد صديق المنشاوي (مجوّد)', 'al-Minshawi (Mujawwad)', 'Minshawy_Mujawwad_192kbps', RecStyle.mujawwad),
   Reciter('banna_mj', 'محمود علي البنا (مجوّد)', 'Mahmoud Ali al-Banna (Mujawwad)', 'mahmoud_ali_al_banna_32kbps', RecStyle.mujawwad),
   Reciter('tablawi', 'محمد محمود الطبلاوي', 'Muhammad at-Tablawi', 'Mohammad_al_Tablaway_128kbps', RecStyle.mujawwad),
+  Reciter('mustafa_mj', 'مصطفى إسماعيل (مجوّد)', 'Mustafa Ismail (Mujawwad)', 'Mustafa_Ismail_48kbps', RecStyle.mujawwad),
+  Reciter('neana_mj', 'أحمد نعينع (مجوّد)', 'Ahmed Neana (Mujawwad)', 'Ahmed_Neana_128kbps', RecStyle.mujawwad),
   // التعليم
   Reciter('husary_t', 'محمود خليل الحصري (المعلّم)', 'al-Husary (Teacher)', 'Husary_Muallim_128kbps', RecStyle.muallim),
   Reciter('minshawy_t', 'محمد صديق المنشاوي (المعلّم)', 'al-Minshawi (Teacher)', 'Minshawy_Teacher_128kbps', RecStyle.muallim),
@@ -66,6 +100,14 @@ List<(String?, String, bool)> reciterMenu(bool ar) => [
     ];
 
 Reciter reciterById(String? id) => reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
+
+String _s3(int n) => n.toString().padLeft(3, '0');
+
+/// ملف السورة لقرّاء mp3quran.
+Uri surahAudio(Reciter r, int surah) => Uri.parse('${r.server}${_s3(surah)}.mp3');
+
+/// رابط أوقات آيات السورة لقرّاء mp3quran.
+Uri timingUrl(Reciter r, int surah) => Uri.parse('https://mp3quran.net/api/v3/ayat_timing?surah=$surah&read=${r.read}');
 
 Uri ayahAudio(Reciter r, int surah, int ayah) =>
     Uri.parse('https://everyayah.com/data/${r.folder}/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3');
@@ -95,8 +137,8 @@ class Recitation {
     _onDone = onDone;
     await player.stop();
     // الآيات المحمّلة تُشغَّل من الجهاز دون إنترنت
-    final uris = [for (final x in refs) await ayahSource(r, x.$1, x.$2)];
-    await player.setAudioSource(ConcatenatingAudioSource(children: [for (final u in uris) AudioSource.uri(u)]));
+    final srcs = [for (final x in refs) await ayahAudioSource(r, x.$1, x.$2)];
+    await player.setAudioSource(ConcatenatingAudioSource(children: srcs));
     await player.play();
   }
 
@@ -114,7 +156,7 @@ class Recitation {
     _queue = [(s, a)];
     _onDone = null;
     await player.stop();
-    final d = await player.setAudioSource(AudioSource.uri(await ayahSource(r, s, a)));
+    final d = await player.setAudioSource(await ayahAudioSource(r, s, a));
     final started = DateTime.now();
     unawaited(player.play());
     final st = await player.processingStateStream.firstWhere((x) => x == ProcessingState.completed || x == ProcessingState.idle);

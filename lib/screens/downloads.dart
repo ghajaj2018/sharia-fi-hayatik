@@ -53,7 +53,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Future<void> _refresh() async {
-    final have = await Downloads.reciterStatus(_r);
+    final have = await Downloads.reciterStatus(_r, [for (var n = 1; n <= 114; n++) AppScope.of(context).repo.surah(n).ayahCount]);
     final cats = await Adhkar.load();
     final urls = [for (final c in cats) ...[c.audio, for (final x in c.items) x.audio]];
     final ah = await Downloads.adhkarCount();
