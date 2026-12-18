@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/services.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import '../logic/compass.dart';
@@ -311,6 +312,63 @@ Future<void> useMyLocation(BuildContext context) async {
   } catch (_) {
     if (context.mounted) toast(context, s.t('noGps'));
   }
+}
+
+/// أمر المالك (١٨ ديسمبر ٦:١٢ م): «التطبيق سيتم نشره في جميع أنحاء العالم، ولابد لكل مستخدم في أي مكان أن يُحدَّد موقعه لضبط التوقيت».
+/// عند أول تشغيل (لم يختر المستخدم موقعاً بعد):
+///  ١) تخمين فوري من بلد الهاتف وتوقيته (فلا تظهر مواقيت الرياض لمن في إندونيسيا مثلاً)،
+///  ٢) ثم طلب إذن الموقع، فإن وافق حُدّد موقعه الحقيقي (GPS) بتوقيت مكانه.
+Future<void> firstRunPlace(AppState s) async {
+  if (s.prefs.containsKey('city')) return;
+  try {
+    await _guessFromDevice(s);
+  } catch (_) {}
+  try {
+    if (!await Geolocator.isLocationServiceEnabled()) return;
+    var p = await Geolocator.checkPermission();
+    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+    if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
+    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 30)));
+    await _gpsZone(s, pos.latitude, pos.longitude);
+    s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
+  } catch (_) {}
+}
+
+/// أقرب تخمين للموقع بلا GPS: مدينة في بلد الهاتف بنفس توقيته، وإلا أي مدينة بنفس التوقيت.
+Future<void> _guessFromDevice(AppState s) async {
+  await Places.load();
+  final now = DateTime.now();
+  final off = now.timeZoneOffset.inMinutes / 60;
+  bool same(String? z) => z != null && tzOffsetHours(z, now) == off;
+  final region = PlatformDispatcher.instance.locale.countryCode?.toLowerCase();
+  void world(WorldCity w) => s.setWorldPlace(id: w.id, ar: w.ar, en: w.en, lat: w.lat, lng: w.lng, cc: w.cc, tz: w.tzId);
+  if (region != null && region.isNotEmpty) {
+    if (same(countryTz[region])) {
+      for (final c in cities) {
+        if (c.country == region) {
+          s.setCity(c.id);
+          return;
+        }
+      }
+    }
+    for (final w in Places.citiesAll) {
+      if (w.cc == region && same(w.tzId)) {
+        world(w); // مرتّبة بالسكان داخل كل دولة
+        return;
+      }
+    }
+  }
+  for (final c in cities) {
+    if (same(countryTz[c.country])) {
+      s.setCity(c.id);
+      return;
+    }
+  }
+  WorldCity? best;
+  for (final w in Places.citiesAll) {
+    if ((best == null || w.pop > best.pop) && same(w.tzId)) best = w;
+  }
+  if (best != null) world(best);
 }
 
 /// عند فتح التطبيق: إن كان الموقع تلقائياً، يُحدَّث بهدوء إذا انتقل المستخدم (أكثر من 10 كم).

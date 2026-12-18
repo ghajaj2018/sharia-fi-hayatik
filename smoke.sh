@@ -29,8 +29,13 @@ adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/n
 sleep 20
 adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "التثبيت ✗"; exit 1; }
 adb logcat -c
+# أمر المالك (١٨ ديسمبر ٦:١٢ م): أول تشغيل في أي مكان في العالم يحدّد الموقع وتوقيته — موقع الهاتف الافتراضي: الرياض
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
+adb shell settings put secure location_mode 3 >/dev/null 2>&1; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 30; alive; shot 1-home
+sleep 10; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
+sleep 20; alive; shot 1-home
+grep -q "موقعي الحالي (قرب" $OUT/1-home.xml && log "أول تشغيل: حُدّد الموقع تلقائياً: $(grep -o 'موقعي الحالي (قرب [^)]*)' $OUT/1-home.xml | head -1) ✓" || { log "أول تشغيل لم يحدّد الموقع تلقائياً ✗"; FAIL=1; }
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
 grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
 grep -q "مضى على أذان" $OUT/1-home.xml && log "بطاقة الصلاة: $(grep -o 'مضى على أذان [^"&]*' $OUT/1-home.xml | head -1) ✓" || { log "«مضى على الأذان» لم يظهر في بطاقة الصلاة ✗"; FAIL=1; }
