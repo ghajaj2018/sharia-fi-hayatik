@@ -15,7 +15,6 @@ import 'quran.dart';
 import 'search.dart';
 import 'sunnah.dart';
 import 'tools.dart';
-import '../nav.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
 import 'books.dart';
@@ -45,9 +44,7 @@ class HomeScreen extends StatelessWidget {
     final v = verseOfDay(s);
     final w = MediaQuery.sizeOf(context).width;
     return Scaffold(
-      // سهم «تقدّم» يظهر هنا إذا رجعت إلى الرئيسية من شاشة
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: const Material(color: Color(0xEEFFFFFF), elevation: 3, shape: StadiumBorder(), child: NavArrows()),
+      // أمر المالك (١٨ ديسمبر ٦:٢٦ م): نُزع السهم العائم فوق «البحث الذكي» نهائياً
       body: SafeArea(
         top: false,
         child: ListView(padding: EdgeInsets.zero, children: [
