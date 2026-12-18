@@ -423,6 +423,7 @@ class _Opt {
 
 class _PlacePickerState extends State<PlacePicker> {
   final _q = TextEditingController();
+  final _focus = FocusNode();
   String _query = '';
   String? _cc; // الدولة المعروضة
   List<_Opt> _opts = const [];
@@ -434,11 +435,16 @@ class _PlacePickerState extends State<PlacePicker> {
     Places.load().then((_) {
       if (mounted) setState(() => _optsCc = null);
     });
+    // القائمة لا تظهر إلا عند الكتابة أو لمس خانة البحث، فتبقى البطاقة قصيرة
+    _focus.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _q.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -485,7 +491,8 @@ class _PlacePickerState extends State<PlacePicker> {
     final opts = _options(cc);
     final nq = normalizePlace(_query);
     final shown = <_Opt>[];
-    for (final o in opts) {
+    final open = nq.isNotEmpty || _focus.hasFocus;
+    for (final o in open ? opts : const <_Opt>[]) {
       if (nq.isEmpty || normalizePlace(o.ar).contains(nq) || normalizePlace(o.en).contains(nq) || normalizePlace(o.sub).contains(nq)) {
         shown.add(o);
         if (shown.length >= (nq.isEmpty ? 8 : 40)) break;
@@ -524,6 +531,7 @@ class _PlacePickerState extends State<PlacePicker> {
         const SizedBox(height: 10),
         TextField(
           controller: _q,
+          focusNode: _focus,
           decoration: InputDecoration(
             labelText: ar ? 'ابحث عن مدينتك أو منطقتك' : 'Search your city or area',
             prefixIcon: const Icon(Icons.search_rounded),
@@ -560,7 +568,7 @@ class _PlacePickerState extends State<PlacePicker> {
                 ),
             ]),
           ),
-        if (nq.isEmpty && opts.length > shown.length)
+        if (nq.isEmpty && opts.length > 1)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(ar ? 'ابحث بالاسم لترى كل المدن والمناطق (${digits(opts.length, true)} مكاناً).' : 'Search to see all ${opts.length} places in this country.',
