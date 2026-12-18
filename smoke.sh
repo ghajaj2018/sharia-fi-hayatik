@@ -189,6 +189,13 @@ if grep -q 'content-desc="إيقاف"' $OUT/9-playing.xml; then log "بعد ال
 sleep 35; shot 10-playing-later; differ 9-playing 10-playing-later
 APID=$(adb shell pidof $PKG | tr -d '\r')
 if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "صوت القارئ يعمل من التطبيق ✓"; else log "لا يخرج صوت من التطبيق ✗"; FAIL=1; fi
+# أمر المالك (١٨ ديسمبر ٤:٤٢ ص): «اذا شاشة التليفون طفت تتوقف القراءة»
+adb shell dumpsys activity services "$PKG" | grep -q "RecitationService" && log "خدمة إبقاء التلاوة تعمل أثناء الاستماع ✓" || { log "خدمة إبقاء التلاوة لا تعمل ✗"; FAIL=1; }
+adb shell dumpsys notification --noredact | grep -q "إيقاف التلاوة" && log "إشعار «إيقاف التلاوة» ظاهر ✓" || log "إشعار «إيقاف التلاوة» لم يُقرأ (تنبيه)"
+adb shell input keyevent KEYCODE_SLEEP; sleep 45; APID=$(adb shell pidof $PKG | tr -d '\r')
+SC=$(adb shell dumpsys power | grep -o "mWakefulness=[A-Za-z]*" | head -1)
+if adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started"; then log "بعد إطفاء الشاشة ٤٥ ثانية بقيت التلاوة تعمل ($SC) ✓"; else log "توقفت التلاوة بعد إطفاء الشاشة ($SC) ✗"; FAIL=1; fi
+adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 3; shot 10-playing-later
 need "إيقاف" 10-playing-later; sleep 2
 # قارئ من نوع آخر (التجويد) من القائمة المجمّعة
 shot 10b-before-pick; need "مشاري العفاسي" 10b-before-pick; sleep 3; shot 10c-menu

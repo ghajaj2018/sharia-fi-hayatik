@@ -10,9 +10,17 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.waqf/native").setMethodCallHandler { call, result ->
+        val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.waqf/native")
+        // زر «إيقاف التلاوة» في الإشعار يوقف مشغّل التطبيق
+        RecitationKeeper.onStop = { runOnUiThread { try { ch.invokeMethod("recitationStop", null) } catch (e: Exception) {} } }
+        ch.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "recitationKeep" -> {
+                        if (call.argument<Boolean>("on") == true) RecitationKeeper.start(this, call.argument<String>("title") ?: "")
+                        else RecitationKeeper.stop(this)
+                        result.success(true)
+                    }
                     "hasDnd" -> result.success(SilentReceiver.hasAccess(this))
                     "openDnd" -> {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -61,5 +69,12 @@ class MainActivity : FlutterActivity() {
                 result.error("native", e.message, null)
             }
         }
+    }
+
+    override fun onDestroy() {
+        // إن أُغلق التطبيق نهائياً توقفت التلاوة، فلا يبقى إشعارها
+        RecitationKeeper.onStop = null
+        RecitationKeeper.stop(this)
+        super.onDestroy()
     }
 }

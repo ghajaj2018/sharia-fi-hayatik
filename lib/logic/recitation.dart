@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'downloads.dart';
+import 'native.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// التلاوة: ملف صوتي لكل آية من EveryAyah (رواية حفص عن عاصم).
@@ -123,9 +124,37 @@ class Recitation {
         if (done != null) done();
       }
     });
+    // أمر المالك (١٨ ديسمبر ٤:٤٢ ص): «اذا شاشة التليفون طفت تتوقف القراءة».
+    // أثناء التلاوة تعمل خدمة أمامية تمنع أندرويد من تجميد التطبيق، وتُترك بعد ٣ دقائق من التوقف
+    // (لا فوراً، حتى تستمر بين الصفحات وفي سكتات التحفيظ).
+    player.playingStream.listen((on) {
+      if (on) {
+        _release?.cancel();
+        _release = null;
+        if (!_kept) {
+          _kept = true;
+          NativeBridge.recitationKeep(true, _title);
+        }
+      } else if (_kept) {
+        _release?.cancel();
+        _release = Timer(const Duration(minutes: 3), _letGo);
+      }
+    });
+    NativeBridge.onRecitationStop(() => stop());
   }
   static final instance = Recitation._();
   final player = AudioPlayer();
+  bool _kept = false;
+  Timer? _release;
+  String _title = '';
+
+  void _letGo() {
+    _release?.cancel();
+    _release = null;
+    if (!_kept) return;
+    _kept = false;
+    NativeBridge.recitationKeep(false);
+  }
   List<(int, int)> _queue = const [];
   void Function()? _onDone;
 
@@ -135,6 +164,7 @@ class Recitation {
   Future<void> playRefs(Reciter r, List<(int, int)> refs, {void Function()? onDone}) async {
     _queue = refs;
     _onDone = onDone;
+    _title = r.ar;
     await player.stop();
     // الآيات المحمّلة تُشغَّل من الجهاز دون إنترنت
     final srcs = [for (final x in refs) await ayahAudioSource(r, x.$1, x.$2)];
@@ -148,6 +178,7 @@ class Recitation {
   Future<void> stop() async {
     _onDone = null;
     await player.stop();
+    _letGo();
   }
 
   /// للتحفيظ: يتلو آية واحدة وينتظر انتهاءها، ويعيد مدتها (لحساب السكتة بقدر الآية).
@@ -155,6 +186,7 @@ class Recitation {
   Future<Duration?> playOnce(Reciter r, int s, int a) async {
     _queue = [(s, a)];
     _onDone = null;
+    _title = r.ar;
     await player.stop();
     final d = await player.setAudioSource(await ayahAudioSource(r, s, a));
     final started = DateTime.now();
