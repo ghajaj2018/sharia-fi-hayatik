@@ -28,14 +28,16 @@ LATIN = re.compile(r'[A-Za-z]')
 
 
 def arabic_name(alts):
-    best = ''
+    cands = []
     for t in alts.split(','):
         t = t.strip()
         if not t or not ARABIC.search(t) or NON_AR.search(t) or LATIN.search(t):
             continue
-        if not best or len(t) < len(best):  # الأقصر غالباً هو الاسم الشائع لا الوصف الطويل
-            best = t
-    return best
+        cands.append(t)
+    if not cands:
+        return ''
+    # المفضَّل: ما يبدأ بـ«ال» (الصيغة العربية لا الفارسية)، ثم ما فيه تاء مربوطة، ثم الأقصر (الاسم الشائع لا الوصف)
+    return min(cands, key=lambda t: (not t.startswith('ال'), 'ة' not in t and t.endswith('ه'), len(t)))
 
 
 def clean(s):
