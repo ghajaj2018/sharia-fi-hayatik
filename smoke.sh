@@ -670,6 +670,8 @@ if [ -f apk/lite-x86_64.apk ]; then
   log "حجم الملفين: الكاملة $(du -m apk/sharia-fi-hayatik.apk | cut -f1) ميجابايت · الخفيفة $(du -m apk/sharia-fi-hayatik-old-phones.apk | cut -f1) ميجابايت"
   adb uninstall $PKG >/dev/null
   adb install apk/lite-x86_64.apk >/dev/null && log "تثبيت نسخة الهواتف القديمة ✓" || { log "تثبيت النسخة الخفيفة ✗"; FAIL=1; }
+  # أول تشغيل يطلب إذن الموقع (الإصدار ٥٢)؛ في الاختبار يُعطى الإذن مسبقاً كما في النسخة الكاملة
+  adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 25; alive; shot 60-lite-home
   need "القرآن الكريم" 60-lite-home; sleep 3; shot 61-lite-quran
   need "اقرأ في المصحف" 61-lite-quran; sleep 15; alive; shot 62-lite-mushaf
