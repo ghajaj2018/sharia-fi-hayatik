@@ -82,6 +82,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// مدينة من القاعدة العالمية (أمر المالك ١٨ ديسمبر): تُحفظ تفاصيلها كاملة فلا تحتاج القاعدة لحساب المواقيت.
+  /// city = 'w:<الرقم>'.
+  void setWorldPlace({required int id, required String ar, required String en, required double lat, required double lng, required String cc, required String tz}) {
+    final c = 'w:$id';
+    if (c != city) prefs.remove('method');
+    prefs.setString('place_ar', ar);
+    prefs.setString('place_en', en);
+    prefs.setDouble('place_lat', lat);
+    prefs.setDouble('place_lng', lng);
+    prefs.setString('place_cc', cc);
+    prefs.setString('place_tz', tz);
+    prefs.setString('city', c);
+    notifyListeners();
+  }
+
+  /// توقيت موقع GPS ودولته وأقرب مدينة إليه (من القاعدة العالمية).
+  void setGpsZone({required String tz, required String cc, required String ar, required String en}) {
+    prefs.setString('gps_tz', tz);
+    prefs.setString('gps_cc', cc);
+    prefs.setString('gps_near_ar', ar);
+    prefs.setString('gps_near_en', en);
+    notifyListeners();
+  }
+
   void setMethod(String m) {
     prefs.setString('method', m);
     notifyListeners();

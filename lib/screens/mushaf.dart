@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../logic/system_bars.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../data/quran_remote.dart';
@@ -122,7 +123,7 @@ class _MushafScreenState extends State<MushafScreen> {
   void _setBars(bool on) {
     if (on == _bars) return;
     setState(() => _bars = on);
-    SystemChrome.setEnabledSystemUIMode(on ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky);
+    on ? SystemBars.normal() : SystemBars.full();
   }
 
   void _toggleBars() => _setBars(!_bars);
@@ -131,7 +132,7 @@ class _MushafScreenState extends State<MushafScreen> {
   void dispose() {
     _sub?.cancel();
     _pc.dispose();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemBars.normal();
     NativeBridge.keepScreenOn(false);
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
     super.dispose();
@@ -411,21 +412,26 @@ class _MushafScreenState extends State<MushafScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-            child: Row(children: [
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: () => _step(-1),
-                icon: Icon(s.ar ? Icons.chevron_right : Icons.chevron_left),
-                label: Text(s.t('prevAyah')),
-              ),
-              Expanded(child: Text(s.t('pointer'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDCEAF8), fontWeight: FontWeight.w800))),
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: () => _step(1),
-                icon: Icon(s.ar ? Icons.chevron_left : Icons.chevron_right),
-                label: Text(s.t('nextAyah')),
-              ),
-            ]),
+            // أمر المالك (١٨ ديسمبر ٥:٣٣ م): «التالي على اليمين والسابق في اليسار»، والسهم يشير إلى جهته.
+            // الصف مرسوم من اليسار لليمين في اللغتين حتى لا تنقلب الأسهم مع العربية.
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(children: [
+                TextButton(
+                  key: const Key('prevAyahBtn'),
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: () => _step(-1),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.chevron_left), const SizedBox(width: 4), Text(s.t('prevAyah'))]),
+                ),
+                Expanded(child: Text(s.t('pointer'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDCEAF8), fontWeight: FontWeight.w800))),
+                TextButton(
+                  key: const Key('nextAyahBtn'),
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: () => _step(1),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [Text(s.t('nextAyah')), const SizedBox(width: 4), const Icon(Icons.chevron_right)]),
+                ),
+              ]),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),

@@ -11,6 +11,7 @@ import 'screens/search.dart';
 import 'screens/settings.dart';
 import 'nav.dart';
 import 'logic/adhan.dart';
+import 'logic/system_bars.dart';
 import 'screens/tools.dart';
 
 Future<void> main() async {
@@ -20,8 +21,11 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final state = AppState(repo, prefs);
   runApp(AppScope(state: state, child: const HudaApp()));
+  // إخفاء شريط أزرار أندرويد السفلي (أمر المالك ١٨ ديسمبر)، ويُعاد إخفاؤه عند الرجوع إلى التطبيق
+  unawaited(SystemBars.normal());
+  AppLifecycleListener(onResume: () => unawaited(SystemBars.normal()));
   // الأذان: يُعاد ترتيب تنبيهات الأيام السبعة القادمة عند كل تشغيل، وعند تغيير المدينة أو طريقة الحساب
-  String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}';
+  String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}|${prefs.getString('gps_tz')}';
   var last = placeKey();
   unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
   // الموقع التلقائي: يُحدَّث عند الفتح إذا انتقل المستخدم إلى مدينة أخرى
