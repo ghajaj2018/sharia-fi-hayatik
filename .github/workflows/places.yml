@@ -1,0 +1,21 @@
+# توليد قائمة دول العالم ومدنه بتوقيتاتها (tools/gen_places.py) ورفعها إلى فرع places-out
+name: world-places
+on:
+  push:
+    paths: [tools/gen_places.py, .github/workflows/places.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install babel
+      - run: python3 tools/gen_places.py /tmp/places
+      - run: |
+          head -3 /tmp/places/countries.tsv; grep -P "\tsa\t" /tmp/places/cities.tsv | head -5; grep -P "\tid\t" /tmp/places/cities.tsv | head -3
+          ls -la /tmp/places
+          cd /tmp/places && git init -q && git checkout -q -b places-out
+          git config user.name places-bot && git config user.email places-bot@users.noreply.github.com
+          git add -A && git commit -qm "world places" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" places-out
