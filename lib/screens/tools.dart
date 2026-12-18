@@ -287,6 +287,20 @@ String currentCountryId(AppState s) {
   return (cityById(s.city) ?? cities.first).country;
 }
 
+/// موقع الهاتف: دقة منخفضة أولاً (أسرع وأوفر)، ثم دقة عالية (GPS) إن لم يتوفر، ثم آخر موقع معروف.
+Future<Position?> _position() async {
+  try {
+    return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 15)));
+  } catch (_) {}
+  try {
+    return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)));
+  } catch (_) {}
+  try {
+    return await Geolocator.getLastKnownPosition();
+  } catch (_) {}
+  return null;
+}
+
 /// توقيت موقع GPS ودولته من أقرب مدينة في قاعدة دول العالم.
 Future<void> _gpsZone(AppState s, double lat, double lng) async {
   await Places.load();
@@ -305,7 +319,8 @@ Future<void> useMyLocation(BuildContext context) async {
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p == LocationPermission.denied || p == LocationPermission.deniedForever) throw Exception();
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+    final pos = await _position();
+    if (pos == null) throw Exception();
     await _gpsZone(s, pos.latitude, pos.longitude);
     s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
     if (context.mounted) toast(context, s.ar ? 'تم تحديد موقعك ✓' : 'Location set ✓');
@@ -328,7 +343,8 @@ Future<void> firstRunPlace(AppState s) async {
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 30)));
+    final pos = await _position();
+    if (pos == null) return;
     await _gpsZone(s, pos.latitude, pos.longitude);
     s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
   } catch (_) {}
@@ -379,7 +395,8 @@ Future<void> refreshMyLocation(AppState s) async {
     if (s.gpsLat != null && s.prefs.getString('gps_tz') == null) await _gpsZone(s, s.gpsLat!, s.gpsLng!);
     final p = await Geolocator.checkPermission();
     if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+    final pos = await _position();
+    if (pos == null) throw Exception();
     if (s.gpsLat == null || kmBetween(s.gpsLat!, s.gpsLng!, pos.latitude, pos.longitude) > 10) {
       await _gpsZone(s, pos.latitude, pos.longitude);
       s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
@@ -525,7 +542,7 @@ class _PlacePickerState extends State<PlacePicker> {
         const SizedBox(height: 6),
         if (!Places.ready && opts.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
         if (nq.isNotEmpty && shown.isEmpty)
-          Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'لا توجد نتيجة في هذه الدولة. جرّب اسماً آخر أو استعمل «تحديد موقعي تلقائياً».' : 'No match in this country.', style: TextStyle(color: hint))),
+          Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'لا توجد نتيجة. جرّب اسماً آخر أو استعمل «تحديد موقعي تلقائياً».' : 'No match in this country.', style: TextStyle(color: hint))),
         if (shown.isNotEmpty)
           Container(
             decoration: BoxDecoration(border: Border.all(color: hint.withValues(alpha: .3)), borderRadius: BorderRadius.circular(8)),
@@ -546,7 +563,7 @@ class _PlacePickerState extends State<PlacePicker> {
         if (nq.isEmpty && opts.length > shown.length)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(ar ? 'ابحث بالاسم لترى كل المدن والمناطق (${digits(opts.length, true)} في هذه الدولة).' : 'Search to see all ${opts.length} places in this country.',
+            child: Text(ar ? 'ابحث بالاسم لترى كل المدن والمناطق (${digits(opts.length, true)} مكاناً).' : 'Search to see all ${opts.length} places in this country.',
                 style: TextStyle(color: hint, fontSize: 12.5)),
           ),
         const SizedBox(height: 10),

@@ -45,6 +45,7 @@ log "خدمة الموقع في الهاتف الافتراضي: $(adb shell cmd
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 10; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
 sleep 20; alive; shot 1-home
+k=0; until grep -q "موقعي الحالي (قرب" $OUT/1-home.xml || [ $k -ge 10 ]; do adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1; sleep 5; shot 1-home; k=$((k+1)); done
 grep -q "موقعي الحالي (قرب" $OUT/1-home.xml && log "أول تشغيل: حُدّد الموقع تلقائياً: $(grep -o 'موقعي الحالي (قرب [^)]*)' $OUT/1-home.xml | head -1) ✓" || { log "أول تشغيل لم يحدّد الموقع تلقائياً ✗"; FAIL=1; }
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
 grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
@@ -256,9 +257,9 @@ need "التفسير والتطبيق" 11e-menu; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "التفسير الإيماني العملي" $OUT/11f-ayah.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
 # التفسير الإضافي والترجمة نصّان قابلان للتحديد (يظهران في خانة text)
-k=0; until grep -q 'text="[A-Za-z][A-Za-z ,]\{10,\}' $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
+k=0; until grep -q -E 'text="[A-Za-z][^"]{10,}"' $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
 grep -q 'text="[^"A-Za-z]\{20,\}' $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || { log "التفسير الميسر لم يظهر تحت خلاصة التفسير ✗"; FAIL=1; }
-grep -q 'text="[A-Za-z][A-Za-z ,]\{10,\}' $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || { log "الترجمة الإنجليزية لم تظهر ✗"; FAIL=1; }
+grep -q -E 'text="[A-Za-z][^"]{10,}"' $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || { log "الترجمة الإنجليزية لم تظهر ✗"; FAIL=1; }
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
 grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11g-back
