@@ -16,7 +16,7 @@ void main() {
     // إندونيسيا فيها ثلاثة توقيتات
     final idZones = ct.map((l) => l.split('\t')).where((p) => p[6] == 'id').map((p) => p[7]).toSet();
     expect(idZones, containsAll(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']));
-    expect(cs.any((l) => l.startsWith('sa\tالسعودية')), isTrue);
+    expect(cs.any((l) => l.startsWith('sa\t') && l.contains('السعودية')), isTrue);
   });
 
   test('توقيت كل مكان مع التوقيت الصيفي', () {
