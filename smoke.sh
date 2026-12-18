@@ -4,7 +4,13 @@ set -u
 PKG=org.waqf.sharia_fi_hayatik
 OUT=qa; mkdir -p $OUT; R=$OUT/result.txt; : > $R
 log(){ echo "$*" | tee -a $R; }
-grab(){ adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
+DUMPERR=0
+grab(){ adb exec-out screencap -p > "$OUT/$1.png"; local t r
+  # شجرة الواجهة: يُحذف الملف القديم أولاً (حتى لا تُقرأ شجرة شاشة سابقة)، وتُعاد المحاولة ٣ مرات
+  for t in 1 2 3; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; r=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
+    echo "$r" | grep -q "dumped to" && break
+    [ $DUMPERR -lt 5 ] && { log "تعذّرت قراءة شجرة الواجهة ($1، محاولة $t): $r"; DUMPERR=$((DUMPERR+1)); }; sleep 2; done
+  adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 || : > "$OUT/$1.xml"; }
 # رسائل النظام في الهاتف الافتراضي («... isn't responding») ليست من التطبيق: نغلقها ونعيد التطبيق إلى الواجهة
 shot(){ grab "$1"; local n=0; while grep -q "isn't responding" "$OUT/$1.xml" 2>/dev/null && [ $n -lt 4 ]; do
   log "رسالة نظام من الهاتف الافتراضي أُغلقت"; tap_text "Wait" "$1" >/dev/null; sleep 3
@@ -31,7 +37,11 @@ adb install -r apk/app-x86_64-release.apk && log "التثبيت ✓" || { log "
 adb logcat -c
 # أمر المالك (١٨ ديسمبر ٦:١٢ م): أول تشغيل في أي مكان في العالم يحدّد الموقع وتوقيته — موقع الهاتف الافتراضي: الرياض
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
-adb shell settings put secure location_mode 3 >/dev/null 2>&1; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
+# إخفاء شريط الأزرار (أمر المالك ١٨ ديسمبر) يُظهر رسالة أندرويد «Viewing full screen» مرة واحدة: يضغط المستخدم «Got it»؛ وفي الاختبار تُعلَّم كأنها قُرئت
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
+adb shell cmd location set-location-enabled true >/dev/null 2>&1; adb shell settings put secure location_mode 3 >/dev/null 2>&1
+for g in 1 2 3; do adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1; sleep 1; done
+log "خدمة الموقع في الهاتف الافتراضي: $(adb shell cmd location is-location-enabled 2>/dev/null | tr -d '\r')"
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 10; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
 sleep 20; alive; shot 1-home
