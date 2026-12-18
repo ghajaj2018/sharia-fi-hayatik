@@ -37,6 +37,16 @@ class NativeBridge {
   static Future<bool> installApk(String path) async => await _call<bool>('installApk', {'path': path}) ?? false;
   /// عدم إطفاء الشاشة أثناء قراءة المصحف.
   static Future<void> keepScreenOn(bool on) async => _call('keepScreenOn', {'on': on});
+  /// أمر المالك (١٨ ديسمبر): تبقى التلاوة والشاشة مطفأة — خدمة أمامية مع إشعار «إيقاف التلاوة».
+  static Future<void> recitationKeep(bool on, [String title = '']) async => _call('recitationKeep', {'on': on, 'title': title});
+  /// يُستدعى حين يضغط المستخدم «إيقاف التلاوة» في الإشعار.
+  static void onRecitationStop(void Function() f) {
+    if (!supported) return;
+    _ch.setMethodCallHandler((c) async {
+      if (c.method == 'recitationStop') f();
+      return null;
+    });
+  }
   /// مشاركة نص (آية) عبر قائمة المشاركة في أندرويد.
   static Future<bool> shareText(String text) async => await _call<bool>('shareText', {'text': text}) ?? false;
 
