@@ -233,7 +233,7 @@ class ExtraReaderScreen extends StatelessWidget {
                   leading: CircleAvatar(radius: 17, backgroundColor: const Color(0xFFEEF6EF), child: Text(digits(su.number, ar), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0E5A32)))),
                   title: Text(ar ? 'سورة ${su.nameAr}' : su.nameEn, style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(ar ? '${digits(su.ayahCount, true)} آية' : '${su.ayahCount} ayahs'),
-                  trailing: const Icon(Icons.chevron_left_rounded),
+                  trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => go(context, ExtraSurahScreen(source: source, surah: su.number)),
                 );
               },
@@ -418,7 +418,7 @@ class ManarReaderScreen extends StatelessWidget {
                   leading: CircleAvatar(radius: 17, backgroundColor: const Color(0xFFEEF6EF), child: Text(digits(su.number, ar), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0E5A32)))),
                   title: Text(ar ? 'سورة ${su.nameAr}' : su.nameEn, style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(ar ? '${digits(su.ayahCount, true)} آية' : '${su.ayahCount} ayahs'),
-                  trailing: const Icon(Icons.chevron_left_rounded),
+                  trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => go(context, ManarSurahScreen(surah: su.number)),
                 );
               },
