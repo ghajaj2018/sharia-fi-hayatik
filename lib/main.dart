@@ -28,8 +28,9 @@ Future<void> main() async {
   String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}|${prefs.getString('gps_tz')}';
   var last = placeKey();
   unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
-  // الموقع التلقائي: يُحدَّث عند الفتح إذا انتقل المستخدم إلى مدينة أخرى
-  unawaited(refreshMyLocation(state));
+  // أول تشغيل في أي مكان في العالم: يُحدَّد الموقع وتوقيته تلقائياً (أمر المالك ١٨ ديسمبر)،
+  // ثم الموقع التلقائي يُحدَّث عند كل فتح إذا انتقل المستخدم إلى مدينة أخرى
+  unawaited(firstRunPlace(state).then((_) => refreshMyLocation(state)));
   state.addListener(() {
     final k = placeKey();
     if (k != last) {
