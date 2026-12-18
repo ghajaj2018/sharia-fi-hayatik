@@ -349,7 +349,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           leading: CircleAvatar(radius: 14, backgroundColor: Color(br[i].color), child: Icon(l.icon, color: Colors.white, size: 16)),
                           title: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                           subtitle: l.sub == null ? null : Text(l.sub!, style: TextStyle(color: hint, fontSize: 12.5)),
-                          trailing: const Icon(Icons.chevron_left_rounded),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => l.open(context),
                         ),
                     ]),

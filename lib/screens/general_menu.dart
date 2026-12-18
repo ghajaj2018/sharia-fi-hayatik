@@ -189,7 +189,7 @@ class _GeneralMenuState extends State<GeneralMenu> {
                     leading: CircleAvatar(radius: 16, backgroundColor: Color(br[i].color), child: Icon(br[i].icon, color: Colors.white, size: 18)),
                     title: Text(br[i].title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
                     trailing: br[i].leaves.isEmpty
-                        ? const Icon(Icons.chevron_left_rounded)
+                        ? const Icon(Icons.chevron_right_rounded)
                         : Icon(_open == i ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                     onTap: () => br[i].leaves.isEmpty ? _run(br[i].open!) : setState(() => _open = _open == i ? null : i),
                   ),

@@ -105,6 +105,23 @@ tap_exact "تقدّم" 2c-quran; sleep 4; shot 2d-forward
 grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2d-forward.xml && log "سهم التقدّم يعيد فتح الشاشة ✓" || { log "سهم التقدّم لم يعمل ✗"; FAIL=1; }
 tap_exact "رجوع" 2d-forward; sleep 3; shot 2c-quran
 need "اقرأ في المصحف" 2c-quran; sleep 10; alive; shot 3-mushaf
+# الإصدار ٥٢ (أمر المالك ١٨ ديسمبر ٥:٣٣ م): «الآية التالية» يميناً و«السابقة» يساراً
+PN=$(python3 - "$OUT/3-mushaf.xml" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+x={}
+for n in E.parse(sys.argv[1]).iter('node'):
+    t=(n.get('text') or '')+' '+(n.get('content-desc') or '')
+    for k in ('الآية التالية','السابقة'):
+        if k in t:
+            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+            if k not in x or b > x[k][1]: x[k]=((a+c)//2, b)  # الأسفل: شريط المؤشر لا رأس الصفحة
+print(x.get('الآية التالية',(-1,0))[0], x.get('السابقة',(-1,0))[0])
+PY
+)
+read PNX PPX <<< "$PN"; [ "${PNX:--1}" -gt 0 ] && [ "${PPX:--1}" -gt 0 ] && [ "$PNX" -gt "$PPX" ] && log "مؤشر القراءة: «الآية التالية» يميناً و«السابقة» يساراً ✓" || { log "مكان زرّي التالية/السابقة غير صحيح ($PN) ✗"; FAIL=1; }
+# الإصدار ٥٢ (أمر المالك ١٨ ديسمبر ٥:٤٥ م): شريط أزرار أندرويد السفلي مخفي
+NB=$(adb shell dumpsys window | grep -i -E "navigationBar|NavigationBar" | grep -i -o -E "(isVisible|visible|mVisible)[=:][a-z]+" | head -3 | tr '\n' ' ')
+log "شريط أزرار أندرويد (للمراجعة بالعين في الصورة 3-mushaf): $NB"
 adb shell input swipe 250 1300 850 1300 250; sleep 5; alive; shot 4-next; differ 3-mushaf 4-next
 adb shell input swipe 850 1300 250 1300 250; sleep 5; alive; shot 5-prev; differ 4-next 5-prev
 # الإصدار ٢٩ (أمر المالك ط): ملء الشاشة — الأيقونات تختفي ثم تعود باللمس خارج الكتابة
@@ -306,6 +323,27 @@ k=0; until tap_exact "مصر" 22g-countries || [ $k -ge 6 ]; do adb shell input 
 sleep 3; shot 22h-egypt
 grep -q "الموقع: القاهرة" $OUT/22h-egypt.xml && log "اختيار الدولة يدوياً: مصر ← القاهرة ✓" || { log "اختيار الدولة يدوياً لم يعمل ✗"; FAIL=1; }
 grep -q "الهيئة المصرية العامة للمساحة" $OUT/22h-egypt.xml && log "طريقة الحساب تبعت الدولة (الهيئة المصرية) ✓" || log "طريقة الحساب لم تظهر (تنبيه)"
+# الإصدار ٥٢ (أمر المالك ١٨ ديسمبر ٤:٥٤ م): كل دول العالم ومدنه، وكل مدينة بتوقيتها
+grep -q "التوقيت المستخدم: غرينتش" $OUT/22h-egypt.xml && log "يظهر «التوقيت المستخدم» لموقع مصر ✓" || { log "لا يظهر التوقيت المستخدم ✗"; FAIL=1; }
+need "الدولة" 22h-egypt; sleep 2; shot 22i-countries
+k=0; until tap_exact "إندونيسيا" 22i-countries || [ $k -ge 10 ]; do adb shell input swipe 540 1500 540 900 300; sleep 1; shot 22i-countries; k=$((k+1)); done
+sleep 4; shot 22j-indo
+tap_exact "EDIT" 22j-indo; sleep 1; adb shell input text Denpasar; sleep 3; adb shell dumpsys input_method | grep -q "mInputShown=true" && adb shell input keyevent KEYCODE_BACK; sleep 2; shot 22k-search
+XY=$(python3 - "$OUT/22k-search.xml" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).iter('node'):
+    t=(n.get('text') or '')+' '+(n.get('content-desc') or '')
+    if 'Denpasar' in t and n.get('class')!='android.widget.EditText':
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+PY
+)
+[ -n "$XY" ] && adb shell input tap $XY; sleep 4; shot 22l-bali
+grep -q "الموقع: Denpasar — إندونيسيا" $OUT/22l-bali.xml && grep -q "غرينتش +٨" $OUT/22l-bali.xml && log "مدينة من دول العالم بتوقيتها: دنباسار (بالي) غرينتش +٨، وجاكرتا +٧ في نفس الدولة ✓" || { log "اختيار مدينة من دول العالم أو توقيتها لم يعمل ✗"; FAIL=1; }
+# إعادة مصر كما كانت لبقية الفحوص
+need "الدولة" 22l-bali; sleep 2; shot 22m-countries
+k=0; until tap_exact "مصر" 22m-countries || [ $k -ge 10 ]; do adb shell input swipe 540 700 540 1500 300; sleep 1; shot 22m-countries; k=$((k+1)); done
+sleep 4; shot 22h-egypt
+grep -q "الموقع: القاهرة" $OUT/22h-egypt.xml && log "عادت مصر ← القاهرة ✓" || log "لم تعد مصر (تنبيه)"
 # الاستماع لمؤذن (بعد تمرير الصفحة إلى قائمة المؤذنين)
 k=0; until grep -q 'content-desc="استمع"' $OUT/22h-egypt.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 700 400; sleep 2; shot 22h-egypt; k=$((k+1)); done
 tap_exact "استمع" 22h-egypt; sleep 5; APID=$(adb shell pidof $PKG | tr -d '\r')

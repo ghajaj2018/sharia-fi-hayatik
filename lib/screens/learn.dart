@@ -77,7 +77,7 @@ class LearnHubScreen extends StatelessWidget {
                           Text(l.sub, style: TextStyle(color: Theme.of(context).hintColor)),
                         ]),
                       ),
-                      const Icon(Icons.chevron_left_rounded),
+                      const Icon(Icons.chevron_right_rounded),
                     ]),
                   ),
                 ),
@@ -240,7 +240,9 @@ class MosquesScreen extends StatelessWidget {
 
   static Future<void> open(BuildContext context) async {
     final s = AppScope.of(context);
-    final lat = s.city == 'gps' ? s.gpsLat : null, lng = s.city == 'gps' ? s.gpsLng : null;
+    final w = s.city.startsWith('w:');
+    final lat = s.city == 'gps' ? s.gpsLat : (w ? s.prefs.getDouble('place_lat') : null);
+    final lng = s.city == 'gps' ? s.gpsLng : (w ? s.prefs.getDouble('place_lng') : null);
     final geo = Uri.parse(lat != null ? 'geo:$lat,$lng?q=${Uri.encodeComponent('مسجد')}' : 'geo:0,0?q=${Uri.encodeComponent('مسجد')}');
     final web = Uri.parse(lat != null
         ? 'https://www.google.com/maps/search/${Uri.encodeComponent('مسجد')}/@$lat,$lng,15z'

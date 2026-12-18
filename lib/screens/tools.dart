@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hijri/hijri_calendar.dart';
 import '../config.dart';
 import '../logic/prayer.dart';
+import '../logic/places.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -243,27 +244,53 @@ String fmtHour(double h, bool ar) {
   return '${digits(h12, ar)}:${digits(mm.toString().padLeft(2, '0'), ar)} ${ar ? (hh < 12 ? 'ص' : 'م') : (hh < 12 ? 'AM' : 'PM')}';
 }
 
-/// الموقع الحالي للمواقيت والقبلة: مدينة مختارة أو موقع الجهاز.
+/// الموقع الحالي للمواقيت والقبلة: مدينة مختارة (من القائمة أو من دول العالم) أو موقع الجهاز.
+/// أمر المالك (١٨ ديسمبر): كل مكان بتوقيته — المنطقة الزمنية للمدينة نفسها مع التوقيت الصيفي.
 ({String name, double lat, double lng, double tz, String method}) currentPlace(AppState s) {
   final now = DateTime.now();
+  final pr = s.prefs;
   if (s.city == 'gps' && s.gpsLat != null) {
     final near = nearestCity(s.gpsLat!, s.gpsLng!);
+    final gz = pr.getString('gps_tz');
+    final nearName = s.ar ? (pr.getString('gps_near_ar') ?? '') : (pr.getString('gps_near_en') ?? '');
+    final cc = pr.getString('gps_cc') ?? near.country;
     return (
-      name: s.ar ? 'موقعي الحالي (قرب ${near.ar})' : 'My location (near ${near.en})',
+      name: s.ar ? 'موقعي الحالي (قرب ${nearName.isNotEmpty ? nearName : near.ar})' : 'My location (near ${nearName.isNotEmpty ? nearName : near.en})',
       lat: s.gpsLat!,
       lng: s.gpsLng!,
-      tz: now.timeZoneOffset.inMinutes / 60,
-      method: s.method ?? near.method,
+      tz: (gz == null ? null : tzOffsetHours(gz, now)) ?? now.timeZoneOffset.inMinutes / 60,
+      method: s.method ?? methodForCountry(cc),
+    );
+  }
+  if (s.city.startsWith('w:') && pr.getDouble('place_lat') != null) {
+    final cc = pr.getString('place_cc') ?? '';
+    final ar = pr.getString('place_ar') ?? '', en = pr.getString('place_en') ?? '';
+    final k = Places.country(cc);
+    final city = s.ar && ar.isNotEmpty ? ar : en;
+    return (
+      name: k == null ? city : '$city — ${k.name(s.ar)}',
+      lat: pr.getDouble('place_lat')!,
+      lng: pr.getDouble('place_lng')!,
+      tz: tzOffsetHours(pr.getString('place_tz') ?? '', now) ?? now.timeZoneOffset.inMinutes / 60,
+      method: s.method ?? methodForCountry(cc),
     );
   }
   final c = cityById(s.city) ?? cities.first;
   return (name: s.ar ? c.ar : c.en, lat: c.lat, lng: c.lng, tz: cityOffset(c, now), method: s.method ?? c.method);
 }
 
-/// البلد الحالي: بلد المدينة المختارة، أو أقرب بلد لموقع الجهاز.
-Country currentCountry(AppState s) {
-  if (s.city == 'gps' && s.gpsLat != null) return nearestCity(s.gpsLat!, s.gpsLng!).c;
-  return (cityById(s.city) ?? cities.first).c;
+/// رمز دولة الموقع الحالي: دولة المدينة المختارة، أو دولة موقع الجهاز.
+String currentCountryId(AppState s) {
+  if (s.city == 'gps' && s.gpsLat != null) return s.prefs.getString('gps_cc') ?? nearestCity(s.gpsLat!, s.gpsLng!).country;
+  if (s.city.startsWith('w:')) return s.prefs.getString('place_cc') ?? 'sa';
+  return (cityById(s.city) ?? cities.first).country;
+}
+
+/// توقيت موقع GPS ودولته من أقرب مدينة في قاعدة دول العالم.
+Future<void> _gpsZone(AppState s, double lat, double lng) async {
+  await Places.load();
+  final w = Places.nearest(lat, lng);
+  if (w != null) s.setGpsZone(tz: w.tzId, cc: w.cc, ar: w.ar, en: w.en);
 }
 
 Future<void> useMyLocation(BuildContext context) async {
@@ -278,6 +305,7 @@ Future<void> useMyLocation(BuildContext context) async {
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p == LocationPermission.denied || p == LocationPermission.deniedForever) throw Exception();
     final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+    await _gpsZone(s, pos.latitude, pos.longitude);
     s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
     if (context.mounted) toast(context, s.ar ? 'تم تحديد موقعك ✓' : 'Location set ✓');
   } catch (_) {
@@ -289,64 +317,196 @@ Future<void> useMyLocation(BuildContext context) async {
 Future<void> refreshMyLocation(AppState s) async {
   if (s.city != 'gps') return;
   try {
+    // من حدّد موقعه قبل هذا الإصدار: يُعرف توقيت موقعه من القاعدة العالمية
+    if (s.gpsLat != null && s.prefs.getString('gps_tz') == null) await _gpsZone(s, s.gpsLat!, s.gpsLng!);
     final p = await Geolocator.checkPermission();
     if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
     final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
     if (s.gpsLat == null || kmBetween(s.gpsLat!, s.gpsLng!, pos.latitude, pos.longitude) > 10) {
+      await _gpsZone(s, pos.latitude, pos.longitude);
       s.setCity('gps', lat: pos.latitude, lng: pos.longitude);
     }
   } catch (_) {}
 }
 
-/// اختيار الموقع: تلقائي من الهاتف، أو يدوي بالبلد ثم المدينة/المنطقة، ثم طريقة الحساب.
-class PlacePicker extends StatelessWidget {
+/// اختيار الموقع: تلقائي من الهاتف، أو يدوي: الدولة (كل دول العالم) ثم البحث عن المدينة أو المنطقة،
+/// ولكل مدينة توقيتها (أمر المالك ١٨ ديسمبر ٤:٥٤ م)، ثم طريقة الحساب.
+class PlacePicker extends StatefulWidget {
   const PlacePicker({super.key});
+  @override
+  State<PlacePicker> createState() => _PlacePickerState();
+}
+
+/// خيار مدينة في القائمة: من القائمة القديمة (بأسمائها العربية المراجَعة) أو من دول العالم.
+class _Opt {
+  final String key, ar, en, sub;
+  final City? c;
+  final WorldCity? w;
+  final String tzId;
+  _Opt(this.key, this.ar, this.en, this.sub, this.tzId, {this.c, this.w});
+}
+
+class _PlacePickerState extends State<PlacePicker> {
+  final _q = TextEditingController();
+  String _query = '';
+  String? _cc; // الدولة المعروضة
+  List<_Opt> _opts = const [];
+  String? _optsCc;
+
+  @override
+  void initState() {
+    super.initState();
+    Places.load().then((_) {
+      if (mounted) setState(() => _optsCc = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  List<_Opt> _options(String cc) {
+    if (_optsCc == cc) return _opts;
+    final out = <_Opt>[
+      for (final c in cities.where((c) => c.country == cc)) _Opt(c.id, c.ar, c.en, '', countryTz[cc] ?? '', c: c),
+      for (final w in Places.citiesOf(cc)) _Opt('w:${w.id}', w.ar, w.en, w.region, w.tzId, w: w),
+    ];
+    _optsCc = cc;
+    return _opts = out;
+  }
+
+  void _pick(AppState s, _Opt o) {
+    if (o.c != null) {
+      s.setCity(o.c!.id);
+    } else {
+      final w = o.w!;
+      s.setWorldPlace(id: w.id, ar: w.ar, en: w.en, lat: w.lat, lng: w.lng, cc: w.cc, tz: w.tzId);
+    }
+    _q.clear();
+    setState(() => _query = '');
+    FocusScope.of(context).unfocus();
+  }
+
+  void _pickCountry(AppState s, String cc) {
+    setState(() {
+      _cc = cc;
+      _q.clear();
+      _query = '';
+    });
+    final o = _options(cc);
+    if (o.isNotEmpty) _pick(s, o.first);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
+    final ar = s.ar;
     final p = currentPlace(s);
-    final country = currentCountry(s);
     final gps = s.city == 'gps' && s.gpsLat != null;
-    final list = cities.where((c) => c.country == country.id).toList();
+    final cc = _cc ?? currentCountryId(s);
+    final clist = Places.countryList(ar);
+    final opts = _options(cc);
+    final nq = normalizePlace(_query);
+    final shown = <_Opt>[];
+    for (final o in opts) {
+      if (nq.isEmpty || normalizePlace(o.ar).contains(nq) || normalizePlace(o.en).contains(nq) || normalizePlace(o.sub).contains(nq)) {
+        shown.add(o);
+        if (shown.length >= (nq.isEmpty ? 8 : 40)) break;
+      }
+    }
+    final now = DateTime.now();
+    String gmt(String tzId) {
+      final h = tzOffsetHours(tzId, now);
+      return h == null ? '' : gmtLabel(h, ar);
+    }
+
+    final hint = Theme.of(context).hintColor;
     return LabeledCard(
       icon: Icons.place_rounded,
       accent: SectionColors.apply,
-      label: s.ar ? 'الموقع: ${p.name}' : 'Location: ${p.name}',
+      label: ar ? 'الموقع: ${p.name}' : 'Location: ${p.name}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         FilledButton.icon(
           onPressed: () => useMyLocation(context),
           icon: const Icon(Icons.my_location_rounded),
-          label: Text(gps ? (s.ar ? 'تحديث موقعي تلقائياً' : 'Update my location') : (s.ar ? 'تحديد موقعي تلقائياً (GPS)' : 'Use my location (GPS)')),
+          label: Text(gps ? (ar ? 'تحديث موقعي تلقائياً' : 'Update my location') : (ar ? 'تحديد موقعي تلقائياً (GPS)' : 'Use my location (GPS)')),
         ),
         const SizedBox(height: 6),
-        Text(s.ar ? 'أو اختر يدوياً:' : 'Or choose manually:', style: TextStyle(color: Theme.of(context).hintColor)),
+        Text(ar ? 'أو اختر يدوياً:' : 'Or choose manually:', style: TextStyle(color: hint)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: country.id,
+          value: clist.any((c) => c.id == cc) ? cc : null,
           isExpanded: true,
-          decoration: InputDecoration(labelText: s.ar ? 'الدولة' : 'Country', border: const OutlineInputBorder()),
-          items: [for (final c in countries) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en))],
+          menuMaxHeight: 420,
+          decoration: InputDecoration(labelText: ar ? 'الدولة' : 'Country', border: const OutlineInputBorder()),
+          items: [for (final c in clist) DropdownMenuItem(value: c.id, child: Text(c.name(ar)))],
           onChanged: (v) {
-            if (v != null && v != country.id) s.setCity(cities.firstWhere((c) => c.country == v).id);
+            if (v != null && v != currentCountryId(s)) _pickCountry(s, v);
           },
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          value: gps ? null : s.city,
-          isExpanded: true,
-          hint: Text(s.ar ? 'المدينة أو المنطقة' : 'City or region'),
-          decoration: InputDecoration(labelText: s.ar ? 'المدينة أو المنطقة' : 'City or region', border: const OutlineInputBorder()),
-          items: [for (final c in list) DropdownMenuItem(value: c.id, child: Text(s.ar ? c.ar : c.en))],
-          onChanged: (v) {
-            if (v != null) s.setCity(v);
-          },
+        TextField(
+          controller: _q,
+          decoration: InputDecoration(
+            labelText: ar ? 'ابحث عن مدينتك أو منطقتك' : 'Search your city or area',
+            prefixIcon: const Icon(Icons.search_rounded),
+            border: const OutlineInputBorder(),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      _q.clear();
+                      setState(() => _query = '');
+                    }),
+          ),
+          onChanged: (v) => setState(() => _query = v),
+        ),
+        const SizedBox(height: 6),
+        if (!Places.ready && opts.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
+        if (nq.isNotEmpty && shown.isEmpty)
+          Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'لا توجد نتيجة في هذه الدولة. جرّب اسماً آخر أو استعمل «تحديد موقعي تلقائياً».' : 'No match in this country.', style: TextStyle(color: hint))),
+        if (shown.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(border: Border.all(color: hint.withValues(alpha: .3)), borderRadius: BorderRadius.circular(8)),
+            child: Column(children: [
+              for (final o in shown)
+                ListTile(
+                  dense: true,
+                  visualDensity: const VisualDensity(vertical: -2),
+                  selected: o.key == s.city,
+                  leading: o.key == s.city ? const Icon(Icons.check_rounded) : null,
+                  title: Text(ar && o.ar.isNotEmpty ? o.ar : o.en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: o.sub.isEmpty && !(ar && o.ar.isEmpty) ? null : Text(o.sub.isEmpty ? o.en : o.sub, style: TextStyle(fontSize: 12, color: hint)),
+                  trailing: Text(gmt(o.tzId), textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 12.5, color: Color(0xFF1D5F8A))),
+                  onTap: () => _pick(s, o),
+                ),
+            ]),
+          ),
+        if (nq.isEmpty && opts.length > shown.length)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(ar ? 'ابحث بالاسم لترى كل المدن والمناطق (${digits(opts.length, true)} في هذه الدولة).' : 'Search to see all ${opts.length} places in this country.',
+                style: TextStyle(color: hint, fontSize: 12.5)),
+          ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0x22F0C040), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0x66F0C040))),
+          child: Text(
+              ar
+                  ? 'التوقيت المستخدم: ${gmtLabel(p.tz, true)} (توقيت مدينتك نفسها)، ويتغير تلقائياً مع التوقيت الصيفي في الدول التي تعمل به.'
+                  : 'Time zone used: ${gmtLabel(p.tz, false)} (your city\'s own), with daylight saving applied automatically.',
+              style: const TextStyle(fontSize: 13.5)),
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           value: p.method,
           isExpanded: true,
           decoration: InputDecoration(labelText: s.t('method'), border: const OutlineInputBorder()),
-          items: [for (final e in methods.entries) DropdownMenuItem(value: e.key, child: Text(s.ar ? e.value.ar : e.value.en))],
+          items: [for (final e in methods.entries) DropdownMenuItem(value: e.key, child: Text(ar ? e.value.ar : e.value.en))],
           onChanged: (v) {
             if (v != null) s.setMethod(v);
           },

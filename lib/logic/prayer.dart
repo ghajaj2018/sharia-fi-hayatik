@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:hijri/hijri_calendar.dart';
+import 'places.dart';
 
 /// حساب مواقيت الصلاة فلكياً على الجهاز، دون إنترنت.
 /// نفس خوارزمية نسخة الويب، وقد طابقت تقويم أم القرى في الرياض.
@@ -254,6 +255,11 @@ DateTime _lastWeekday(int year, int month, int weekday) {
 /// فرق التوقيت عن غرينتش للمدينة في يوم معيّن (مع التوقيت الصيفي).
 /// مصر: من آخر جمعة في أبريل إلى آخر خميس في أكتوبر. أوروبا: آخر أحد في مارس إلى آخر أحد في أكتوبر.
 double cityOffset(City c, DateTime d) {
+  // أمر المالك (١٨ ديسمبر): التوقيت من قاعدة التوقيتات العالمية (IANA) فيتبع التوقيت الصيفي الحقيقي لكل دولة؛
+  // والقاعدة اليدوية أدناه احتياط فقط.
+  final z = countryTz[c.country];
+  final o = z == null ? null : tzOffsetHours(z, d);
+  if (o != null) return o;
   final k = c.c;
   switch (k.dst) {
     case Dst.none:
