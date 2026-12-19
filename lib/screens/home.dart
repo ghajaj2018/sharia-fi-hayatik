@@ -94,13 +94,7 @@ class HomeScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 14),
                   // قسم «أدوات» انتقل إلى صفحة «المزيد» (أمر المالك ١٩ ديسمبر ٢:١٨ م)
-                  _Head(s.ar ? 'مكتبتي' : 'My library'),
-                  _Grid(items: [
-                    _It(Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => go(context, const LibraryScreen())),
-                    _It(Icons.star_rounded, 0xFFF9A825, s.t('q_fav'), () => go(context, const FavoritesScreen())),
-                    _It(Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => go(context, const LaterScreen())),
-                    _It(Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => go(context, const DownloadsScreen())),
-                  ]),
+                  // صف «مكتبتي» انتقل إلى صفحة «المزيد» (أمر المالك ١٩ ديسمبر ٤:٥٩ م)
                   const SizedBox(height: 16),
                   if (v != null) _VerseOfDay(surah: v.$1, ayah: v.$2),
                   if (s.lastRead != null && canOpen(r, s.lastRead!))

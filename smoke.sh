@@ -546,7 +546,8 @@ print(f"{best[1]} {best[2]}" if best else '')
 PY
 ); [ -n "$xy" ] && break; adb shell input swipe 540 1500 540 900 300; sleep 2; shot g0; k=$((k+1)); done
   [ -n "$xy" ] && { adb shell input tap $xy; sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
-homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; homeit "المفضلة" 47-fav; homeit "تابع لاحقاً" 48-later
+homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
+grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إنترنت" $OUT/g1.xml && log "صف «مكتبتي» في «المزيد» ✓" || { log "صف «مكتبتي» لم يظهر في «المزيد» ✗"; FAIL=1; }
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"
@@ -737,7 +738,8 @@ if [ -f apk/lite-x86_64.apk ]; then
   grep -q "تحتاج اتصالاً" $OUT/62-lite-mushaf.xml && { log "صفحة المصحف لم تُحمَّل من الإنترنت في النسخة الخفيفة ✗"; FAIL=1; } || log "صفحة المصحف تُعرض في النسخة الخفيفة (من الإنترنت ثم تُحفظ) ✓"
   adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 63-lite-home
-  need "التحميل دون إنترنت" 63-lite-home; sleep 4; shot 64-lite-downloads
+  tap_text "المزيد" 63-lite-home >/dev/null; sleep 3; shot 63b-lite-more
+  need "التحميل دون إنترنت" 63b-lite-more; sleep 4; shot 64-lite-downloads
   grep -q "نسخة الهواتف القديمة" $OUT/64-lite-downloads.xml && log "صفحة التحميل تعرض «نسخة الهواتف القديمة» وأزرار المصحف والكتب الستة ✓" || { log "صفحة التحميل في النسخة الخفيفة لم تظهر كما يجب ✗"; FAIL=1; }
   adb shell input swipe 540 1600 540 700 400; sleep 2; shot 64b-lite-downloads
 fi
