@@ -13,10 +13,10 @@ void main() {
     expect(w.contains('height: 1.35'), isTrue);
   });
 
-  test('«حول البرنامج» في «المزيد» وحدها (تقرير الشيخ وحيد ١٩ ديسمبر)', () {
-    for (final f in ['extra_texts', 'quran_menu', 'bookmarks', 'settings', 'tafsir_search', 'memorize', 'turath_search', 'home']) {
+  test('«حول البرنامج» أسفل الرئيسية وحدها (أمر المالك ١٩ ديسمبر ٢:٠٧ م)', () {
+    for (final f in ['extra_texts', 'quran_menu', 'bookmarks', 'settings', 'tafsir_search', 'memorize', 'turath_search', 'tools']) {
       expect(File('lib/screens/$f.dart').readAsStringSync().contains('CreditFooter()'), isFalse, reason: f);
     }
-    expect(File('lib/screens/tools.dart').readAsStringSync().contains('CreditFooter()'), isTrue);
+    expect(File('lib/screens/home.dart').readAsStringSync().contains('CreditFooter()'), isTrue);
   });
 }

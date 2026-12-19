@@ -8,9 +8,10 @@ void main() {
     final home = File('lib/screens/home.dart').readAsStringSync();
     final w = File('lib/widgets.dart').readAsStringSync();
     // تقرير الشيخ وحيد (١٩ ديسمبر): «حول البرنامج» انتقل إلى صفحة «المزيد» وحدها
-    expect(home.contains('const CreditFooter(),'), isFalse);
+    // أمر المالك (١٩ ديسمبر ٢:٠٧ م): «حول البرنامج» أسفل الواجهة الرئيسية وحدها، لا في «المزيد»
+    expect(home.contains('const CreditFooter(),'), isTrue);
     expect(w.contains('class CreditFooter'), isTrue);
-    expect(File('lib/screens/tools.dart').readAsStringSync().contains('const CreditFooter(),'), isTrue);
+    expect(File('lib/screens/tools.dart').readAsStringSync().contains('const CreditFooter(),'), isFalse);
     final l = File('lib/l10n.dart').readAsStringSync();
     for (final x in ['وافهم، واعمل', 'وقفٌ لله تعالى وصدقة جارية', 'حول البرنامج', 'تحت إشراف الشيخ وحيد بالي', 'تصميم المبرمج جمال حجاج', '© جميع الحقوق محفوظة']) {
       expect(l.contains(x), isTrue, reason: x);
