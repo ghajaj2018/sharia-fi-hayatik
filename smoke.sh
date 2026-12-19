@@ -280,7 +280,8 @@ need "الأحاديث النبوية" 13-home-again; sleep 5; alive; shot 15-su
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; shot 14a-home
 need "النبوية" 14a-home; sleep 4; shot 14b-sunnah
 need "الكتب الستة" 14b-sunnah; sleep 4; shot 14c-six
-grep -q "فضيلة الشيخ وحيد عبد السلام بالي" $OUT/14c-six.xml && grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && log "«حول البرنامج» بالنص الجديد أسفل الصفحات ✓" || { log "نص «حول البرنامج» لم يظهر ✗"; FAIL=1; }
+# تقرير الشيخ وحيد (١٩ ديسمبر): «حول البرنامج» في «المزيد» وحدها، لا أسفل الصفحات
+grep -q "المادة العلمية: مجموعة من الباحثين" $OUT/14c-six.xml && { log "«حول البرنامج» ما زال أسفل صفحة الكتب الستة ✗"; FAIL=1; } || log "«حول البرنامج» لم يعد أسفل الصفحات ✓"
 grep -q "فكرة الشيخ" $OUT/14c-six.xml && { log "ما زالت كلمة «فكرة» ظاهرة ✗"; FAIL=1; }
 need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
@@ -310,7 +311,27 @@ adb logcat -d | grep -E "ANR in|FATAL|E/flutter|BUKHARI" | head -20 > $OUT/30c-l
 grep -q "الحديث ١" $OUT/30c-hadith.xml && echo "$OK" | grep -q "رِسَالَةُ" && log "نُزِّل الكتاب وفُتح الحديث ١ بشرح الشيخ كما هو ✓" || { log "الحديث وشرحه لم يظهرا ($OK) ✗"; FAIL=1; adb logcat -d | grep -i flutter | tail -15 | while read -r l; do log "  $l"; done; }
 tap_text "التالي" 30c-hadith >/dev/null; sleep 3; shot 30d-next
 grep -q "الحديث ٢" $OUT/30d-next.xml && log "زر «التالي» ينقل إلى الحديث ٢ ✓" || { log "«التالي» لم ينقل ✗"; FAIL=1; }
+# الإصدار ٥٣ — تقرير الشيخ وحيد (١٩ ديسمبر) شكل (١): أدوات وتبويبات وقوائم منسدلة ودرجة الحديث في بطاقة المتن
+hasn(){ python3 - "$OUT/$2.xml" "$1" <<'PY'
+import sys,re
+s=re.sub('[\u064B-\u0652\u0670\u0640]','',open(sys.argv[1],encoding='utf-8',errors='ignore').read())
+sys.exit(0 if sys.argv[2] in s else 1)
+PY
+}
+for w in "التشكيل: ظاهر" "ت+ الخط" "حفظ"; do hasn "$w" 30d-next && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }; done
+cp $OUT/30d-next.xml $OUT/30d3-tabs.xml
+for w in "درجة الحديث: رواه البخاري" "رسالة للقلب" "معاني الكلمات"; do
+  k=0; until hasn "$w" 30d3-tabs || [ $k -ge 3 ]; do adb shell input swipe 540 1500 540 1000 400; sleep 2; shot 30d3-tabs; k=$((k+1)); done
+  hasn "$w" 30d3-tabs && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }
+done
+tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null || { adb shell input swipe 540 700 540 1700 300; sleep 2; shot 30d3-tabs; tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null; }
+sleep 2; shot 30h-plain
+grep -q "التشكيل: مخفي" $OUT/30h-plain.xml && grep -q "رواه البخاري" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («رواه البخاري» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
+tap_exact "معاني الكلمات" 30h-plain >/dev/null || tap_text "معاني الكلمات" 30h-plain >/dev/null; sleep 3; shot 30i-tab
+grep -q "صلصلة الجرس" $OUT/30i-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
+tap_text "التشكيل: مخفي" 30i-tab >/dev/null; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30d2-index
+grep -q "مقروء" $OUT/30d2-index.xml && log "علامة «مقروء» على الأحاديث المقروءة في الفهرس ✓" || { log "علامة «مقروء» لم تظهر ✗"; FAIL=1; }
 tap_text "اقرأ الكتاب متصلاً" 30d2-index >/dev/null; sleep 4; shot 30g-read
 grep -q "قراءة الكتاب متصلاً" $OUT/30g-read.xml && grep -q "بَابُ كَيْفَ كَانَ بَدْءُ الْوَحْيِ" $OUT/30g-read.xml && log "«اقرأ الكتاب متصلاً» يعرض الكتاب من أوله ✓" || { log "القراءة المتصلة لم تظهر ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30e-bk
@@ -347,7 +368,7 @@ grep -q "الهيئة المصرية العامة للمساحة" $OUT/22h-egypt
 grep -q "التوقيت المستخدم: غرينتش" $OUT/22h-egypt.xml && log "يظهر «التوقيت المستخدم» لموقع مصر ✓" || { log "لا يظهر التوقيت المستخدم ✗"; FAIL=1; }
 need "الدولة" 22h-egypt; sleep 2; shot 22i-countries
 k=0; until tap_exact "إندونيسيا" 22i-countries || [ $k -ge 10 ]; do adb shell input swipe 540 1500 540 900 300; sleep 1; shot 22i-countries; k=$((k+1)); done
-sleep 4; shot 22j-indo
+sleep 4; adb shell input swipe 540 1600 540 900 400; sleep 2; shot 22j-indo
 tap_exact "EDIT" 22j-indo; sleep 1; adb shell input text Denpasar; sleep 3; adb shell dumpsys input_method | grep -q "mInputShown=true" && adb shell input keyevent KEYCODE_BACK; sleep 2; shot 22k-search
 XY=$(python3 - "$OUT/22k-search.xml" <<'PY'
 import sys,re,xml.etree.ElementTree as E
@@ -668,45 +689,6 @@ tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
 adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
 adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
-# ===== الإصدار ٥٣ — تقرير الشيخ وحيد (١٩ ديسمبر): شاشة الحديث في موسوعة الشرح الإيماني =====
-# ضغط عنصر يحوي نصاً بعد حذف التشكيل من نص الشاشة
-tapn(){ local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
-import sys,re,xml.etree.ElementTree as E
-strip=lambda s: re.sub('[\u064B-\u0652\u0670\u0640]','',s or '')
-w=sys.argv[2]
-for n in E.parse(sys.argv[1]).iter('node'):
-    t=strip(n.get('text'))+' '+strip(n.get('content-desc'))
-    if w in t and n.get('class')!='android.widget.EditText':
-        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
-PY
-); [ -n "$xy" ] && { adb shell input tap $xy; log "ضغط «$1» عند $xy"; return 0; } || { log "لم يُعثر على «$1»"; return 1; }; }
-hasn(){ python3 - "$OUT/$2.xml" "$1" <<'PY'
-import sys,re
-s=re.sub('[\u064B-\u0652\u0670\u0640]','',open(sys.argv[1],encoding='utf-8',errors='ignore').read())
-sys.exit(0 if sys.argv[2] in s else 1)
-PY
-}
-gshot; for i in 1 2 3; do adb shell input swipe 540 1600 540 1000 300; sleep 1; done; shot 130-home
-k=0; until tapn "موسوعة الشرح الإيماني لصحيح البخاري" 130-home || [ $k -ge 4 ]; do adb shell input swipe 540 1600 540 1100 300; sleep 1; shot 130-home; k=$((k+1)); done
-sleep 4; shot 131-bk-home
-k=0; until tapn "بدء الوحي" 131-bk-home || [ $k -ge 4 ]; do adb shell input swipe 540 1600 540 1000 300; sleep 1; shot 131-bk-home; k=$((k+1)); done
-sleep 4; shot 132-bk-book
-k=0; until hasn "الحارث" 132-bk-book || [ $k -ge 30 ]; do sleep 2; shot 132-bk-book; k=$((k+1)); done
-python3 - "$OUT/132-bk-book.xml" <<'PY' && log "معاينة الفهرس تنتهي بكلمة كاملة ثم «…» ✓" || log "معاينة الفهرس: لم أتحقق من القطع (تنبيه)"
-import sys,re
-s=open(sys.argv[1],encoding='utf-8').read()
-x=[t for t in re.findall(r'(?:text|content-desc)="([^"]*…)',s)]
-sys.exit(0 if x and all(t[-2]!=' ' for t in x) else 1)
-PY
-tapn "الحارث" 132-bk-book; sleep 5; shot 133-bk-unit
-for w in "التشكيل: ظاهر" "ت+ الخط" "حفظ" "درجة الحديث: رواه البخاري" "رسالة للقلب" "معاني الكلمات"; do hasn "$w" 133-bk-unit && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }; done
-tapn "التشكيل: ظاهر" 133-bk-unit; sleep 2; shot 134-bk-plain
-grep -q "التشكيل: مخفي" $OUT/134-bk-plain.xml && grep -q "رواه البخاري" $OUT/134-bk-plain.xml && log "زر التشكيل أخفى الحركات («رواه البخاري» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
-tapn "معاني الكلمات" 134-bk-plain; sleep 3; shot 135-bk-tab
-grep -q "صلصلة الجرس" $OUT/135-bk-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
-tapn "التشكيل: مخفي" 135-bk-tab >/dev/null; sleep 1
-adb shell input keyevent KEYCODE_BACK; sleep 3; shot 136-bk-book-after
-grep -q "مقروء" $OUT/136-bk-book-after.xml && log "علامة «مقروء» على الحديث بعد قراءته ✓" || { log "علامة «مقروء» لم تظهر ✗"; FAIL=1; }
 # ===== نسخة الهواتف القديمة (الخفيفة) =====
 adb logcat -d > $OUT/logcat-full.txt
 if [ -f apk/lite-x86_64.apk ]; then
