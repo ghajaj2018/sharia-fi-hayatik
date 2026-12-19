@@ -319,6 +319,7 @@ class _Grid extends StatelessWidget {
         for (final it in items)
           Expanded(
             child: Semantics(
+              container: true, // كل أيقونة عنصر مستقل بمكانه (لا تأخذ عرض البطاقة كله في صف من أيقونة واحدة)
               button: true,
               label: it.sub == null ? it.label : '${it.label} – ${it.sub}',
               excludeSemantics: true,

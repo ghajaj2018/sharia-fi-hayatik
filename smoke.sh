@@ -360,7 +360,7 @@ adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "بع
 shot 22e-test; need "إيقاف الأذان" 22e-test; sleep 2
 # الموقع اليدوي: اختيار دولة أخرى (مصر) فتتغير المدينة ويُعاد ترتيب الأذان
 shot 22f-place; need "الدولة" 22f-place; sleep 2; shot 22g-countries
-k=0; until tap_exact "مصر" 22g-countries || [ $k -ge 6 ]; do adb shell input swipe 540 1500 540 900 300; sleep 1; shot 22g-countries; k=$((k+1)); done
+k=0; until tap_exact "مصر" 22g-countries || [ $k -ge 14 ]; do if [ $k -lt 6 ]; then adb shell input swipe 540 1500 540 900 300; else adb shell input swipe 540 700 540 1500 300; fi; sleep 1; shot 22g-countries; k=$((k+1)); done
 sleep 3; shot 22h-egypt
 grep -q "الموقع: القاهرة" $OUT/22h-egypt.xml && log "اختيار الدولة يدوياً: مصر ← القاهرة ✓" || { log "اختيار الدولة يدوياً لم يعمل ✗"; FAIL=1; }
 grep -q "الهيئة المصرية العامة للمساحة" $OUT/22h-egypt.xml && log "طريقة الحساب تبعت الدولة (الهيئة المصرية) ✓" || log "طريقة الحساب لم تظهر (تنبيه)"
