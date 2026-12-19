@@ -326,7 +326,7 @@ for w in "درجة الحديث: رواه البخاري" "رسالة للقلب
 done
 tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null || { adb shell input swipe 540 700 540 1700 300; sleep 2; shot 30d3-tabs; tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null; }
 sleep 2; shot 30h-plain
-grep -q "التشكيل: مخفي" $OUT/30h-plain.xml && grep -q "رواه البخاري" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («رواه البخاري» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
+grep -q "التشكيل: مخفي" $OUT/30h-plain.xml && grep -q "حدثنا عبد الله بن يوسف" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («حدثنا عبد الله بن يوسف» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
 tap_exact "معاني الكلمات" 30h-plain >/dev/null || tap_text "معاني الكلمات" 30h-plain >/dev/null; sleep 3; shot 30i-tab
 grep -q "صلصلة الجرس" $OUT/30i-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
 tap_text "التشكيل: مخفي" 30i-tab >/dev/null; sleep 1

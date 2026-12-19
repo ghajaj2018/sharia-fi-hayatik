@@ -633,13 +633,16 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                   child: Row(children: [
                     // درجة الحديث كما في شرح الشيخ، مرفوعة إلى بطاقة المتن (تقرير الشيخ وحيد)
                     Flexible(
-                      child: Container(
+                      child: Semantics(
+                        container: true,
+                        child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(color: const Color(0x1F2E7D5B), borderRadius: BorderRadius.circular(14)),
                         child: Text(
                           [if (split!.$3 != null) 'درجة الحديث: ${shown(split!.$3!)}', if (isHadith && split!.$3 == null) 'صحيح البخاري', if (isHadith) '(${_numsAr(row!.nums)})'].join(' '),
                           style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green), fontSize: 13.5),
                         ),
+                      ),
                       ),
                     ),
                     const SizedBox(width: 6),
