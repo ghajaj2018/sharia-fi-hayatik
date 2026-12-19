@@ -605,7 +605,8 @@ need "الأذان" 120-home; sleep 4; shot 121-adhan
 # التمرير من حافة الشاشة: في وسطها حقول الدولة والمدينة تأخذ حركة الإصبع فلا تتحرك الصفحة
 k=0; until grep -q -E "رُتّب|تجربة الأذان" $OUT/121-adhan.xml || [ $k -ge 15 ]; do sleep 2; shot 121-adhan; k=$((k+1)); done
 sleep 15  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات الأذان فلا تضيع حركات التمرير
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 40 ]; do X=$([ $((k%2)) = 0 ] && echo 540 || echo 25); adb shell input swipe $X 1700 $X 1000 700; sleep 3; shot 122-silent; k=$((k+1)); done
+# البحث عن زر «جرّب الصامت» نزولاً ثم صعوداً (قد يكون فوق موضع الصفحة)، والسحب من طرف الشاشة حتى لا يحرّك شريط مستوى الصوت
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 40 ]; do if [ $k -lt 14 ]; then adb shell input swipe 1060 1700 1060 1000 700; else adb shell input swipe 1060 900 1060 1600 700; fi; sleep 3; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
 B=$(adb shell settings get global mode_ringer | tr -d '\r')

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -96,20 +97,28 @@ class Places {
     try {
       final cs = await rootBundle.loadString('assets/places/countries.tsv');
       final ct = await rootBundle.loadString('assets/places/cities.tsv');
-      countriesAll = [
-        for (final l in cs.split('\n'))
-          if (l.split('\t').length >= 3) WorldCountry(l.split('\t')[0], l.split('\t')[1], l.split('\t')[2]),
-      ];
-      final out = <WorldCity>[];
-      for (final l in ct.split('\n')) {
-        final p = l.split('\t');
-        if (p.length < 9) continue;
-        out.add(WorldCity(int.parse(p[0]), p[1], p[2], p[3], double.parse(p[4]), double.parse(p[5]), p[6], p[7], int.tryParse(p[8]) ?? 0));
-      }
-      citiesAll = out;
+      // التحليل في خيط خلفي (compute) حتى لا تتجمد الشاشة على الهواتف القديمة عند أول تشغيل
+      final r = await compute(_parse, (cs, ct));
+      countriesAll = r.$1;
+      citiesAll = r.$2;
     } catch (_) {
       _loading = null;
     }
+  }
+
+  static (List<WorldCountry>, List<WorldCity>) _parse((String, String) d) {
+    final countries = <WorldCountry>[];
+    for (final l in d.$1.split('\n')) {
+      final p = l.split('\t');
+      if (p.length >= 3) countries.add(WorldCountry(p[0], p[1], p[2]));
+    }
+    final out = <WorldCity>[];
+    for (final l in d.$2.split('\n')) {
+      final p = l.split('\t');
+      if (p.length < 9) continue;
+      out.add(WorldCity(int.parse(p[0]), p[1], p[2], p[3], double.parse(p[4]), double.parse(p[5]), p[6], p[7], int.tryParse(p[8]) ?? 0));
+    }
+    return (countries, out);
   }
 
   /// الدول للاختيار: دول القائمة القديمة أولاً (العربية والمسلمة الأكثر استعمالاً)، ثم بقية العالم بالترتيب الأبجدي.
