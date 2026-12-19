@@ -93,15 +93,7 @@ class HomeScreen extends StatelessWidget {
                     _It(Icons.mosque_rounded, 0xFF8A4B0F, s.ar ? 'الحج والعمرة' : 'Hajj & Umrah', () => go(context, const LearnHubScreen(hub: 'hajj'))),
                   ]),
                   const SizedBox(height: 14),
-                  _Head(s.ar ? 'أدوات' : 'Tools'),
-                  _Grid(items: [
-                    _It(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => go(context, const HijriScreen())),
-                    _It(Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => go(context, const ZakatScreen())),
-                    _It(Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => go(context, const AskScreen())),
-                    _It(Icons.settings_rounded, 0xFF546E7A, s.ar ? 'الإعدادات' : 'Settings',
-                        () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
-                  ]),
-                  const SizedBox(height: 14),
+                  // قسم «أدوات» انتقل إلى صفحة «المزيد» (أمر المالك ١٩ ديسمبر ٢:١٨ م)
                   _Head(s.ar ? 'مكتبتي' : 'My library'),
                   _Grid(items: [
                     _It(Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => go(context, const LibraryScreen())),

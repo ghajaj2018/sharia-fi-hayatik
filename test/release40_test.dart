@@ -32,9 +32,16 @@ void main() {
     // الصلاة: الأذان، المواقيت، القبلة، المساجد القريبة
     expect(at("'الصلاة'") < at("'المساجد القريبة'") && at("'المساجد القريبة'") < at("'الذكر والتعلّم'"), isTrue);
     // الذكر والتعلّم: الأذكار، المسبحة، تعلّم، الحج والعمرة
-    expect(at("'الذكر والتعلّم'") < at("'الحج والعمرة'") && at("'الحج والعمرة'") < at("'أدوات'"), isTrue);
-    // أدوات: التقويم، الزكاة، اكتب سؤالك، الإعدادات — ثم مكتبتي
-    expect(at("'أدوات'") < at("s.t('q_hijri')") && at("'حاسبة الزكاة'") < at("'مكتبتي'") && at("'الإعدادات'") < at("'مكتبتي'"), isTrue);
+    expect(at("'الذكر والتعلّم'") < at("'الحج والعمرة'") && at("'الحج والعمرة'") < at("'مكتبتي'"), isTrue);
+    // أمر المالك (١٩ ديسمبر ٢:١٨ م): قسم «أدوات» انتقل إلى صفحة «المزيد»، ولا أيقونات مكررة
+    expect(h.contains("'أدوات'"), isFalse);
+    final more = File('lib/screens/tools.dart').readAsStringSync();
+    for (final w in ["s.t('q_hijri')", "'حاسبة الزكاة'", "s.t('writeQ')", "s.t('settings')", "'كتب الشيخ وحيد'"]) {
+      expect(more.contains(w), isTrue, reason: w);
+    }
+    for (final w in ['AdhkarScreen()', 'TasbihScreen()', 'PrayerScreen()', 'FavoritesScreen()', 'LaterScreen()']) {
+      expect(more.substring(more.indexOf('class MoreScreen'), more.indexOf('class NotifScreen')).contains(w), isFalse, reason: w);
+    }
     expect(h.contains("'الذكر والدعاء'"), isFalse);
   });
 

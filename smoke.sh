@@ -530,7 +530,23 @@ tab(){ gshot; tap_text "$1" g0 >/dev/null && { sleep 4; shot "$2"; log "صورة
 tab "اكتشف" 40-discover; tab "دروس ومسارات" 41-paths; tab "المكتبة" 42-library
 adb shell input swipe 540 1600 540 800 400; sleep 2; shot 42b-library
 more(){ gshot; tap_text "المزيد" g0 >/dev/null; sleep 3; shot g1; tap_text "$1" g1 >/dev/null && { sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
-more "مواقيت الصلاة" 43-prayer; more "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
+# أمر المالك (١٩ ديسمبر ٢:١٨ م): «المزيد» فيه الأدوات وكتب الشيخ وحيد فقط؛ وبقية الأيقونات في الصفحة الأمامية وحدها
+grep -q "كتب الشيخ وحيد" $OUT/g1.xml 2>/dev/null || { gshot; tap_text "المزيد" g0 >/dev/null; sleep 3; shot g1; }
+grep -q "اكتب المسألة" $OUT/g1.xml && grep -q "الإعدادات" $OUT/g1.xml && grep -q "كتب الشيخ وحيد" $OUT/g1.xml && ! grep -q "المسبحة الإلكترونية" $OUT/g1.xml && log "«المزيد»: الأدوات وكتب الشيخ وحيد، بلا أيقونات مكررة ✓" || { log "محتوى «المزيد» غير المطلوب ✗"; FAIL=1; }
+# ضغط أصغر عنصر يحوي النص في الصفحة الأمامية (مع التمرير)
+homeit(){ gshot; local k=0 xy; while [ $k -le 5 ]; do xy=$(python3 - "$OUT/g0.xml" "$1" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+best=None
+for n in E.parse(sys.argv[1]).iter('node'):
+    t=(n.get('text') or '')+'\n'+(n.get('content-desc') or '')
+    if sys.argv[2] in t.split('\n') or sys.argv[2]==t.strip():
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); ar=(c-a)*(d-b)
+        if ar>0 and (best is None or ar<best[0]): best=(ar,(a+c)//2,(b+d)//2)
+print(f"{best[1]} {best[2]}" if best else '')
+PY
+); [ -n "$xy" ] && break; adb shell input swipe 540 1500 540 900 300; sleep 2; shot g0; k=$((k+1)); done
+  [ -n "$xy" ] && { adb shell input tap $xy; sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
+homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; homeit "المفضلة" 47-fav; homeit "تابع لاحقاً" 48-later
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"
@@ -671,7 +687,7 @@ else log "البحث في كتب التراث لم يُظهر نتيجة ولا 
 adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
-more "الوضوء · الفاتحة" 80-learn
+homeit "تعلّم" 80-learn
 grep -q "الوضوء" $OUT/80-learn.xml && grep -q "تعلّم الصلاة" $OUT/80-learn.xml && log "شاشة «تعلّم» فيها الوضوء والفاتحة والصلاة ✓" || { log "شاشة «تعلّم» لم تظهر ✗"; FAIL=1; }
 tap_text "صفته خطوة بخطوة" 80-learn >/dev/null; sleep 3; shot 81-wudu; alive
 grep -q "فروض الوضوء" $OUT/81-wudu.xml && log "درس الوضوء يفتح ✓" || { log "درس الوضوء لم يفتح ✗"; FAIL=1; }
@@ -679,11 +695,11 @@ for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 500 300; sleep 1; do
 grep -q "نواقض الوضوء" $OUT/82-wudu-end.xml && log "درس الوضوء فيه النواقض ✓" || log "نواقض الوضوء لم تظهر في الصورة (تنبيه)"
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap_text "تعلّم الصلاة" 80-learn >/dev/null; sleep 3; shot 83-salah; alive
 grep -q "صفة الصلاة" $OUT/83-salah.xml && log "درس الصلاة يفتح ✓" || { log "درس الصلاة لم يفتح ✗"; FAIL=1; }
-more "الحج والعمرة" 84-hajj
+homeit "الحج والعمرة" 84-hajj
 grep -q "مناسك العمرة" $OUT/84-hajj.xml && grep -q "زيارة المسجد النبوي" $OUT/84-hajj.xml && log "شاشة «الحج والعمرة» فيها العمرة والحج والمسجد النبوي ✓" || { log "شاشة الحج والعمرة لم تظهر ✗"; FAIL=1; }
 tap_text "طريقة أدائها خطوة بخطوة" 84-hajj >/dev/null; sleep 3; shot 85-umrah; alive
 grep -q "الإحرام من الميقات" $OUT/85-umrah.xml && log "درس العمرة يفتح ✓" || { log "درس العمرة لم يفتح ✗"; FAIL=1; }
-more "المساجد القريبة" 86-mosques
+homeit "المساجد القريبة" 86-mosques
 grep -q "افتح الخريطة" $OUT/86-mosques.xml && log "شاشة المساجد القريبة ✓" || { log "شاشة المساجد القريبة لم تظهر ✗"; FAIL=1; }
 tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
 adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
