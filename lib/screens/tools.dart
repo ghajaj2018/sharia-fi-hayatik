@@ -86,6 +86,14 @@ class MoreScreen extends StatelessWidget {
         Feature(Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
       ]),
+      // صف «مكتبتي» من الصفحة الأمامية (أمر المالك ١٩ ديسمبر ٤:٥٩ م)
+      SectionTitle(s.ar ? 'مكتبتي' : 'My library'),
+      FeatureGrid(items: [
+        Feature(Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => open(const LibraryScreen())),
+        Feature(Icons.star_rounded, 0xFFF9A825, s.t('q_fav'), () => open(const FavoritesScreen())),
+        Feature(Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => open(const LaterScreen())),
+        Feature(Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => open(const DownloadsScreen())),
+      ]),
       SectionTitle(s.ar ? 'كتب' : 'Books'),
       FeatureGrid(items: [
         Feature(Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
