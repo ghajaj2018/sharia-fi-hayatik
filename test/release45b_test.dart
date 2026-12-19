@@ -13,9 +13,10 @@ void main() {
     expect(w.contains('height: 1.35'), isTrue);
   });
 
-  test('التذييل أسفل الصفحات ذات القوائم أيضاً', () {
-    for (final f in ['extra_texts', 'quran_menu', 'bookmarks', 'settings', 'tafsir_search', 'memorize', 'turath_search']) {
-      expect(File('lib/screens/$f.dart').readAsStringSync().contains('CreditFooter()'), isTrue, reason: f);
+  test('«حول البرنامج» في «المزيد» وحدها (تقرير الشيخ وحيد ١٩ ديسمبر)', () {
+    for (final f in ['extra_texts', 'quran_menu', 'bookmarks', 'settings', 'tafsir_search', 'memorize', 'turath_search', 'home']) {
+      expect(File('lib/screens/$f.dart').readAsStringSync().contains('CreditFooter()'), isFalse, reason: f);
     }
+    expect(File('lib/screens/tools.dart').readAsStringSync().contains('CreditFooter()'), isTrue);
   });
 }

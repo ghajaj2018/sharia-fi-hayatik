@@ -112,8 +112,6 @@ class _TurathSearchScreenState extends State<TurathSearchScreen> {
               ],
             ],
             // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
-            const Divider(height: 32),
-            const CreditFooter(),
           ]),
         ),
       ]),

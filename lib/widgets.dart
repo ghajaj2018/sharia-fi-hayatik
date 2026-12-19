@@ -15,6 +15,9 @@ void toast(BuildContext c, String m) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m), duration: const Duration(milliseconds: 1400)));
 
 /// صفحة بعنوان ومحتوى قابل للتمرير، بعرض أقصى 880 كما في نسخة الويب.
+/// لون الشريط الثابت خلف شريط حالة الهاتف (الساعة والبطارية): أخضر الترويسة، وأزرق في المصحف.
+final statusStripColor = ValueNotifier<Color>(const Color(Brand.greenDeep));
+
 class AppPage extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -37,8 +40,6 @@ class AppPage extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // لكل جزء عقدة وصول مستقلة، حتى لا تندمج النصوص في حقل البحث (لقارئ الشاشة والاختبار)
                 for (final c in children) Semantics(container: true, child: c),
-                const Divider(height: 40),
-                const CreditFooter(),
               ]),
             ),
           ),
@@ -341,7 +342,8 @@ class Bullets extends StatelessWidget {
 }
 
 
-/// تذييل «حول البرنامج» أسفل صفحات التطبيق (أمر المالك ١١ ديسمبر ١٢:٣١ ص)،
+/// «حول البرنامج» (أمر المالك ١١ ديسمبر ١٢:٣١ ص)، ومكانه صفحة «المزيد» وحدها
+/// (تقرير الشيخ وحيد ١٩ ديسمبر: «تتكرر كتلة حول البرنامج كاملة أسفل كل حديث؛ والأفضل نقلها لتبويب المزيد»)،
 /// بالشكل الذي اعتمده المالك وبمسافات صغيرة بين الأسطر (أمر المالك ١٥ ديسمبر ٦:٢٩ م).
 class CreditFooter extends StatelessWidget {
   const CreditFooter({super.key});

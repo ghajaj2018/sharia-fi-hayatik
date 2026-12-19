@@ -10,6 +10,7 @@ import 'screens/home.dart';
 import 'screens/search.dart';
 import 'screens/settings.dart';
 import 'nav.dart';
+import 'widgets.dart';
 import 'logic/adhan.dart';
 import 'logic/system_bars.dart';
 import 'screens/tools.dart';
@@ -85,6 +86,22 @@ class HudaApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
       navigatorObservers: [_rootObserver],
+      // تقرير الشيخ وحيد (١٩ ديسمبر): «المنطقة الآمنة لشريط الحالة» — شريط ثابت بلون الترويسة خلف الساعة والبطارية،
+      // فلا يمرّ نص الصفحة تحتهما عند التمرير
+      builder: (context, child) => Stack(children: [
+        child!,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<Color>(
+              valueListenable: statusStripColor,
+              builder: (_, c, __) => Container(height: MediaQuery.paddingOf(context).top, color: c),
+            ),
+          ),
+        ),
+      ]),
       home: const Shell(),
     );
   }

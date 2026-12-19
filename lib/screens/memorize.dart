@@ -143,8 +143,6 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
                 label: Text(ar ? 'ابدأ جلسة التحفيظ' : 'Start memorizing', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
               // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
-              const Divider(height: 32),
-              const CreditFooter(),
             ]),
           ),
         ]),
@@ -282,8 +280,6 @@ class _MemorizeSessionState extends State<MemorizeSession> {
                 ),
               if (_done && !widget.quiz) FilledButton(onPressed: () => Navigator.pop(context), child: Text(ar ? 'رجوع' : 'Back')),
               // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
-              const Divider(height: 32),
-              const CreditFooter(),
             ]),
           ),
         ]),
@@ -351,7 +347,7 @@ class _MemorizeQuizState extends State<MemorizeQuiz> {
         textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
         child: Column(children: [
           PageHeader(title: ar ? 'اختبار بعد الجلسة' : 'Quiz', icon: Icons.quiz_rounded, topInset: MediaQuery.paddingOf(context).top),
-          Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [body, const Divider(height: 32), const CreditFooter()])),
+          Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [body])),
         ]),
       ),
     );

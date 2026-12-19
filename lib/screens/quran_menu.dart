@@ -263,8 +263,6 @@ class KhatmaScreen extends StatelessWidget {
                 label: Text(ar ? 'ابدأ ختمة جديدة' : 'Start a new khatma'),
               ),
               // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
-              const Divider(height: 32),
-              const CreditFooter(),
             ]),
           ),
         ]),
@@ -386,8 +384,6 @@ class QuranFavoritesScreen extends StatelessWidget {
                         ),
                       ),
                     // أمر المالك (١٥ ديسمبر ٦:٢٩ م): «حول البرنامج» أسفل كل صفحة
-                    const Divider(height: 32),
-                    const CreditFooter(),
                   ]),
           ),
         ]),
