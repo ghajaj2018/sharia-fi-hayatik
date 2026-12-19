@@ -405,6 +405,9 @@ class _LitePage extends StatefulWidget {
   State<_LitePage> createState() => _LitePageState();
 }
 
+/// صورة صفحة المصحف في النسخة الخفيفة: من الجهاز، وإلا من الإنترنت ثم تُحفظ (لـ«تحميل المصحف PDF»).
+Future<Uint8List?> litePageBytes(int p) => _LitePageState.fetch(p, 'jpg');
+
 class _LitePageState extends State<_LitePage> {
   static final _mem = <int, Uint8List>{}; // آخر الصفحات المفتوحة في الذاكرة
   static final _client = http.Client();
