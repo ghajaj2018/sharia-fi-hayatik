@@ -689,6 +689,24 @@ tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
 adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
 adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
+# ===== الإصدار ٥٤ (أمر المالك ١٩ ديسمبر): «تحميل المصحف (PDF)» من قائمة المصحف =====
+gshot; need "القرآن الكريم" g0; sleep 3; shot 140-quran
+need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
+need "القائمة" 141-mushaf; sleep 3; shot 142-menu
+k=0; until grep -q "تحميل المصحف (PDF)" $OUT/142-menu.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1100 300; sleep 1; shot 142-menu; k=$((k+1)); done
+need "تحميل المصحف (PDF)" 142-menu; k=0
+until grep -q -E "حُفظ في مجلد|تعذّر التجهيز|اسمح للتطبيق" $OUT/143-pdf.xml 2>/dev/null || [ $k -ge 60 ]; do sleep 3; shot 143-pdf; k=$((k+1)); done
+SZ=$(adb shell ls -l /sdcard/Download/ 2>/dev/null | grep "مصحف-المدينة" | awk '{print $5}' | head -1)
+grep -q "حُفظ في مجلد «التنزيلات»" $OUT/143-pdf.xml && [ "${SZ:-0}" -gt 50000000 ] && log "«تحميل المصحف (PDF)»: صُنع الملف من صفحات المصحف وحُفظ في «التنزيلات» ($((SZ/1048576)) م.ب) بعد نحو $((k*3)) ثانية ✓" || { log "«تحميل المصحف (PDF)» لم يكتمل (الحجم: ${SZ:-لا ملف}) ✗"; FAIL=1; }
+adb pull "/sdcard/Download/مصحف-المدينة-النبوية.pdf" $OUT/mushaf.pdf >/dev/null 2>&1 && python3 - "$OUT/mushaf.pdf" <<'PY' | while read -r l; do log "$l"; done
+import sys,re
+b=open(sys.argv[1],'rb').read()
+n=len(re.findall(rb'/Type /Page\b',b)); i=len(re.findall(rb'/Filter /DCTDecode',b))
+ok=b.startswith(b'%PDF-1.4') and b.rstrip().endswith(b'%%EOF') and n==604 and i==604
+print(('ملف PDF سليم: ٦٠٤ صفحات، كل صفحة صورة المصحف كما هي ✓' if ok else f'ملف PDF غير سليم (صفحات {n}، صور {i}) ✗'))
+PY
+grep -q "فتح الملف" $OUT/143-pdf.xml && grep -q "مشاركة / حفظ في الهاتف" $OUT/143-pdf.xml && log "زرّا «فتح الملف» و«مشاركة / حفظ في الهاتف» ظاهران ✓" || log "زرّا الفتح والمشاركة لم يظهرا (تنبيه)"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== نسخة الهواتف القديمة (الخفيفة) =====
 adb logcat -d > $OUT/logcat-full.txt
 if [ -f apk/lite-x86_64.apk ]; then

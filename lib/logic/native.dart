@@ -38,6 +38,10 @@ class NativeBridge {
   /// عدم إطفاء الشاشة أثناء قراءة المصحف.
   static Future<void> keepScreenOn(bool on) async => _call('keepScreenOn', {'on': on});
   /// أمر المالك (١٨ ديسمبر): تبقى التلاوة والشاشة مطفأة — خدمة أمامية مع إشعار «إيقاف التلاوة».
+  /// «تحميل المصحف PDF»: حفظ الملف في «التنزيلات» (يعيد رابطه، أو 'perm' إن طُلب إذن التخزين)، ثم فتحه أو مشاركته.
+  static Future<String?> pdfSave(String path, String name) async => _call<String>('pdfSave', {'path': path, 'name': name});
+  static Future<bool> pdfOpen(String uri) async => await _call<bool>('pdfOpen', {'uri': uri}) ?? false;
+  static Future<bool> pdfShare(String uri) async => await _call<bool>('pdfShare', {'uri': uri}) ?? false;
   static Future<void> recitationKeep(bool on, [String title = '']) async => _call('recitationKeep', {'on': on, 'title': title});
   /// يُستدعى حين يضغط المستخدم «إيقاف التلاوة» في الإشعار.
   static void onRecitationStop(void Function() f) {

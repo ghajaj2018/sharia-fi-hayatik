@@ -9,6 +9,7 @@ import 'downloads.dart';
 import 'extra_texts.dart';
 import 'memorize.dart';
 import 'mushaf.dart';
+import 'mushaf_pdf_dialog.dart';
 
 /// قائمة «القرآن الكريم» داخل المصحف (أمر المالك ٩ ديسمبر ١٠:٤٧ ص، بترتيبه نفسه):
 /// القرآن، فهرس السور، الأجزاء، العلامة المرجعية، التحفيظ، القراء والتلاوات، الختمة، القراءة الليلية،
@@ -91,6 +92,12 @@ class QuranMenu extends StatelessWidget {
               item(Icons.headphones_rounded, const Color(0xFF1565C0), ar ? 'القراء والتلاوات الصوتية' : 'Reciters & audio', sub: ar ? 'تحميل أو استماع' : 'Download or listen', onTap: () {
                 close();
                 go(context, const DownloadsScreen());
+              }),
+              // «تحميل المصحف (PDF)» (أمر المالك ١٩ ديسمبر ١٢:٢٧ م)
+              item(Icons.picture_as_pdf_rounded, const Color(0xFFC62828), ar ? 'تحميل المصحف (PDF)' : 'Download the Mushaf (PDF)',
+                  sub: ar ? 'مصحف المدينة كاملاً: ٦٠٤ صفحات كما هي، نحو ٩٢ م.ب' : 'Full Madinah Mushaf, 604 pages (~92 MB)', onTap: () {
+                close();
+                showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const MushafPdfDialog());
               }),
               item(Icons.task_alt_rounded, const Color(0xFF8A4B0F), ar ? 'الختمة' : 'Khatma',
                   sub: ar ? '${digits((k * 100 / 604).floor(), true)}٪ – ${digits(k, true)} من ٦٠٤ صفحة' : '${(k * 100 / 604).floor()}%', onTap: () async {

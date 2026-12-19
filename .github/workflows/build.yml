@@ -37,6 +37,8 @@ jobs:
           grep -q 'android:scheme="mailto"' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="mailto"/></intent></queries>\n    <application#' $M
           grep -q 'android:scheme="geo"' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="geo"/></intent></queries>\n    <application#' $M
           grep -q 'REQUEST_DELETE_PACKAGES' $M || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>\n    <application#' $M
+          # «تحميل المصحف PDF» (أمر المالك ١٩ ديسمبر): الحفظ في «التنزيلات» على أندرويد ٩ فما دونه يحتاج إذن التخزين
+          grep -q 'WRITE_EXTERNAL_STORAGE' $M || sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>\n    <application#' $M
           grep -q 'TTS_SERVICE' $M || sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' $M
           grep -q 'ACCESS_COARSE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
       - name: الأذان (أصوات المؤذنين، والتنبيه في الوقت حتى بعد إعادة تشغيل الهاتف)
