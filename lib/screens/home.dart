@@ -273,6 +273,10 @@ class _VerseOfDay extends StatelessWidget {
 
 
 /// عنوان قسم صغير في الرئيسية.
+/// شبكة الصفحة الأمامية وعنوان قسمها لصفحة «المزيد» (أمر المالك ١٩ ديسمبر ٦:٢٣ م: «كل 4 بجانب بعض مثل الصفحة الأولى»).
+Widget homeHead(String t) => _Head(t);
+Widget homeGrid(List<(IconData, int, String, VoidCallback)> items) => _Grid(items: [for (final x in items) _It(x.$1, x.$2, x.$3, x.$4)]);
+
 class _Head extends StatelessWidget {
   final String text;
   const _Head(this.text);
@@ -352,6 +356,8 @@ class _Grid extends StatelessWidget {
               ),
             ),
           ),
+        // صف أقل من أربع: خانات فارغة فتبقى المقاسات مثل الصفحة الأولى
+        for (var i = items.length; i < 4; i++) const Expanded(child: SizedBox()),
       ]),
     );
   }

@@ -20,4 +20,13 @@ void main() {
     }
     expect(File('android_extra/kotlin/PdfSaver.kt').readAsStringSync().contains('MediaStore.Downloads'), isTrue);
   });
+
+  test('«المزيد»: أربع في الصف مثل الصفحة الأولى، و«كتب الشيخ وحيد» بجوار «مكتبة العلم»، و«الإعدادات» آخر شيء', () {
+    final t = File('lib/screens/tools.dart').readAsStringSync();
+    final m = t.substring(t.indexOf('class MoreScreen'), t.indexOf('class NotifScreen'));
+    expect(m.contains('homeGrid(['), isTrue);
+    final lib = m.indexOf("s.t('q_library')"), wb = m.indexOf("'كتب الشيخ وحيد'"), fav = m.indexOf("s.t('q_fav')");
+    expect(lib < wb && wb < fav, isTrue);
+    expect(m.lastIndexOf('SettingsScreen()') > m.indexOf("s.t('q_later')"), isTrue);
+  });
 }

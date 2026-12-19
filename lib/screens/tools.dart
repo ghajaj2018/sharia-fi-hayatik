@@ -14,7 +14,7 @@ import '../logic/places.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
-import 'home.dart' show display, BooksBanner;
+import 'home.dart' show display, BooksBanner, homeHead, homeGrid;
 import 'quran.dart';
 import 'search.dart';
 import 'settings.dart';
@@ -77,26 +77,28 @@ class MoreScreen extends StatelessWidget {
     void open(Widget page) => go(context, page);
     // أمر المالك (١٩ ديسمبر ٢:١٨ م): «الغي هذه الادوات من الصفحة الأولى وضعها في الصفحة الاخيرة لا اريد ايقونات مكررة»،
     // و(٤:٢٧ م) «لا تحذف ايقونه كتب الشيخ وحيد». فهنا ما ليس في الصفحة الأمامية فقط: كل أيقونة في مكان واحد.
+    // أمر المالك (١٩ ديسمبر ٦:٢٣ م): «كل 4 بجانب بعض مثل الصفحة الأولى، وترتب مكتبة الشيخ وحيد بجوار مكتبة العلم، والإعدادات آخر شيء»
     return AppPage(title: s.t('more'), subtitle: s.ar ? 'الأدوات والكتب' : 'Tools & books', icon: Icons.apps_rounded, children: [
-      SectionTitle(s.ar ? 'أدوات' : 'Tools'),
-      FeatureGrid(items: [
-        Feature(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => open(const HijriScreen())),
-        Feature(Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => open(const ZakatScreen())),
-        Feature(Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => open(const AskScreen())),
-        Feature(Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
+      homeHead(s.ar ? 'أدوات' : 'Tools'),
+      homeGrid([
+        (Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => open(const HijriScreen())),
+        (Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => open(const ZakatScreen())),
+        (Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => open(const AskScreen())),
+        (Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => open(const DownloadsScreen())),
+      ]),
+      const SizedBox(height: 14),
+      homeHead(s.ar ? 'مكتبتي' : 'My library'),
+      homeGrid([
+        (Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => open(const LibraryScreen())),
+        (Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
+        (Icons.star_rounded, 0xFFF9A825, s.t('q_fav'), () => open(const FavoritesScreen())),
+        (Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => open(const LaterScreen())),
+      ]),
+      const SizedBox(height: 14),
+      homeHead(s.t('settings')),
+      homeGrid([
+        (Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
-      ]),
-      // صف «مكتبتي» من الصفحة الأمامية (أمر المالك ١٩ ديسمبر ٤:٥٩ م)
-      SectionTitle(s.ar ? 'مكتبتي' : 'My library'),
-      FeatureGrid(items: [
-        Feature(Icons.local_library_rounded, 0xFF4E342E, s.t('q_library'), () => open(const LibraryScreen())),
-        Feature(Icons.star_rounded, 0xFFF9A825, s.t('q_fav'), () => open(const FavoritesScreen())),
-        Feature(Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => open(const LaterScreen())),
-        Feature(Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => open(const DownloadsScreen())),
-      ]),
-      SectionTitle(s.ar ? 'كتب' : 'Books'),
-      FeatureGrid(items: [
-        Feature(Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
       ]),
     ]);
   }
