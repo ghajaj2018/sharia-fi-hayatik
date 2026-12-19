@@ -671,7 +671,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                       setState(() => _open = i);
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         final c = _keys[i].currentContext;
-                        if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .05);
+                        if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
                       });
                     },
                   ),
@@ -715,7 +715,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                               setState(() => _open = i + 1);
                               WidgetsBinding.instance.addPostFrameCallback((_) {
                                 final c = _keys[i + 1].currentContext;
-                                if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .05);
+                                if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
                               });
                             },
                             child: Text('التالي: ${secs[i + 1].tab} ←'),
