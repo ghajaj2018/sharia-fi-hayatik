@@ -6,6 +6,7 @@ import '../data/bukhari_sharh.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import '../logic/native.dart';
 
 /// ألوان ملفات الشيخ نفسها: أزرق العناوين، والأحمر، وأخضر المتن.
 const _navy = Color(0xFF1B365D), _red = Color(0xFF7A1C24), _green = Color(0xFF0F3D2E), _ink = Color(0xFF1E242B);
@@ -35,6 +36,20 @@ bool _isHeading(Object p) {
 
 String _numsAr(List<int> n) => n.map((x) => digits(x, true)).join(' – ');
 
+/// تقرير الشيخ وحيد (١٩ ديسمبر): معاينة الفهرس تُقطع عند نهاية كلمة، لا في منتصفها.
+String wordCut(String t) {
+  final s = t.trimRight();
+  final i = s.lastIndexOf(' ');
+  return i > s.length * .5 ? s.substring(0, i) : s;
+}
+
+/// الأحاديث المقروءة في الموسوعة (علامة «مقروء» في الفهرس).
+bool bkIsRead(AppState s, int book, int unit) => (s.prefs.getStringList('bk_read') ?? const []).contains('$book:$unit');
+void bkMarkRead(AppState s, int book, int unit) {
+  final l = s.prefs.getStringList('bk_read') ?? <String>[];
+  if (!l.contains('$book:$unit')) s.prefs.setStringList('bk_read', [...l, '$book:$unit']);
+}
+
 /// يفتح وحدة شرح (حديث أو باب) بعد التأكد من وجود كتابها في الهاتف، وإلا نزّله مع نسبة التقدّم.
 Future<void> openBukhariUnit(BuildContext context, int book, int unit) async {
   if (!BukhariSharh.isLoaded(book) && !(await BukhariSharh.saved()).contains(book)) {
@@ -42,7 +57,7 @@ Future<void> openBukhariUnit(BuildContext context, int book, int unit) async {
     final ok = await _downloadDialog(context, [book]);
     if (ok != true || !context.mounted) return;
   }
-  if (context.mounted) go(context, BukhariUnitScreen(book: book, unit: unit));
+  if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BukhariUnitScreen(book: book, unit: unit)));
 }
 
 /// نافذة التنزيل: كتاب واحد أو الموسوعة كلها.
@@ -327,7 +342,8 @@ class _UnitTile extends StatelessWidget {
   final BkRow row;
   final String? bookTitle;
   final VoidCallback onTap;
-  const _UnitTile({required this.row, this.bookTitle, required this.onTap});
+  final bool read;
+  const _UnitTile({required this.row, this.bookTitle, required this.onTap, this.read = false});
   @override
   Widget build(BuildContext context) => Card(
         margin: const EdgeInsets.only(bottom: 7),
@@ -347,10 +363,18 @@ class _UnitTile extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (bookTitle != null) Text(bookTitle!, style: const TextStyle(fontSize: 11.5, color: Color(Brand.goldText), fontWeight: FontWeight.w700)),
                   if (row.bab.isNotEmpty && bookTitle != null) Text(row.bab, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: _navy, fontSize: 13)),
-                  if (row.isHadith) Text('${row.snip}…', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.6)),
+                  if (row.isHadith) Text('${wordCut(row.snip)}…', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.6)),
                   if (!row.isHadith && bookTitle == null) const Text('شرح الباب', style: TextStyle(fontSize: 13.5, color: _red, fontWeight: FontWeight.w700)),
                 ]),
               ),
+              if (read)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 6),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.check_circle_rounded, size: 18, color: Color(Brand.green)),
+                    Text('مقروء', style: TextStyle(fontSize: 10.5, color: Color(Brand.green), fontWeight: FontWeight.w700)),
+                  ]),
+                ),
             ]),
           ),
         ),
@@ -388,7 +412,9 @@ class BukhariBookScreen extends StatelessWidget {
                     ),
                     child: Text(b.rows[i].bab, style: TextStyle(fontWeight: FontWeight.w800, color: SectionColors.text(context, _navy), fontSize: 14.5, height: 1.7)),
                   ),
-                _UnitTile(row: b.rows[i], onTap: () => openBukhariUnit(context, book, i)),
+                _UnitTile(row: b.rows[i], read: bkIsRead(AppScope.of(context), book, i), onTap: () => openBukhariUnit(context, book, i).then((_) {
+                  if (context.mounted) (context as Element).markNeedsBuild(); // علامة «مقروء» بعد الرجوع
+                })),
               ],
           ]);
         },
@@ -403,10 +429,64 @@ class BukhariUnitScreen extends StatefulWidget {
   State<BukhariUnitScreen> createState() => _BukhariUnitScreenState();
 }
 
+/// تقرير الشيخ وحيد (١٩ ديسمبر) — شكل (١): «تبويبات + تحكم بالتشكيل»:
+/// متن الحديث في بطاقة وفيها درجته، ثم شريط بعناصر الشرح، وكل عنصر قائمة تُفتح وتُطوى،
+/// مع زر إظهار/إخفاء التشكيل وتكبير الخط وحفظ الحديث والمشاركة والنسخ المرن.
+class _BkSection {
+  final Object head; // فقرة العنوان بتنسيقها
+  final String title; // العنوان كما في الشرح
+  final String tab; // اسم مختصر للتبويب
+  final List<Object> paras;
+  _BkSection(this.head, this.title, this.tab, this.paras);
+}
+
+String _plainAr(String s) => s.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+
+/// اسم التبويب المختصر من عنوان العنصر (بلا تأليف: من العنوان نفسه).
+String _tabName(String heading) {
+  final h = _plainAr(heading);
+  if (h.contains('رسالة')) return 'رسالة للقلب';
+  if (h.contains('معاني الكلمات')) return 'معاني الكلمات';
+  if (h.contains('المعنى الإجمالي')) return 'المعنى الإجمالي';
+  if (h.contains('الأحكام')) return 'الأحكام';
+  if (h.contains('نطبق')) return 'التطبيق العملي';
+  if (h.contains('موعظة')) return 'موعظة';
+  final t = h.replaceFirst(RegExp(r'^[^:]*?(أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا|تاسعا|عاشرا)\s*:\s*'), '').replaceAll(':', '').trim();
+  return t.length > 22 ? '${wordCut(t.substring(0, 22))}…' : t;
+}
+
+/// يقسم الشرح إلى عناصره، ويستخرج «درجة الحديث» لترتفع إلى بطاقة المتن.
+(List<Object> intro, List<_BkSection> secs, String? grade) _splitSharh(List<Object> sharh) {
+  final intro = <Object>[];
+  final secs = <_BkSection>[];
+  String? grade;
+  for (final p in sharh) {
+    final t = _plainAr(bkText(p)).trim();
+    if (t.contains('درجة الحديث')) {
+      // «سابعاً: درجة الحديث: رواه البخاري.» ← ما بعد النقطتين الأخيرتين كما هو
+      final raw = bkText(p).trim();
+      final at = raw.lastIndexOf(':');
+      final g = (at >= 0 && at < raw.length - 1 ? raw.substring(at + 1) : raw).trim();
+      grade = g.isEmpty ? raw : g;
+      continue;
+    }
+    if (_isHeading(p)) {
+      secs.add(_BkSection(p, bkText(p).trim(), _tabName(bkText(p)), []));
+    } else if (secs.isEmpty) {
+      intro.add(p);
+    } else {
+      secs.last.paras.add(p);
+    }
+  }
+  return (intro, secs, grade);
+}
+
 class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
   late int unit = widget.unit;
   List<BkUnit>? units;
   String? err;
+  int _open = 0; // العنصر المفتوح
+  final _keys = <GlobalKey>[];
 
   @override
   void initState() {
@@ -419,39 +499,123 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     });
   }
 
+  void _go(int d) => setState(() {
+        unit += d;
+        _open = 0;
+      });
+
   @override
   Widget build(BuildContext context) {
+    final s = AppScope.of(context);
     final b = BukhariSharh.book(widget.book);
     final u = units == null || unit >= units!.length ? null : units![unit];
     final row = b != null && unit < b.rows.length ? b.rows[unit] : null;
+    final isHadith = row != null && row.isHadith;
     final title = widget.book == 0
         ? 'مقدمة الموسوعة'
-        : row != null && row.isHadith
-            ? 'الحديث ${_numsAr(row.nums)}'
+        : isHadith
+            ? 'الحديث ${_numsAr(row!.nums)}'
             : 'شرح الباب';
-    String plain() => u == null ? '' : [...u.head, if (u.mark != null) u.mark!, ...u.sharh].map(bkText).join('\n');
-    Widget nav() => Row(children: [
-          if (unit > 0)
-            OutlinedButton.icon(onPressed: () => setState(() => unit--), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('السابق')),
-          const Spacer(),
-          IconButton(
-            tooltip: 'نسخ',
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: '${plain()}\n\n[${BukhariSharh.title} — ${BukhariSharh.by}]'));
-              toast(context, 'نُسخ النص');
-            },
-            icon: const Icon(Icons.copy_rounded),
-          ),
-          const Spacer(),
-          if (units != null && unit < units!.length - 1)
-            OutlinedButton.icon(onPressed: () => setState(() => unit++), icon: const Icon(Icons.arrow_back_rounded), label: const Text('التالي')),
+    if (u != null) bkMarkRead(s, widget.book, unit);
+    // التفضيلات: التشكيل وحجم الخط
+    final tashkeel = s.prefs.getBool('bk_tashkeel') ?? true;
+    final fs = s.prefs.getDouble('bk_fs') ?? 17.0;
+    String shown(String t) => tashkeel ? t : _plainAr(t);
+    TextSpan span(Object p, double size) => TextSpan(children: [
+          for (final (t, k) in bkRuns(p))
+            TextSpan(text: shown(t), style: TextStyle(fontSize: size, height: 1.95, fontWeight: k.contains('b') ? FontWeight.w800 : FontWeight.w400, color: _kindColor(context, k))),
         ]);
+    final split = u == null ? null : _splitSharh(u.sharh);
+    final secs = split?.$2 ?? const <_BkSection>[];
+    while (_keys.length < secs.length) {
+      _keys.add(GlobalKey());
+    }
+    final favRef = isHadith ? 'bk:${widget.book}:$unit:${row!.nums.join('-')}' : null;
+    final cite = '[${BukhariSharh.title} — ${BukhariSharh.by} • تطبيق الشريعة في حياتك]';
+    String txt(Iterable<Object> ps, bool withT) => ps.map((p) => withT ? bkText(p) : _plainAr(bkText(p))).join('\n');
+    String matn(bool withT) => u == null ? '' : txt(u.head, withT);
+    String all(bool withT) => u == null ? '' : txt([...u.head, if (u.mark != null) u.mark!, ...u.sharh], withT);
+    void copy(String t, String what) {
+      Clipboard.setData(ClipboardData(text: '$t\n\n$cite'));
+      toast(context, 'نُسخ $what');
+    }
+
+    // النسخ المرن (تقرير الشيخ وحيد): المتن وحده، أو عنصر من الشرح، أو المادة كاملة بالتشكيل أو بدونه
+    void copyMenu() => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: ListView(shrinkWrap: true, children: [
+              const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('ماذا تريد أن تنسخ؟', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              if (u != null && u.head.isNotEmpty)
+                ListTile(leading: const Icon(Icons.format_quote_rounded), title: const Text('نسخ متن الحديث فقط'), onTap: () {
+                  Navigator.pop(c);
+                  copy(matn(tashkeel), 'متن الحديث');
+                }),
+              for (final x in secs)
+                ListTile(dense: true, leading: const Icon(Icons.subdirectory_arrow_left_rounded), title: Text('نسخ: ${x.tab}'), onTap: () {
+                  Navigator.pop(c);
+                  copy('${x.title}\n${txt(x.paras, tashkeel)}', x.tab);
+                }),
+              ListTile(leading: const Icon(Icons.copy_all_rounded), title: const Text('نسخ المادة كاملة بالتشكيل'), onTap: () {
+                Navigator.pop(c);
+                copy(all(true), 'المادة كاملة بالتشكيل');
+              }),
+              ListTile(leading: const Icon(Icons.text_fields_rounded), title: const Text('نسخ المادة كاملة بدون تشكيل'), onTap: () {
+                Navigator.pop(c);
+                copy(all(false), 'المادة كاملة بدون تشكيل');
+              }),
+            ]),
+          ),
+        );
+
+    Widget nav() => Row(children: [
+          if (unit > 0) OutlinedButton.icon(onPressed: () => _go(-1), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('السابق')),
+          const Spacer(),
+          IconButton(tooltip: 'نسخ', onPressed: copyMenu, icon: const Icon(Icons.copy_rounded)),
+          const Spacer(),
+          if (units != null && unit < units!.length - 1) OutlinedButton.icon(onPressed: () => _go(1), icon: const Icon(Icons.arrow_back_rounded), label: const Text('التالي')),
+        ]);
+
+    Widget chip(String label, IconData icon, VoidCallback onTap, {bool on = false}) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
+          child: ActionChip(
+            avatar: Icon(icon, size: 17, color: on ? Colors.white : const Color(Brand.green)),
+            label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : null)),
+            backgroundColor: on ? const Color(Brand.green) : null,
+            onPressed: onTap,
+          ),
+        );
+
+    final fav = favRef != null && s.isFav(favRef);
+    final tools = Wrap(children: [
+      chip(tashkeel ? 'التشكيل: ظاهر' : 'التشكيل: مخفي', Icons.text_format_rounded, () {
+        s.prefs.setBool('bk_tashkeel', !tashkeel);
+        setState(() {});
+      }, on: tashkeel),
+      chip('ت+ الخط', Icons.format_size_rounded, () {
+        s.prefs.setDouble('bk_fs', fs >= 23 ? 16 : fs + 2);
+        setState(() {});
+      }),
+      if (favRef != null)
+        chip(fav ? 'محفوظ' : 'حفظ', fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, () {
+          final added = s.toggleFav(favRef);
+          toast(context, added ? 'حُفظ في «المفضلة»' : 'أُزيل من «المفضلة»');
+        }, on: fav),
+      chip('مشاركة', Icons.share_rounded, () {
+        final t = isHadith ? matn(tashkeel) : all(tashkeel);
+        NativeBridge.shareText('$t\n\n$cite');
+      }),
+    ]);
+
     return AppPage(title: title, subtitle: b?.title, icon: Icons.menu_book_rounded, children: [
       if (err != null) Padding(padding: const EdgeInsets.all(20), child: Text('تعذّر فتح الكتاب: $err', textAlign: TextAlign.center)),
       if (u == null && err == null) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
       if (u != null) ...[
         nav(),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        tools,
+        const SizedBox(height: 4),
         if (u.head.isNotEmpty)
           Container(
             padding: const EdgeInsets.all(12),
@@ -462,16 +626,103 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
             ),
             foregroundDecoration: const BoxDecoration(border: BorderDirectional(start: BorderSide(color: _green, width: 5))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (final p in u.head)
-                Padding(padding: const EdgeInsets.only(bottom: 4), child: SelectableText.rich(bkSpan(context, p, 18), textDirection: TextDirection.rtl)),
+              for (final p in u.head) Padding(padding: const EdgeInsets.only(bottom: 4), child: SelectableText.rich(span(p, fs + 1), textDirection: TextDirection.rtl)),
+              if (split!.$3 != null || isHadith)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(children: [
+                    // درجة الحديث كما في شرح الشيخ، مرفوعة إلى بطاقة المتن (تقرير الشيخ وحيد)
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: const Color(0x1F2E7D5B), borderRadius: BorderRadius.circular(14)),
+                        child: Text(
+                          [if (split!.$3 != null) 'درجة الحديث: ${shown(split!.$3!)}', if (isHadith && split!.$3 == null) 'صحيح البخاري', if (isHadith) '(${_numsAr(row!.nums)})'].join(' '),
+                          style: const TextStyle(fontWeight: FontWeight.w800, color: Color(Brand.green), fontSize: 13.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    TextButton.icon(onPressed: () => copy(matn(tashkeel), 'متن الحديث'), icon: const Icon(Icons.copy_rounded, size: 17), label: const Text('نسخ المتن')),
+                  ]),
+                ),
             ]),
           ),
-        if (u.mark != null) Padding(padding: const EdgeInsets.only(top: 12, bottom: 2), child: SelectableText.rich(bkSpan(context, u.mark!, 19))),
-        for (final p in u.sharh)
-          Padding(
-            padding: EdgeInsets.only(top: _isHeading(p) ? 10 : 2, bottom: 2),
-            child: SelectableText.rich(bkSpan(context, p, _isHeading(p) ? 17.5 : 17), textAlign: TextAlign.justify, textDirection: TextDirection.rtl),
+        if (u.mark != null) Padding(padding: const EdgeInsets.only(top: 12, bottom: 2), child: SelectableText.rich(span(u.mark!, fs + 2))),
+        for (final p in split!.$1)
+          Padding(padding: const EdgeInsets.only(top: 2, bottom: 2), child: SelectableText.rich(span(p, fs), textAlign: TextAlign.justify, textDirection: TextDirection.rtl)),
+        if (secs.length > 1)
+          // شريط التبويبات الأفقي: يضغط القارئ اسم العنصر فيُفتح وينتقل إليه
+          SizedBox(
+            height: 46,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (var i = 0; i < secs.length; i++)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6, top: 4, bottom: 4),
+                  child: ChoiceChip(
+                    label: Text(secs[i].tab, style: TextStyle(fontWeight: FontWeight.w700, color: _open == i ? Colors.white : null)),
+                    selected: _open == i,
+                    selectedColor: const Color(0xFFB5651D),
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _open = i);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final c = _keys[i].currentContext;
+                        if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .05);
+                      });
+                    },
+                  ),
+                ),
+            ]),
           ),
+        // العناصر قوائم تُفتح وتُطوى (Accordion)
+        Column(children: [
+          for (var i = 0; i < secs.length; i++)
+            Container(
+              key: _keys[i],
+              margin: const EdgeInsets.only(top: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _open == i ? const Color(0xFFB5651D) : const Color(0xFFD9DED9), width: _open == i ? 1.6 : 1),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => setState(() => _open = _open == i ? -1 : i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Row(children: [
+                      Expanded(child: Text.rich(span(secs[i].head, fs))),
+                      Icon(_open == i ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: const Color(Brand.green)),
+                    ]),
+                  ),
+                ),
+                if (_open == i)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final p in secs[i].paras)
+                        Padding(padding: const EdgeInsets.only(bottom: 2), child: SelectableText.rich(span(p, fs), textAlign: TextAlign.justify, textDirection: TextDirection.rtl)),
+                      if (i < secs.length - 1)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: () {
+                              setState(() => _open = i + 1);
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                final c = _keys[i + 1].currentContext;
+                                if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .05);
+                              });
+                            },
+                            child: Text('التالي: ${secs[i + 1].tab} ←'),
+                          ),
+                        ),
+                    ]),
+                  ),
+              ]),
+            ),
+        ]),
         const SizedBox(height: 12),
         nav(),
         const SizedBox(height: 6),

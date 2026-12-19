@@ -10,6 +10,7 @@ import 'sunnah.dart';
 import 'ask.dart';
 import 'six_books.dart';
 import 'books.dart';
+import 'bukhari_sharh.dart';
 
 /// هل المادة موجودة على الجهاز الآن؟ (قد يذكر المساعد مادة لم تصل حزمتها بعد)
 bool canOpen(Repository r, String ref) {
@@ -17,6 +18,7 @@ bool canOpen(Repository r, String ref) {
   return switch (p[0]) {
     'ayah' => p.length == 3 && r.ayahText(int.tryParse(p[1]) ?? 0, int.tryParse(p[2]) ?? 0) != null,
     'hadith' => p.length == 2 && r.hadith(p[1]) != null,
+    'bk' => p.length >= 3, // حديث من موسوعة الشرح الإيماني لصحيح البخاري: bk:الكتاب:الوحدة:الأرقام
     _ => false,
   };
 }
@@ -33,6 +35,8 @@ void openRef(BuildContext context, String ref) {
       go(context, AyahScreen(surah: int.parse(p[1]), ayah: int.parse(p[2])));
     case 'hadith':
       go(context, HadithScreen(id: p[1]));
+    case 'bk':
+      openBukhariUnit(context, int.parse(p[1]), int.parse(p[2]));
   }
 }
 
@@ -45,6 +49,7 @@ String refTitle(AppState s, String ref) {
         if (h == null) return ref;
         return '${s.repo.book(h.book).name(s.ar)} – ${digits(h.number, s.ar)}';
       }(),
+    'bk' => 'موسوعة الشرح الإيماني – الحديث ${p.length > 3 ? p[3].split('-').map((x) => digits(x, s.ar)).join(' – ') : ''}',
     _ => ref,
   };
 }

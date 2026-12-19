@@ -57,7 +57,11 @@ grep -q "مواقيت الصلاة" $OUT/1-home.xml && log "شبكة الأقس�
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 1b-home-scrolled; adb shell input swipe 540 700 540 1900 300; sleep 2; shot 1-home
 # الإصدار ٤٠ (أمر المالك ١١ ديسمبر ١٢:٣١ ص): تذييل «حول البرنامج» في أسفل الواجهة الرئيسية
 for k in 1 2 3 4 5 6; do adb shell input swipe 540 1900 540 500 250; sleep 1; done; sleep 2; shot 1c-home-bottom
-grep -q "حول البرنامج" $OUT/1c-home-bottom.xml && grep -q "جمال حجاج" $OUT/1c-home-bottom.xml && grep -q "جميع الحقوق محفوظة" $OUT/1c-home-bottom.xml && log "تذييل «حول البرنامج» في أسفل الرئيسية ✓" || { log "تذييل «حول البرنامج» لم يظهر في أسفل الرئيسية ✗"; FAIL=1; }
+# تقرير الشيخ وحيد (١٩ ديسمبر): «حول البرنامج» انتقل من أسفل الصفحات إلى صفحة «المزيد» وحدها
+grep -q "حول البرنامج" $OUT/1c-home-bottom.xml && { log "«حول البرنامج» ما زال أسفل الرئيسية ✗"; FAIL=1; } || log "«حول البرنامج» لم يعد أسفل الرئيسية ✓"
+tap_text "المزيد" 1c-home-bottom >/dev/null; sleep 3; for k in 1 2 3 4 5; do adb shell input swipe 540 1900 540 500 250; sleep 1; done; sleep 2; shot 1d-more-bottom
+grep -q "حول البرنامج" $OUT/1d-more-bottom.xml && grep -q "جميع الحقوق محفوظة" $OUT/1d-more-bottom.xml && log "«حول البرنامج» في أسفل صفحة «المزيد» ✓" || { log "«حول البرنامج» لم يظهر في «المزيد» ✗"; FAIL=1; }
+tap_text "الرئيسية" 1d-more-bottom >/dev/null; sleep 3
 # الإصدار ٣٩ (أمر المالك ١٠ ديسمبر، الصورة المعتمدة ١٢:٠١ م): زر القائمة العامة في الركن الأيسر، والأقسام تتفرّع
 # (بعد تشغيل التطبيق مباشرة قد لا تكون الرئيسية مستقرة، فيُعاد الضغط حتى ٣ مرات)
 for k in 1 2 3; do
@@ -664,6 +668,45 @@ tap_text "افتح الخريطة" 86-mosques >/dev/null; sleep 6; shot 87-map
 adb shell dumpsys window | grep -o -E "mCurrentFocus=[^ ]+ [^ ]+" | head -1 | grep -q -v "$PKG" && log "زر الخريطة فتح تطبيقاً خارجياً للخرائط ✓" || log "زر الخريطة لم يفتح تطبيق خرائط على الهاتف الافتراضي (تنبيه)"
 adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
+# ===== الإصدار ٥٣ — تقرير الشيخ وحيد (١٩ ديسمبر): شاشة الحديث في موسوعة الشرح الإيماني =====
+# ضغط عنصر يحوي نصاً بعد حذف التشكيل من نص الشاشة
+tapn(){ local xy; xy=$(python3 - "$OUT/$2.xml" "$1" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+strip=lambda s: re.sub('[\u064B-\u0652\u0670\u0640]','',s or '')
+w=sys.argv[2]
+for n in E.parse(sys.argv[1]).iter('node'):
+    t=strip(n.get('text'))+' '+strip(n.get('content-desc'))
+    if w in t and n.get('class')!='android.widget.EditText':
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+PY
+); [ -n "$xy" ] && { adb shell input tap $xy; log "ضغط «$1» عند $xy"; return 0; } || { log "لم يُعثر على «$1»"; return 1; }; }
+hasn(){ python3 - "$OUT/$2.xml" "$1" <<'PY'
+import sys,re
+s=re.sub('[\u064B-\u0652\u0670\u0640]','',open(sys.argv[1],encoding='utf-8',errors='ignore').read())
+sys.exit(0 if sys.argv[2] in s else 1)
+PY
+}
+gshot; for i in 1 2 3; do adb shell input swipe 540 1600 540 1000 300; sleep 1; done; shot 130-home
+k=0; until tapn "موسوعة الشرح الإيماني لصحيح البخاري" 130-home || [ $k -ge 4 ]; do adb shell input swipe 540 1600 540 1100 300; sleep 1; shot 130-home; k=$((k+1)); done
+sleep 4; shot 131-bk-home
+k=0; until tapn "بدء الوحي" 131-bk-home || [ $k -ge 4 ]; do adb shell input swipe 540 1600 540 1000 300; sleep 1; shot 131-bk-home; k=$((k+1)); done
+sleep 4; shot 132-bk-book
+k=0; until hasn "الحارث" 132-bk-book || [ $k -ge 30 ]; do sleep 2; shot 132-bk-book; k=$((k+1)); done
+python3 - "$OUT/132-bk-book.xml" <<'PY' && log "معاينة الفهرس تنتهي بكلمة كاملة ثم «…» ✓" || log "معاينة الفهرس: لم أتحقق من القطع (تنبيه)"
+import sys,re
+s=open(sys.argv[1],encoding='utf-8').read()
+x=[t for t in re.findall(r'(?:text|content-desc)="([^"]*…)',s)]
+sys.exit(0 if x and all(t[-2]!=' ' for t in x) else 1)
+PY
+tapn "الحارث" 132-bk-book; sleep 5; shot 133-bk-unit
+for w in "التشكيل: ظاهر" "ت+ الخط" "حفظ" "درجة الحديث: رواه البخاري" "رسالة للقلب" "معاني الكلمات"; do hasn "$w" 133-bk-unit && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }; done
+tapn "التشكيل: ظاهر" 133-bk-unit; sleep 2; shot 134-bk-plain
+grep -q "التشكيل: مخفي" $OUT/134-bk-plain.xml && grep -q "رواه البخاري" $OUT/134-bk-plain.xml && log "زر التشكيل أخفى الحركات («رواه البخاري» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
+tapn "معاني الكلمات" 134-bk-plain; sleep 3; shot 135-bk-tab
+grep -q "صلصلة الجرس" $OUT/135-bk-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
+tapn "التشكيل: مخفي" 135-bk-tab >/dev/null; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 136-bk-book-after
+grep -q "مقروء" $OUT/136-bk-book-after.xml && log "علامة «مقروء» على الحديث بعد قراءته ✓" || { log "علامة «مقروء» لم تظهر ✗"; FAIL=1; }
 # ===== نسخة الهواتف القديمة (الخفيفة) =====
 adb logcat -d > $OUT/logcat-full.txt
 if [ -f apk/lite-x86_64.apk ]; then
