@@ -25,6 +25,7 @@ import 'downloads.dart';
 import 'books.dart';
 import 'learn.dart';
 import 'zakat.dart';
+import 'ask.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {
@@ -74,32 +75,20 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     void open(Widget page) => go(context, page);
-    // شبكة الأدوات بأسلوب «إسلام بوك»: أيقونات دائرية ملوّنة، ثلاث في الصف
-    return AppPage(title: s.t('more'), subtitle: s.ar ? 'كل أدوات التطبيق في مكان واحد' : 'All the app tools in one place', icon: Icons.apps_rounded, children: [
-      SectionTitle(s.ar ? 'تعلّم دينك' : 'Learn your religion'),
+    // أمر المالك (١٩ ديسمبر ٢:١٨ م): «الغي هذه الادوات من الصفحة الأولى وضعها في الصفحة الاخيرة لا اريد ايقونات مكررة»،
+    // و(٤:٢٧ م) «لا تحذف ايقونه كتب الشيخ وحيد». فهنا ما ليس في الصفحة الأمامية فقط: كل أيقونة في مكان واحد.
+    return AppPage(title: s.t('more'), subtitle: s.ar ? 'الأدوات والكتب' : 'Tools & books', icon: Icons.apps_rounded, children: [
+      SectionTitle(s.ar ? 'أدوات' : 'Tools'),
       FeatureGrid(items: [
-        Feature(Icons.school_rounded, 0xFF0E7A45, s.ar ? 'تعلّم' : 'Learn', () => open(const LearnHubScreen(hub: 'learn')), sub: s.ar ? 'الوضوء · الفاتحة · الصلاة' : null),
-        Feature(Icons.mosque_rounded, 0xFF8A4B0F, s.ar ? 'الحج والعمرة' : 'Hajj & Umrah', () => open(const LearnHubScreen(hub: 'hajj')), sub: s.ar ? 'المناسك والأدعية' : null),
-        Feature(Icons.location_on_rounded, 0xFF1565A8, s.ar ? 'المساجد القريبة' : 'Nearby mosques', () => open(const MosquesScreen()), sub: s.ar ? 'حولك على الخريطة' : null),
-      ]),
-      SectionTitle(s.ar ? 'الصلاة والذكر' : 'Prayer & dhikr'),
-      FeatureGrid(items: [
-        Feature(Icons.access_time_filled_rounded, 0xFF0E7A45, s.t('q_prayer'), () => open(const PrayerScreen())),
-        Feature(Icons.campaign_rounded, 0xFF1565A8, s.ar ? 'الأذان' : 'Adhan', () => open(const AdhanScreen())),
-        Feature(Icons.explore_rounded, 0xFFB7791F, s.t('q_qibla'), () => open(const QiblaScreen())),
-        Feature(Icons.wb_twilight_rounded, 0xFF6A3FA0, s.ar ? 'الأذكار والأدعية' : 'Adhkar & duas', () => open(const AdhkarScreen())),
-        Feature(Icons.radio_button_checked_rounded, 0xFF0F7C7C, s.ar ? 'المسبحة الإلكترونية' : 'Tasbih', () => open(const TasbihScreen())),
-        Feature(Icons.calendar_month_rounded, 0xFF8A4B0F, s.t('q_hijri'), () => open(const HijriScreen())),
-      ]),
-      SectionTitle(s.ar ? 'مكتبتي' : 'My library'),
-      FeatureGrid(items: [
-        Feature(Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
-        Feature(Icons.favorite_rounded, 0xFFB3261E, s.t('q_fav'), () => open(const FavoritesScreen())),
-        Feature(Icons.bookmark_rounded, 0xFF16457A, s.t('q_later'), () => open(const LaterScreen())),
-        Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'التحميل دون إنترنت' : 'Offline downloads', () => open(const DownloadsScreen())),
-        Feature(Icons.calculate_rounded, 0xFF7A4A1E, s.t('zakat'), () => open(const ZakatScreen())),
+        Feature(Icons.calendar_month_rounded, 0xFF5D4037, s.t('q_hijri'), () => open(const HijriScreen())),
+        Feature(Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => open(const ZakatScreen())),
+        Feature(Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => open(const AskScreen())),
         Feature(Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+      ]),
+      SectionTitle(s.ar ? 'كتب' : 'Books'),
+      FeatureGrid(items: [
+        Feature(Icons.menu_book_rounded, 0xFF7A4A1E, 'كتب الشيخ وحيد', () => open(const WaheedBooksScreen())),
       ]),
     ]);
   }
