@@ -101,9 +101,6 @@ class MoreScreen extends StatelessWidget {
         Feature(Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
       ]),
-      // «حول البرنامج» هنا وحده (تقرير الشيخ وحيد ١٩ ديسمبر)
-      const Divider(height: 40),
-      const CreditFooter(),
     ]);
   }
 }
