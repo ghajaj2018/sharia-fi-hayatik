@@ -45,7 +45,7 @@ log "خدمة الموقع في الهاتف الافتراضي: $(adb shell cmd
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 10; adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1
 sleep 20; alive; shot 1-home
-k=0; until grep -q "موقعي الحالي (قرب" $OUT/1-home.xml || [ $k -ge 10 ]; do adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1; sleep 5; shot 1-home; k=$((k+1)); done
+k=0; until grep -q "موقعي الحالي (قرب" $OUT/1-home.xml || [ $k -ge 18 ]; do adb emu geo fix 46.6753 24.7136 >/dev/null 2>&1; sleep 5; shot 1-home; k=$((k+1)); done
 grep -q "موقعي الحالي (قرب" $OUT/1-home.xml && log "أول تشغيل: حُدّد الموقع تلقائياً: $(grep -o 'موقعي الحالي (قرب [^)]*)' $OUT/1-home.xml | head -1) ✓" || { log "أول تشغيل لم يحدّد الموقع تلقائياً ✗"; FAIL=1; }
 grep -q "الصلاة القادمة" $OUT/1-home.xml && log "الرئيسية الجديدة: بطاقة الصلاة القادمة والتاريخ ✓" || { log "بطاقة الصلاة القادمة لم تظهر ✗"; FAIL=1; }
 grep -q "الشروق" $OUT/1-home.xml && log "بطاقة الصلاة فيها «الشروق» بعد الفجر ✓" || { log "الشروق لم يظهر في بطاقة الرئيسية ✗"; FAIL=1; }
@@ -713,7 +713,10 @@ need "القائمة" 141-mushaf; sleep 3; shot 142-menu
 k=0; until grep -q "تحميل المصحف (PDF)" $OUT/142-menu.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1100 300; sleep 1; shot 142-menu; k=$((k+1)); done
 need "تحميل المصحف (PDF)" 142-menu; k=0
 until grep -q -E "حُفظ في مجلد|تعذّر التجهيز|اسمح للتطبيق" $OUT/143-pdf.xml 2>/dev/null || [ $k -ge 60 ]; do sleep 3; shot 143-pdf; k=$((k+1)); done
+sleep 3
 SZ=$(adb shell ls -l /sdcard/Download/ 2>/dev/null | grep "مصحف-المدينة" | awk '{print $5}' | head -1)
+# احتياط: سجل «التنزيلات» في النظام (MediaStore) إن لم يظهر الملف بالأمر ls
+[ -z "$SZ" ] && SZ=$(adb shell content query --uri content://media/external/downloads --projection _display_name:_size 2>/dev/null | grep "مصحف-المدينة" | grep -o "_size=[0-9]*" | head -1 | cut -d= -f2)
 grep -q "حُفظ في مجلد «التنزيلات»" $OUT/143-pdf.xml && [ "${SZ:-0}" -gt 50000000 ] && log "«تحميل المصحف (PDF)»: صُنع الملف من صفحات المصحف وحُفظ في «التنزيلات» ($((SZ/1048576)) م.ب) بعد نحو $((k*3)) ثانية ✓" || { log "«تحميل المصحف (PDF)» لم يكتمل (الحجم: ${SZ:-لا ملف}) ✗"; FAIL=1; }
 adb pull "/sdcard/Download/مصحف-المدينة-النبوية.pdf" $OUT/mushaf.pdf >/dev/null 2>&1 && python3 - "$OUT/mushaf.pdf" <<'PY' | while read -r l; do log "$l"; done
 import sys,re

@@ -95,7 +95,8 @@ class MoreScreen extends StatelessWidget {
         (Icons.bookmark_rounded, 0xFF6D4C41, s.t('q_later'), () => open(const LaterScreen())),
       ]),
       const SizedBox(height: 14),
-      homeHead(s.t('settings')),
+      // العنوان للعين فقط: حتى لا يُخلط بأيقونة «الإعدادات» تحته عند الضغط بالاسم
+      ExcludeSemantics(child: homeHead(s.t('settings'))),
       homeGrid([
         (Icons.settings_rounded, 0xFF546E7A, s.t('settings'),
             () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
