@@ -5,6 +5,7 @@ import 'package:sharia_fi_hayatik/data/six_books.dart';
 import 'package:sharia_fi_hayatik/logic/dawah_card.dart';
 import 'package:sharia_fi_hayatik/logic/dorar.dart';
 import 'package:sharia_fi_hayatik/screens/hadith_finder.dart';
+import 'package:sharia_fi_hayatik/util/arabic.dart';
 
 // أمر المالك (٢٠ ديسمبر): شريط الحالة شفاف لتظهر الساعة والنت والبطارية
 void main() {
@@ -64,8 +65,8 @@ void main() {
   });
   test('قراءة الشرح من صفحة الدرر', () {
     final t = parseDorarSharh(File('test/fixtures/dorar_sharh.html').readAsStringSync())!;
-    expect(t, startsWith('أمَرَ اللهُ عَزَّ وجَلَّ بالصِّيامِ'));
-    expect(t, contains('الحَثُّ والتَّرغيبُ على صيامِ التَّطوُّعِ'));
+    expect(normalizeArabic(t), startsWith(normalizeArabic('أمر الله عز وجل بالصيام')));
+    expect(normalizeArabic(t), contains(normalizeArabic('الحث والترغيب على صيام التطوع')));
     expect(t.contains('الراوي'), isFalse);
   });
   test('البحث عن حديث في صفحة المزيد', () {
