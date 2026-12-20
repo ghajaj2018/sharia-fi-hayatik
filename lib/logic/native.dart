@@ -41,6 +41,9 @@ class NativeBridge {
   /// «تحميل المصحف PDF»: حفظ الملف في «التنزيلات» (يعيد رابطه، أو 'perm' إن طُلب إذن التخزين)، ثم فتحه أو مشاركته.
   static Future<String?> pdfSave(String path, String name) async => _call<String>('pdfSave', {'path': path, 'name': name});
   static Future<bool> pdfOpen(String uri) async => await _call<bool>('pdfOpen', {'uri': uri}) ?? false;
+  // البطاقات الدعوية: حفظ الصورة في معرض الهاتف ثم مشاركتها
+  static Future<String?> imageSave(String path, String name) async => _call<String>('imageSave', {'path': path, 'name': name});
+  static Future<bool> imageShare(String uri) async => await _call<bool>('imageShare', {'uri': uri}) ?? false;
   static Future<bool> pdfShare(String uri) async => await _call<bool>('pdfShare', {'uri': uri}) ?? false;
   static Future<void> recitationKeep(bool on, [String title = '']) async => _call('recitationKeep', {'on': on, 'title': title});
   /// يُستدعى حين يضغط المستخدم «إيقاف التلاوة» في الإشعار.

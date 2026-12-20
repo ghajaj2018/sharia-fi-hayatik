@@ -548,6 +548,15 @@ PY
   [ -n "$xy" ] && { adb shell input tap $xy; sleep 5; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
 homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
 grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إنترنت" $OUT/g1.xml && log "صف «مكتبتي» في «المزيد» ✓" || { log "صف «مكتبتي» لم يظهر في «المزيد» ✗"; FAIL=1; }
+# ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
+more "بطاقات دعوية" 49-cards
+grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
+tap_text "صحيح مسلم ١١٥٣" 49-cards >/dev/null; sleep 6; shot 49b-card; alive
+grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة تُفتح وفيها «مشاركة البطاقة» ✓" || { log "البطاقة لم تُفتح ✗"; FAIL=1; }
+grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml && log "حديث الصحيحين: «رواه البخاري ٢٨٤٠ ومسلم ١١٥٣» ✓" || { log "نسبة الحديث إلى الصحيحين لم تظهر ✗"; FAIL=1; }
+tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
+adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"

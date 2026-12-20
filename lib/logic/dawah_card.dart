@@ -1,0 +1,118 @@
+// البطاقات الدعوية (أمر المالك ٢٠ ديسمبر ٢٠٢٦): «اريد البطاقات الدعوية مثل هذا يذكر رقم الحديث ومن اي كتاب البخاري او مسلم».
+// النص يُؤخذ حرفياً من الحديث في التطبيق (قول النبي ﷺ بين علامتي التنصيص)، ولا يُكتب شيء من عندنا.
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import '../data/six_books.dart';
+import '../util/arabic.dart';
+
+/// اسم خط البطاقات في pubspec: يُبدَّل ملفه وحده إذا وصل إذن خط «الجزيرة».
+const cardFontFamily = 'CardFont';
+
+/// ألوان البطاقة كما في بطاقات المالك.
+const cardBlack = 0xFF000000, cardRed = 0xFFC00000, cardGreen = 0xFF11751A;
+
+/// قطعة من نص البطاقة بلونها.
+typedef CardPiece = ({String text, int color});
+
+/// قول النبي ﷺ من نص الحديث: من أول علامة تنصيص إلى آخرها، وتصير العلامات «».
+/// وإن لم توجد علامات تنصيص يُرجَع null (فلا يُكتب «قال رسول الله ﷺ» على ما ليس من قوله).
+String? prophetWords(String text) {
+  final t = text.replaceAll('\u200f', '').replaceAll('\u200e', '');
+  final a = t.indexOf('"'), b = t.lastIndexOf('"');
+  if (a < 0 || b <= a) return null;
+  var s = t.substring(a, b + 1);
+  var open = true;
+  s = s.replaceAllMapped(RegExp('"'), (_) {
+    final r = open ? '«' : '»';
+    open = !open;
+    return r;
+  });
+  s = s
+      .replaceAll(RegExp(r'«\s+'), '«')
+      .replaceAll(RegExp(r'\s+»'), '»')
+      .replaceAll(RegExp(r'\s*\.\s*'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return s.length < 4 ? null : s;
+}
+
+/// قاعدة الألوان الثابتة: أول كلمة بالأسود، ثم الكلمات المهمة بعدها بالأحمر، والوسط بالأسود، وآخر الحديث بالأخضر.
+List<CardPiece> colorize(String s) {
+  final w = s.split(' ').where((x) => x.isNotEmpty).toList();
+  if (w.length < 4) return [(text: s, color: cardBlack)];
+  final n = w.length;
+  final redFrom = 1, redTo = 1 + (n * .25).ceil().clamp(1, 4);
+  final greenFrom = n - (n * .3).ceil().clamp(2, 6);
+  int colorOf(int i) => i >= greenFrom ? cardGreen : (i >= redFrom && i < redTo ? cardRed : cardBlack);
+  final out = <CardPiece>[];
+  for (var i = 0; i < n; i++) {
+    final c = colorOf(i);
+    final word = i == n - 1 ? w[i] : '${w[i]} ';
+    if (out.isNotEmpty && out.last.color == c) {
+      out[out.length - 1] = (text: out.last.text + word, color: c);
+    } else {
+      out.add((text: word, color: c));
+    }
+  }
+  return out;
+}
+
+/// ترقيم صحيح مسلم المعروف (محمد فؤاد عبد الباقي)، لأن ترقيم الملف متسلسل.
+class MuslimNumbers {
+  static Map<String, int>? _m;
+  static Future<void> load() async {
+    if (_m != null) return;
+    try {
+      final j = jsonDecode(await rootBundle.loadString('assets/data/muslim_abdulbaqi.json')) as Map<String, dynamic>;
+      _m = {for (final e in j.entries) e.key: (e.value as num).toInt()};
+    } catch (_) {
+      _m = {};
+    }
+  }
+
+  static String of(String internal) => '${_m?[internal] ?? internal}';
+}
+
+/// الرقم الذي يُكتب على البطاقة.
+String displayNumber(String book, String number) => book == 'muslim' ? MuslimNumbers.of(number) : number;
+
+String _skeleton(String s) => normalizeArabic(s).replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// هل الحديث في الصحيح الآخر أيضاً؟ (أمر الشيخ وحيد: «وإن كان فيهما فاكتب رواه البخاري ومسلم»)
+/// يُقارن قول النبي ﷺ بكلماته: ٨٥٪ منها على الأقل في حديث واحد من الكتاب الآخر، وست كلمات فأكثر.
+Future<SixHadith?> twinInOtherSahih(SixHadith h) async {
+  if (h.book != 'bukhari' && h.book != 'muslim') return null;
+  final pw = prophetWords(h.matn);
+  if (pw == null) return null;
+  final words = _skeleton(pw).split(' ').where((x) => x.length > 1).toSet();
+  if (words.length < 6) return null;
+  final all = await LocalSixBooks.all();
+  if (all == null) return null;
+  final other = h.book == 'bukhari' ? 'muslim' : 'bukhari';
+  SixHadith? best;
+  var bestScore = 0.0;
+  for (final x in all) {
+    if (x.$1 != other) continue;
+    final sk = ' ${_skeleton(x.$3)} ';
+    var hit = 0;
+    for (final w in words) {
+      if (sk.contains(' $w ')) hit++;
+    }
+    final sc = hit / words.length;
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = SixHadith(x.$1, other == 'bukhari' ? 'صحيح البخاري' : 'صحيح مسلم', x.$2, x.$3, x.$4);
+    }
+  }
+  return bestScore >= .85 ? best : null;
+}
+
+/// سطر المصدر في أسفل البطاقة.
+String sourceLine(SixHadith h, SixHadith? twin) {
+  String n(SixHadith x) => digits(displayNumber(x.book, x.number), true);
+  if (twin != null) {
+    final b = h.book == 'bukhari' ? h : twin, m = h.book == 'bukhari' ? twin : h;
+    return 'رواه البخاري ${n(b)} ومسلم ${n(m)}';
+  }
+  return '${h.bookAr} ${n(h)}';
+}

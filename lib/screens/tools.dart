@@ -26,6 +26,7 @@ import 'books.dart';
 import 'learn.dart';
 import 'zakat.dart';
 import 'ask.dart';
+import 'dawah_cards.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {
@@ -85,6 +86,11 @@ class MoreScreen extends StatelessWidget {
         (Icons.percent_rounded, 0xFFAD1457, s.ar ? 'حاسبة الزكاة' : 'Zakat', () => open(const ZakatScreen())),
         (Icons.edit_note_rounded, 0xFF283593, s.t('writeQ'), () => open(const AskScreen())),
         (Icons.download_for_offline_rounded, 0xFF37474F, s.ar ? 'التحميل دون إنترنت' : 'Offline', () => open(const DownloadsScreen())),
+      ]),
+      const SizedBox(height: 8),
+      // أمر المالك (٢٠ ديسمبر): «بطاقات دعوية» بشكل بطاقاته
+      homeGrid([
+        (Icons.style_rounded, 0xFF11751A, s.ar ? 'بطاقات دعوية' : 'Dawah cards', () => open(const DawahCardsScreen())),
       ]),
       const SizedBox(height: 14),
       homeHead(s.ar ? 'مكتبتي' : 'My library'),

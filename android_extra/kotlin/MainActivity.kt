@@ -60,6 +60,8 @@ class MainActivity : FlutterActivity() {
                     // «تحميل المصحف PDF» (أمر المالك ١٩ ديسمبر)
                     "pdfSave" -> result.success(PdfSaver.save(this, call.argument<String>("path") ?: "", call.argument<String>("name") ?: "mushaf.pdf"))
                     "pdfOpen" -> result.success(PdfSaver.open(this, call.argument<String>("uri") ?: ""))
+                    "imageSave" -> result.success(ImageSaver.save(this, call.argument<String>("path") ?: "", call.argument<String>("name") ?: "card.png"))
+                    "imageShare" -> result.success(ImageSaver.share(this, call.argument<String>("uri") ?: ""))
                     "pdfShare" -> result.success(PdfSaver.share(this, call.argument<String>("uri") ?: ""))
                     "shareText" -> {
                         val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
