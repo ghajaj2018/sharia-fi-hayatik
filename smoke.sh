@@ -550,8 +550,11 @@ homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; mo
 grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إنترنت" $OUT/g1.xml && log "صف «مكتبتي» في «المزيد» ✓" || { log "صف «مكتبتي» لم يظهر في «المزيد» ✗"; FAIL=1; }
 # ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
 more "بطاقات دعوية" 49-cards
+# تحميل الكتب الستة أول مرة يأخذ ثواني: ننتظر ظهور الأمثلة
+for i in 1 2 3 4 5 6 7 8; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
 grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
 tap_text "صحيح مسلم ١١٥٣" 49-cards >/dev/null; sleep 6; shot 49b-card; alive
+for i in 1 2 3 4 5 6; do grep -q "مشاركة البطاقة" $OUT/49b-card.xml && grep -q "رواه البخاري" $OUT/49b-card.xml && break; sleep 4; shot 49b-card; done
 grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة تُفتح وفيها «مشاركة البطاقة» ✓" || { log "البطاقة لم تُفتح ✗"; FAIL=1; }
 grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml && log "حديث الصحيحين: «رواه البخاري ٢٨٤٠ ومسلم ١١٥٣» ✓" || { log "نسبة الحديث إلى الصحيحين لم تظهر ✗"; FAIL=1; }
 tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved

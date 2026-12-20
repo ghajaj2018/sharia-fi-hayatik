@@ -78,6 +78,8 @@ String displayNumber(String book, String number) => book == 'muslim' ? MuslimNum
 
 String _skeleton(String s) => normalizeArabic(s).replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
+final _sk = <String, List<((String, String, String, List<(String, String)>, String), String)>>{};
+
 /// هل الحديث في الصحيح الآخر أيضاً؟ (أمر الشيخ وحيد: «وإن كان فيهما فاكتب رواه البخاري ومسلم»)
 /// يُقارن قول النبي ﷺ بكلماته: ٨٥٪ منها على الأقل في حديث واحد من الكتاب الآخر، وست كلمات فأكثر.
 Future<SixHadith?> twinInOtherSahih(SixHadith h) async {
@@ -89,11 +91,11 @@ Future<SixHadith?> twinInOtherSahih(SixHadith h) async {
   final all = await LocalSixBooks.all();
   if (all == null) return null;
   final other = h.book == 'bukhari' ? 'muslim' : 'bukhari';
+  // هياكل نصوص الكتاب الآخر تُحسب مرة واحدة ثم تُحفظ (أسرع في المرات التالية)
+  final sks = _sk[other] ??= [for (final x in all) if (x.$1 == other) (x, ' ${_skeleton(x.$3)} ')];
   SixHadith? best;
   var bestScore = 0.0;
-  for (final x in all) {
-    if (x.$1 != other) continue;
-    final sk = ' ${_skeleton(x.$3)} ';
+  for (final (x, sk) in sks) {
     var hit = 0;
     for (final w in words) {
       if (sk.contains(' $w ')) hit++;
