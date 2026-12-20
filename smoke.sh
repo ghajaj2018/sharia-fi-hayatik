@@ -287,7 +287,10 @@ need "إنما الأعمال بالنيات" 14c-six; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 1; shot 14d-results; RES=$(grep -o -E "النتائج: [^\"]+|يحتاج اتصال|تعذّر البحث" $OUT/14d-results.xml | head -1); k=$((k+1)); done
 echo "$RES" | grep -q "النتائج" && ! echo "$RES" | grep -q -E ": [٠0]$" && log "البحث في الكتب الستة يعمل، $RES ✓" || { log "البحث في الكتب الستة لم يُظهر نتائج ($RES) ✗"; FAIL=1; }
 [ $FAIL = 1 ] && { adb logcat -d | grep -E "SIX_BOOKS_ERROR|flutter" | tail -20 | while read -r l; do log "  $l"; done; }
-need "صحيح البخاري – حديث رقم" 14d-results; sleep 4; shot 14e-hadith
+# تقرير المتابعة (٢١ ديسمبر): بطاقة المعاينة تعرض مطلع المتن ودرجته ومصدره
+grep -q "رواه البخاري ١" $OUT/14d-results.xml && ! grep -q "صحيح البخاري – حديث رقم" $OUT/14d-results.xml && log "بطاقة المعاينة: المتن و«رواه البخاري ١» بدل الرقم المجرد ✓" || { log "بطاقة المعاينة لم تُظهر المتن ومصدره ✗"; FAIL=1; }
+grep -q "صحيح" $OUT/14d-results.xml && log "بطاقة المعاينة فيها درجة الحديث «صحيح» ✓" || { log "درجة الحديث لم تظهر في المعاينة ✗"; FAIL=1; }
+need "رواه البخاري ١" 14d-results; sleep 4; shot 14e-hadith
 grep -q "تحقق في الدرر السنية" $OUT/14e-hadith.xml && log "صفحة الحديث تفتح بالمتن وزر التحقق ✓" || { log "صفحة الحديث لم تفتح ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; alive
@@ -318,18 +321,22 @@ s=re.sub('[\u064B-\u0652\u0670\u0640]','',open(sys.argv[1],encoding='utf-8',erro
 sys.exit(0 if sys.argv[2] in s else 1)
 PY
 }
-for w in "التشكيل: ظاهر" "ت+ الخط" "حفظ"; do hasn "$w" 30d-next && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }; done
+for w in "الخط والتشكيل" "حفظ" "مشاركة" "المزيد"; do hasn "$w" 30d-next && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }; done
 cp $OUT/30d-next.xml $OUT/30d3-tabs.xml
 for w in "درجة الحديث: رواه البخاري" "رسالة للقلب" "معاني الكلمات"; do
   k=0; until hasn "$w" 30d3-tabs || [ $k -ge 3 ]; do adb shell input swipe 540 1500 540 1000 400; sleep 2; shot 30d3-tabs; k=$((k+1)); done
   hasn "$w" 30d3-tabs && log "شاشة الحديث فيها «$w» ✓" || { log "شاشة الحديث ليس فيها «$w» ✗"; FAIL=1; }
 done
-tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null || { adb shell input swipe 540 700 540 1700 300; sleep 2; shot 30d3-tabs; tap_text "التشكيل: ظاهر" 30d3-tabs >/dev/null; }
-sleep 2; shot 30h-plain
-grep -q "التشكيل: مخفي" $OUT/30h-plain.xml && grep -q "حدثنا عبد الله بن يوسف" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («حدثنا عبد الله بن يوسف» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
+# تقرير المتابعة (٢١ ديسمبر): التشكيل في لوحة «الخط والتشكيل»
+tap_text "الخط والتشكيل" 30d3-tabs >/dev/null || { adb shell input swipe 540 700 540 1700 300; sleep 2; shot 30d3-tabs; tap_text "الخط والتشكيل" 30d3-tabs >/dev/null; }
+sleep 2; shot 30h0-sheet
+grep -q "إظهار التشكيل" $OUT/30h0-sheet.xml && grep -q "تكبير الخط" $OUT/30h0-sheet.xml && log "لوحة «الخط والتشكيل» فيها إظهار التشكيل وتكبير الخط ✓" || { log "لوحة «الخط والتشكيل» لم تظهر ✗"; FAIL=1; }
+tap_text "إظهار التشكيل" 30h0-sheet >/dev/null; sleep 1; adb shell input keyevent 4; sleep 2
+shot 30h-plain
+grep -q "حدثنا عبد الله بن يوسف" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («حدثنا عبد الله بن يوسف» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
 tap_exact "معاني الكلمات" 30h-plain >/dev/null || tap_text "معاني الكلمات" 30h-plain >/dev/null; sleep 3; shot 30i-tab
 grep -q "صلصلة الجرس" $OUT/30i-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
-tap_text "التشكيل: مخفي" 30i-tab >/dev/null; sleep 1
+tap_text "الخط والتشكيل" 30i-tab >/dev/null; sleep 2; shot 30i2-sheet; tap_text "إظهار التشكيل" 30i2-sheet >/dev/null; sleep 1; adb shell input keyevent 4; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30d2-index
 grep -q "مقروء" $OUT/30d2-index.xml && log "علامة «مقروء» على الأحاديث المقروءة في الفهرس ✓" || { log "علامة «مقروء» لم تظهر ✗"; FAIL=1; }
 tap_text "اقرأ الكتاب متصلاً" 30d2-index >/dev/null; sleep 4; shot 30g-read
@@ -549,21 +556,12 @@ PY
 homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
 grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إنترنت" $OUT/g1.xml && log "صف «مكتبتي» في «المزيد» ✓" || { log "صف «مكتبتي» لم يظهر في «المزيد» ✗"; FAIL=1; }
 # ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
-more "بطاقات دعوية" 49-cards
-# تحميل الكتب الستة أول مرة يأخذ ثواني: ننتظر ظهور الأمثلة
-for i in 1 2 3 4 5 6 7 8; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
-grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
-tap_text "صحيح مسلم ١١٥٣" 49-cards >/dev/null; sleep 6; shot 49b-card; alive
-for i in 1 2 3 4 5 6; do grep -q "مشاركة البطاقة" $OUT/49b-card.xml && grep -q "رواه البخاري" $OUT/49b-card.xml && break; sleep 4; shot 49b-card; done
-grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة تُفتح وفيها «مشاركة البطاقة» ✓" || { log "البطاقة لم تُفتح ✗"; FAIL=1; }
-grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml && log "حديث الصحيحين: «رواه البخاري ٢٨٤٠ ومسلم ١١٥٣» ✓" || { log "نسبة الحديث إلى الصحيحين لم تظهر ✗"; FAIL=1; }
-tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
-adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
-adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+# أمر المالك (٢١ ديسمبر): «لا يتم تنزيل أي بطاقة دعوية بهذا الخط» — القسم موقوف حتى يصل الخط المعتمد
 # ===== البحث عن حديث (أوامر الشيخ وحيد ٢٠ ديسمبر) =====
 more "البحث عن حديث" 49e-finder
 grep -q "ابحث عن الحديث" $OUT/49e-finder.xml && log "شاشة «البحث عن حديث» تُفتح ✓" || { log "شاشة «البحث عن حديث» لم تُفتح ✗"; FAIL=1; }
-adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2; shot 49f-more
+grep -q "البحث عن حديث" $OUT/49f-more.xml && ! grep -q "بطاقات دعوية" $OUT/49f-more.xml && log "«بطاقات دعوية» موقوفة في «المزيد» حتى يصل الخط المعتمد ✓" || { log "«بطاقات دعوية» ما زالت ظاهرة أو «المزيد» لم يظهر ✗"; FAIL=1; }
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"

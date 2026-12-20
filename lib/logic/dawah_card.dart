@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import '../data/six_books.dart';
 import '../util/arabic.dart';
 
+/// أمر المالك (٢١ ديسمبر ٢٠٢٦ ١:٠٣ ص): «الآن توقف لا يتم تنزيل أي بطاقة دعوية بهذا الخط» —
+/// البطاقات المصوّرة مغلقة حتى يصل الخط المعتمد (خط «الجزيرة» بإذن صاحبه)، ثم تُفتح بتغيير هذا السطر.
+const cardsEnabled = false;
+
 /// اسم خط البطاقات في pubspec: يُبدَّل ملفه وحده إذا وصل إذن خط «الجزيرة».
 const cardFontFamily = 'CardFont';
 
@@ -34,6 +38,13 @@ String? prophetWords(String text) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   return s.length < 4 ? null : s;
+}
+
+/// قول النبي ﷺ من نص فيه «» (مثل متون موسوعة الشيخ): من أول « إلى آخر ».
+String? matnWords(String text) {
+  final a = text.indexOf('«'), b = text.lastIndexOf('»');
+  if (a < 0 || b <= a) return null;
+  return text.substring(a, b + 1).replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 /// قاعدة الألوان الثابتة: أول كلمة بالأسود، ثم الكلمات المهمة بعدها بالأحمر، والوسط بالأسود، وآخر الحديث بالأخضر.

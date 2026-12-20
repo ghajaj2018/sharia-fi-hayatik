@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../logic/dawah_card.dart' show prophetWords, displayNumber, MuslimNumbers;
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,6 +38,7 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
   void _run() {
     _t?.cancel();
     _t = Timer(const Duration(milliseconds: 400), () async {
+      await MuslimNumbers.load(); // ترقيم مسلم المعروف في بطاقات المعاينة
       final q = _q.text.trim();
       if (q.length < 2) {
         setState(() => rows = null);
@@ -125,11 +127,23 @@ class _SixBooksScreenState extends State<SixBooksScreen> {
                 onTap: () => go(context, SixHadithScreen(h: h)),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
+                  // تقرير المتابعة (٢١ ديسمبر): معاينة مطلع المتن ودرجته ومصدره، لا السند ولا الرقم المجرد
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('${h.bookAr} – ${s.ar ? 'حديث رقم' : 'No.'} ${digits(h.number, s.ar)}',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(Brand.goldText))),
-                    const SizedBox(height: 4),
-                    Text(h.matn, maxLines: 4, overflow: TextOverflow.ellipsis, textDirection: TextDirection.rtl, style: quranStyle(18, context)),
+                    Text(prophetWords(h.matn) ?? h.matn, maxLines: 3, overflow: TextOverflow.ellipsis, textDirection: TextDirection.rtl, style: quranStyle(18, context)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      if (listGrade(h) case (final g, final ok))
+                        Container(
+                          margin: const EdgeInsetsDirectional.only(end: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                          decoration: BoxDecoration(color: ok ? const Color(0x1F2E7D5B) : const Color(0x1FC00000), borderRadius: BorderRadius.circular(10)),
+                          child: Text(g, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ok ? const Color(Brand.green) : const Color(0xFFC00000))),
+                        ),
+                      Expanded(
+                        child: Text('${s.ar ? 'رواه' : ''} ${h.bookAr.replaceFirst(RegExp('^(صحيح|سنن|جامع) '), '')} ${digits(displayNumber(h.book, h.number), s.ar)}',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(Brand.goldText))),
+                      ),
+                    ]),
                   ]),
                 ),
               ),
@@ -279,4 +293,21 @@ class _SixHadithScreenState extends State<SixHadithScreen> {
         ),
     ]);
   }
+}
+
+
+/// درجة الحديث المختصرة لبطاقة المعاينة: الصحيحان «صحيح»، وغيرهما حكم الألباني إن وُجد.
+(String, bool)? listGrade(SixHadith h) {
+  if (h.book == 'bukhari' || h.book == 'muslim') return ('صحيح', true);
+  final al = h.grades.where((g) => g.$1.startsWith('Al-Albani')).map((g) => g.$2.toLowerCase()).toList();
+  if (al.isEmpty) return null;
+  final a = al.first;
+  if (RegExp('mawdu|fabricat').hasMatch(a)) return ('موضوع', false);
+  if (RegExp('munkar').hasMatch(a)) return ('منكر', false);
+  if (RegExp('shadh').hasMatch(a)) return ('شاذ', false);
+  if (RegExp('daif|da.if|weak').hasMatch(a)) return ('ضعيف', false);
+  if (a.contains('hasan') && a.contains('sahih')) return ('حسن صحيح', true);
+  if (a.contains('sahih')) return ('صحيح', true);
+  if (a.contains('hasan')) return ('حسن', true);
+  return null;
 }

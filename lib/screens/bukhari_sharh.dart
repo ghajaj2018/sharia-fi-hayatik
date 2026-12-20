@@ -7,6 +7,8 @@ import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 import '../logic/native.dart';
+import '../logic/dawah_card.dart' show cardsEnabled, matnWords;
+import 'dawah_cards.dart' show DawahCardScreen;
 
 /// ألوان ملفات الشيخ نفسها: أزرق العناوين، والأحمر، وأخضر المتن.
 const _navy = Color(0xFF1B365D), _red = Color(0xFF7A1C24), _green = Color(0xFF0F3D2E), _ink = Color(0xFF1E242B);
@@ -572,41 +574,100 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     Widget nav() => Row(children: [
           if (unit > 0) OutlinedButton.icon(onPressed: () => _go(-1), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('السابق')),
           const Spacer(),
-          IconButton(tooltip: 'نسخ', onPressed: copyMenu, icon: const Icon(Icons.copy_rounded)),
-          const Spacer(),
           if (units != null && unit < units!.length - 1) OutlinedButton.icon(onPressed: () => _go(1), icon: const Icon(Icons.arrow_back_rounded), label: const Text('التالي')),
         ]);
 
-    Widget chip(String label, IconData icon, VoidCallback onTap, {bool on = false}) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
-          child: ActionChip(
-            avatar: Icon(icon, size: 17, color: on ? Colors.white : const Color(Brand.green)),
-            label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : null)),
-            backgroundColor: on ? const Color(Brand.green) : null,
-            onPressed: onTap,
+    // تقرير المتابعة (٢١ ديسمبر) — «تخفيف الازدحام البصري»: شريط هادئ من أربعة أزرار بدل الأزرار الكثيرة،
+    // و«الخط والتشكيل» تفتح لوحة صغيرة، و«المزيد» فيه النسخ بأنواعه.
+    Widget tbtn(String label, IconData icon, VoidCallback onTap, {bool on = false}) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 22, color: const Color(Brand.green)),
+                const SizedBox(height: 2),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: const Color(Brand.green))),
+              ]),
+            ),
+          ),
+        );
+
+    void fontSheet() => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => StatefulBuilder(builder: (c, set) {
+            final t = s.prefs.getBool('bk_tashkeel') ?? true;
+            final f = s.prefs.getDouble('bk_fs') ?? 18;
+            void fsTo(double v) {
+              s.prefs.setDouble('bk_fs', v.clamp(16, 23));
+              set(() {});
+              setState(() {});
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('الخط والتشكيل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  SwitchListTile(
+                    title: const Text('إظهار التشكيل'),
+                    value: t,
+                    onChanged: (v) {
+                      s.prefs.setBool('bk_tashkeel', v);
+                      set(() {});
+                      setState(() {});
+                    },
+                  ),
+                  Row(children: [
+                    const Expanded(child: Text('حجم الخط')),
+                    IconButton(tooltip: 'تصغير الخط', onPressed: f <= 16 ? null : () => fsTo(f - 1), icon: const Icon(Icons.remove_circle_outline_rounded)),
+                    Text(digits(f.round(), true), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    IconButton(tooltip: 'تكبير الخط', onPressed: f >= 23 ? null : () => fsTo(f + 1), icon: const Icon(Icons.add_circle_outline_rounded)),
+                  ]),
+                ]),
+              ),
+            );
+          }),
+        );
+
+    void shareSheet() => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('مشاركة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              // «مشاركة كصورة» (تقرير المتابعة، التوصية ١) تظهر حين تُفتح البطاقات بالخط المعتمد
+              if (cardsEnabled && isHadith && matnWords(matn(true)) != null)
+                ListTile(leading: const Icon(Icons.image_rounded, color: Color(0xFF11751A)), title: const Text('مشاركة كصورة'), subtitle: const Text('بطاقة فيها الحديث وتخريجه واسم التطبيق'), onTap: () {
+                  Navigator.pop(c);
+                  go(context, DawahCardScreen(words: matnWords(matn(true))!, source: 'صحيح البخاري ${_numsAr(row!.nums)}'));
+                }),
+              ListTile(leading: const Icon(Icons.short_text_rounded), title: const Text('مشاركة كنص'), onTap: () {
+                Navigator.pop(c);
+                final t = isHadith ? matn(tashkeel) : all(tashkeel);
+                NativeBridge.shareText('$t\n\n$cite');
+              }),
+            ]),
           ),
         );
 
     final fav = favRef != null && s.isFav(favRef);
-    final tools = Wrap(children: [
-      chip(tashkeel ? 'التشكيل: ظاهر' : 'التشكيل: مخفي', Icons.text_format_rounded, () {
-        s.prefs.setBool('bk_tashkeel', !tashkeel);
-        setState(() {});
-      }, on: tashkeel),
-      chip('ت+ الخط', Icons.format_size_rounded, () {
-        s.prefs.setDouble('bk_fs', fs >= 23 ? 16 : fs + 2);
-        setState(() {});
-      }),
-      if (favRef != null)
-        chip(fav ? 'محفوظ' : 'حفظ', fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, () {
-          final added = s.toggleFav(favRef);
-          toast(context, added ? 'حُفظ في «المفضلة»' : 'أُزيل من «المفضلة»');
-        }, on: fav),
-      chip('مشاركة', Icons.share_rounded, () {
-        final t = isHadith ? matn(tashkeel) : all(tashkeel);
-        NativeBridge.shareText('$t\n\n$cite');
-      }),
-    ]);
+    final tools = Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x1F2E7D5B))),
+      child: Row(children: [
+        tbtn('الخط والتشكيل', Icons.text_fields_rounded, fontSheet),
+        if (favRef != null)
+          tbtn(fav ? 'محفوظ' : 'حفظ', fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, () {
+            final added = s.toggleFav(favRef);
+            toast(context, added ? 'حُفظ في «المفضلة»' : 'أُزيل من «المفضلة»');
+          }, on: fav),
+        tbtn('مشاركة', Icons.share_rounded, shareSheet),
+        tbtn('المزيد', Icons.more_horiz_rounded, copyMenu),
+      ]),
+    );
 
     return AppPage(title: title, subtitle: b?.title, icon: Icons.menu_book_rounded, children: [
       if (err != null) Padding(padding: const EdgeInsets.all(20), child: Text('تعذّر فتح الكتاب: $err', textAlign: TextAlign.center)),
@@ -645,8 +706,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                       ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    TextButton.icon(onPressed: () => copy(matn(tashkeel), 'متن الحديث'), icon: const Icon(Icons.copy_rounded, size: 17), label: const Text('نسخ المتن')),
+
                   ]),
                 ),
             ]),

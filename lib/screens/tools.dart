@@ -27,6 +27,7 @@ import 'learn.dart';
 import 'zakat.dart';
 import 'ask.dart';
 import 'dawah_cards.dart';
+import '../logic/dawah_card.dart' show cardsEnabled;
 import 'hadith_finder.dart';
 
 // ========== المكتبة ==========
@@ -93,7 +94,8 @@ class MoreScreen extends StatelessWidget {
       homeGrid([
         // أوامر الشيخ وحيد (٢٠ ديسمبر): البحث عن حديث بترتيب الكتب، ونسبته، وحكمه، وشرحه علمياً أو إيمانياً
         (Icons.manage_search_rounded, 0xFF1565C0, s.ar ? 'البحث عن حديث' : 'Find a hadith', () => open(const HadithFinderScreen())),
-        (Icons.style_rounded, 0xFF11751A, s.ar ? 'بطاقات دعوية' : 'Dawah cards', () => open(const DawahCardsScreen())),
+        // البطاقات الدعوية مغلقة حتى يصل الخط المعتمد (أمر المالك ٢١ ديسمبر)
+        if (cardsEnabled) (Icons.style_rounded, 0xFF11751A, s.ar ? 'بطاقات دعوية' : 'Dawah cards', () => open(const DawahCardsScreen())),
       ]),
       const SizedBox(height: 14),
       homeHead(s.ar ? 'مكتبتي' : 'My library'),

@@ -123,8 +123,10 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
 
 /// شاشة البطاقة الواحدة: البطاقة، ثم «مشاركة البطاقة» و«حفظ في الهاتف».
 class DawahCardScreen extends StatefulWidget {
-  final SixHadith h;
-  const DawahCardScreen({super.key, required this.h});
+  /// حديث من الكتب الستة، أو نص جاهز ومصدره (من «مشاركة كصورة» في شاشات الحديث)
+  final SixHadith? h;
+  final String? words, source;
+  const DawahCardScreen({super.key, this.h, this.words, this.source});
   @override
   State<DawahCardScreen> createState() => _DawahCardScreenState();
 }
@@ -139,7 +141,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
     super.initState();
     () async {
       await MuslimNumbers.load();
-      final t = await twinInOtherSahih(widget.h);
+      final t = widget.h == null ? null : await twinInOtherSahih(widget.h!);
       if (mounted) {
         setState(() {
           _twin = t;
@@ -158,7 +160,8 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/dawah_card.png');
     await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
-    final name = 'بطاقة-${widget.h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(widget.h.book, widget.h.number)}.png';
+    final h = widget.h;
+    final name = h == null ? 'بطاقة-حديث-${DateTime.now().millisecondsSinceEpoch}.png' : 'بطاقة-${h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(h.book, h.number)}.png';
     return NativeBridge.imageSave(f.path, name);
   }
 
@@ -184,12 +187,14 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pw = prophetWords(widget.h.matn) ?? widget.h.matn;
+    final h = widget.h;
+    final pw = widget.words ?? (prophetWords(h!.matn) ?? h.matn);
+    final src = widget.source ?? sourceLine(h!, _twin);
     return AppPage(title: 'بطاقة دعوية', icon: Icons.style_rounded, children: [
       if (!_ready)
         const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
       else
-        RepaintBoundary(key: _key, child: DawahCard(words: pw, source: sourceLine(widget.h, _twin))),
+        RepaintBoundary(key: _key, child: DawahCard(words: pw, source: src)),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
@@ -209,7 +214,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
         ),
       ]),
       const SizedBox(height: 8),
-      Text('النص منقول من ${widget.h.bookAr} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
+      Text('النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
     ]);
   }
 }

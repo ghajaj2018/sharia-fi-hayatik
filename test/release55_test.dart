@@ -6,6 +6,7 @@ import 'package:sharia_fi_hayatik/logic/dawah_card.dart';
 import 'package:sharia_fi_hayatik/logic/dorar.dart';
 import 'package:sharia_fi_hayatik/screens/hadith_finder.dart';
 import 'package:sharia_fi_hayatik/util/arabic.dart';
+import 'package:sharia_fi_hayatik/screens/six_books.dart' show listGrade;
 
 // أمر المالك (٢٠ ديسمبر): شريط الحالة شفاف لتظهر الساعة والنت والبطارية
 void main() {
@@ -87,5 +88,28 @@ void main() {
       expect(f.contains(t), isTrue, reason: t);
     }
     expect(File('lib/screens/search.dart').readAsStringSync().contains('ابحث عنه حديثاً بترتيب الشيخ وحيد'), isTrue);
+  });
+
+  // تقرير المتابعة (٢١ ديسمبر) وأمر المالك بإيقاف البطاقات بالخط الحالي
+  test('البطاقات موقوفة حتى يصل الخط المعتمد', () {
+    expect(cardsEnabled, isFalse);
+    expect(File('lib/screens/tools.dart').readAsStringSync().contains('if (cardsEnabled)'), isTrue);
+  });
+  test('بطاقة المعاينة: درجة مختصرة', () {
+    expect(listGrade(SixHadith('bukhari', 'صحيح البخاري', '1', 't', const []))!.$1, 'صحيح');
+    expect(listGrade(SixHadith('abudawud', 'سنن أبي داود', '1', 't', const [('Al-Albani', 'Daif')]))!, ('ضعيف', false));
+    expect(listGrade(SixHadith('abudawud', 'سنن أبي داود', '1', 't', const [('Al-Albani', 'Hasan')]))!, ('حسن', true));
+    expect(listGrade(SixHadith('nasai', 'سنن النسائي', '1', 't', const [])), isNull);
+  });
+  test('متن موسوعة الشيخ بين «»', () {
+    expect(matnWords('حدثنا فلان قال: «إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ».'), '«إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ»');
+    expect(matnWords('بلا علامات'), isNull);
+  });
+  test('شريط القراءة الهادئ: أربعة أزرار', () {
+    final s = File('lib/screens/bukhari_sharh.dart').readAsStringSync();
+    for (final t in ["'الخط والتشكيل'", "'مشاركة'", "'المزيد'", "'مشاركة كنص'", "'مشاركة كصورة'"]) {
+      expect(s.contains(t), isTrue, reason: t);
+    }
+    expect(s.contains("label: const Text('نسخ المتن')"), isFalse);
   });
 }
