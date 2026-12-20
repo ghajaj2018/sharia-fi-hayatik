@@ -145,6 +145,9 @@ def search(inp: SearchIn):
                 anchor_ay += rows(pg, "kind='ayah' AND (meta->>'surah')::int=%s AND (meta->>'from')::int<=%s AND (meta->>'to')::int>=%s", (s, a, a))
             for h in t['hadith'][:3]:
                 anchor_h += rows(pg, 'id=%s', (f"hadith:{h['book']}:{h['n']}",))
+        # أمر الشيخ وحيد (فلترة الصلة): البحث بالمعنى وحده قد يجلب «إحياء» ويفوته «الحياء»،
+        # فتُضاف النصوص التي فيها كلمة الموضوع نفسها (كلمةً لا حروفاً)، ثم تحكم عليها فلترة الصلة
+        lex_ay, lex_h = lexical_rows(pg, inp.q)
     def merge(first, rest, n):
         seen, res = set(), []
         for d in first + rest:
@@ -155,8 +158,8 @@ def search(inp: SearchIn):
     res = {
         'q': inp.q,
         'topics': [t['title'] for t in tops],
-        'ayat': merge(anchor_ay, out['ayah'], 6),
-        'hadith': merge(anchor_h, out['hadith'], 6),
+        'ayat': merge(anchor_ay + lex_ay, out['ayah'], 8),
+        'hadith': merge(anchor_h + lex_h, out['hadith'], 8),
         'chapters': merge([], out['chapter'], 3),
         'lessons': merge([], out['lesson'], 3),
     }
@@ -507,3 +510,20 @@ def _lexical_filter(q: str, res: dict) -> None:
         res[k] = kept
     res['filtered'] = dropped
     res['note'] = 'فُلترت النتائج بكلمة الموضوع لأن فلترة المعنى تعذّرت الآن.'
+
+
+
+def lexical_rows(pg, q: str):
+    """آيات وأحاديث مقبولة فيها كلمة الموضوع (لموضوع من كلمة أو كلمتين)، الأقصر أولاً."""
+    keys = [k for k in (_stem(w) for w in norm(q).split() if w not in _Q_STOP) if len(k) >= 3]
+    if not keys or len(keys) > 2:
+        return [], []
+    pat = r'(^|\s)(وال|فال|بال|كال|لل|ال|و|ف|ب|ل|ك)?(' + '|'.join(re.escape(k) for k in keys) + r')[^\s]{0,3}(\s|$)'
+    clean = "translate(regexp_replace(body, '[\u064B-\u0652\u0670\u0640]', '', 'g'), 'أإآٱىةؤئ', 'اااايهءء')"
+    try:
+        ay = rows(pg, f"kind='ayah' AND {clean} ~ %s ORDER BY length(body) LIMIT 6", (pat,))
+        hd = rows(pg, f"kind='hadith' AND (meta->>'accepted')::boolean AND {clean} ~ %s ORDER BY length(body) LIMIT 8", (pat,))
+        return ay, hd
+    except Exception as e:
+        print('البحث بالكلمة تعذّر:', e, flush=True)
+        return [], []
