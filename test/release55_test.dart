@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/data/six_books.dart';
 import 'package:sharia_fi_hayatik/logic/dawah_card.dart';
+import 'package:sharia_fi_hayatik/logic/dorar.dart';
+import 'package:sharia_fi_hayatik/screens/hadith_finder.dart';
 
 // أمر المالك (٢٠ ديسمبر): شريط الحالة شفاف لتظهر الساعة والنت والبطارية
 void main() {
@@ -40,5 +42,33 @@ void main() {
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('DawahCardsScreen'), isTrue);
     expect(File('pubspec.yaml').readAsStringSync().contains('family: CardFont'), isTrue);
     expect(File('assets/fonts/Lalezar-Regular.ttf').existsSync(), isTrue);
+  });
+
+  // أوامر الشيخ وحيد: ترتيب البحث، ونص «رواه …»، والحكم والشرح من الدرر كما هما
+  test('ترتيب الكتب السبعة كما في الأمر', () {
+    expect(finderOrder.map((b) => b.$3).toList(), ['البخاري', 'مسلم', 'أبو داود', 'النسائي', 'ابن ماجه', 'أحمد', 'الدارمي']);
+  });
+  test('رواه البخاري ومسلم، ورواه أبو داود', () {
+    expect(rawahuLine([const FoundHadith('bukhari', 'البخاري', 't', '2840'), const FoundHadith('muslim', 'مسلم', 't', '1')]), startsWith('رواه البخاري (٢٨٤٠) ومسلم'));
+    expect(rawahuLine([const FoundHadith('abudawud', 'أبو داود', 't', '12')]), 'رواه أبو داود (١٢)');
+  });
+  test('قراءة نتائج الدرر وأحكامها', () {
+    final hits = parseDorarSearch(File('test/fixtures/dorar_search.html').readAsStringSync());
+    expect(hits.length, greaterThanOrEqualTo(4));
+    final alb = hits.firstWhere((h) => h.muhaddith == 'الألباني');
+    expect(alb.verdict, 'صحيح لغيره');
+    expect(alb.source, 'صحيح الترغيب');
+    expect(alb.rawi, 'عمرو بن عبسة');
+    expect(hits.any((h) => h.sharhId == '10018'), isTrue);
+    expect(gradesFor(hits, ['صحيح الترغيب']).first.muhaddith, 'الألباني');
+  });
+  test('قراءة الشرح من صفحة الدرر', () {
+    final t = parseDorarSharh(File('test/fixtures/dorar_sharh.html').readAsStringSync())!;
+    expect(t, startsWith('أمَرَ اللهُ عَزَّ وجَلَّ بالصِّيامِ'));
+    expect(t, contains('الحَثُّ والتَّرغيبُ على صيامِ التَّطوُّعِ'));
+    expect(t.contains('الراوي'), isFalse);
+  });
+  test('البحث عن حديث في صفحة المزيد', () {
+    expect(File('lib/screens/tools.dart').readAsStringSync().contains('HadithFinderScreen'), isTrue);
   });
 }

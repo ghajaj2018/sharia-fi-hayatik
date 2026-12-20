@@ -69,4 +69,9 @@ class SmartServer {
 
   /// جواب مُصاغ من النصوص المعطاة وحدها، بأرقام مراجعها.
   static Future<Map<String, dynamic>?> answer(String q, List<String> ids) => _post('/answer', {'q': q, 'ids': ids}, const Duration(seconds: 120));
+
+  /// أمر الشيخ وحيد (٦): شرح إيماني على طريقة موسوعة صحيح البخاري لحديث ليس فيها.
+  /// يعيد الأقسام الستة إن كان خادم اللابتوب يدعمها، وإلا null.
+  static Future<Map<String, dynamic>?> sharhImani(String matn, String source) =>
+      _post('/sharh_imani', {'matn': matn, 'source': source}, const Duration(seconds: 180));
 }

@@ -27,6 +27,7 @@ import 'learn.dart';
 import 'zakat.dart';
 import 'ask.dart';
 import 'dawah_cards.dart';
+import 'hadith_finder.dart';
 
 // ========== المكتبة ==========
 class LibraryScreen extends StatelessWidget {
@@ -90,6 +91,8 @@ class MoreScreen extends StatelessWidget {
       const SizedBox(height: 8),
       // أمر المالك (٢٠ ديسمبر): «بطاقات دعوية» بشكل بطاقاته
       homeGrid([
+        // أوامر الشيخ وحيد (٢٠ ديسمبر): البحث عن حديث بترتيب الكتب، ونسبته، وحكمه، وشرحه علمياً أو إيمانياً
+        (Icons.manage_search_rounded, 0xFF1565C0, s.ar ? 'البحث عن حديث' : 'Find a hadith', () => open(const HadithFinderScreen())),
         (Icons.style_rounded, 0xFF11751A, s.ar ? 'بطاقات دعوية' : 'Dawah cards', () => open(const DawahCardsScreen())),
       ]),
       const SizedBox(height: 14),
