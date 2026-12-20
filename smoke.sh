@@ -336,7 +336,9 @@ shot 30h-plain
 grep -q "حدثنا عبد الله بن يوسف" $OUT/30h-plain.xml && log "زر التشكيل أخفى الحركات («حدثنا عبد الله بن يوسف» بلا تشكيل) ✓" || { log "زر إخفاء التشكيل لم يعمل ✗"; FAIL=1; }
 tap_exact "معاني الكلمات" 30h-plain >/dev/null || tap_text "معاني الكلمات" 30h-plain >/dev/null; sleep 3; shot 30i-tab
 grep -q "صلصلة الجرس" $OUT/30i-tab.xml && log "تبويب «معاني الكلمات» فتح عنصره وانتقل إليه ✓" || { log "تبويب «معاني الكلمات» لم يفتح عنصره ✗"; FAIL=1; }
-tap_text "الخط والتشكيل" 30i-tab >/dev/null; sleep 2; shot 30i2-sheet; tap_text "إظهار التشكيل" 30i2-sheet >/dev/null; sleep 1; adb shell input keyevent 4; sleep 1
+# إعادة التشكيل: يُصعد لأعلى الشاشة ليظهر الشريط، ولا يُضغط «رجوع» إلا إن فُتحت اللوحة فعلاً
+adb shell input swipe 540 700 540 1800 300; sleep 1; adb shell input swipe 540 700 540 1800 300; sleep 2; shot 30i1-top
+if tap_text "الخط والتشكيل" 30i1-top >/dev/null; then sleep 2; shot 30i2-sheet; if grep -q "إظهار التشكيل" $OUT/30i2-sheet.xml; then tap_text "إظهار التشكيل" 30i2-sheet >/dev/null; sleep 1; adb shell input keyevent 4; sleep 1; fi; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 30d2-index
 grep -q "مقروء" $OUT/30d2-index.xml && log "علامة «مقروء» على الأحاديث المقروءة في الفهرس ✓" || { log "علامة «مقروء» لم تظهر ✗"; FAIL=1; }
 tap_text "اقرأ الكتاب متصلاً" 30d2-index >/dev/null; sleep 4; shot 30g-read
