@@ -1,0 +1,21 @@
+name: probe-dorar
+on:
+  push:
+    branches: [probe-dorar]
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
+          mkdir out && cd out
+          q(){ python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$1"; }
+          curl -sL -A "$UA" "https://dorar.net/hadith/search?q=$(q 'من صام يوما في سبيل الله')" -o search1.html
+          curl -sL -A "$UA" "https://dorar.net/hadith/search?q=$(q 'اللهم إني أسألك علما نافعا')" -o search2.html
+          curl -sL -A "$UA" "https://dorar.net/dorar_api.json?skey=$(q 'اللهم إني أسألك علما نافعا')" -o api2.json
+          curl -sL -A "$UA" "https://dorar.net/hadith/sharh/10018" -o sharh10018.html
+          ls -la
+          git init -q && git checkout -q -b dorar-fixtures && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm fx
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dorar-fixtures
