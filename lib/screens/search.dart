@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'hadith_finder.dart';
 import '../config.dart';
 import '../data/repository.dart';
 import '../state.dart';
@@ -136,6 +137,16 @@ class _SearchScreenState extends State<SearchScreen> {
         onChanged: _set,
         onSubmitted: (v) => _set(v, now: true),
       ),
+      // أوامر الشيخ وحيد (٢٠ ديسمبر): «كلما طلب المستخدم حديثاً أو كتب جزءاً منه» يُبحث بترتيب الكتب السبعة
+      if (s.ar && words.length >= 2 && only != Section.quran)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: ActionChip(
+            avatar: const Icon(Icons.manage_search_rounded, size: 18),
+            label: const Text('ابحث عنه حديثاً بترتيب الشيخ وحيد'),
+            onPressed: () => go(context, HadithFinderScreen(initial: q)),
+          ),
+        ),
       const SizedBox(height: 10),
       Wrap(spacing: 6, children: [
         for (final (sec, label) in filters)

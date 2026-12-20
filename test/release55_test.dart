@@ -72,4 +72,20 @@ void main() {
   test('البحث عن حديث في صفحة المزيد', () {
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('HadithFinderScreen'), isTrue);
   });
+
+  // أمر الشيخ وحيد (المجموعة الثانية): «حياء» لا تطابق «إحياء»
+  test('البحث بالكلمة لا بالحروف', () async {
+    LocalSixBooks.useForTest(jsonEncode({'h': [['bukhari', '1', 'من احيا ارضا ميتة فهي له', []], ['bukhari', '2', 'الحياء شعبة من الايمان', []], ['muslim', '3', 'والحياء خير كله', []]]}));
+    final r = await LocalSixBooks.search('الحياء');
+    expect(r.map((h) => h.number).toList(), ['2', '3']);
+    final r2 = await LocalSixBooks.search('حياء');
+    expect(r2.map((h) => h.number).toSet(), {'2', '3'});
+  });
+  test('عبارات الشيخ في البحث عن حديث', () {
+    final f = File('lib/screens/hadith_finder.dart').readAsStringSync();
+    for (final t in ['جارٍ البحث في', 'جارٍ التحقق من درجة الحديث...', 'كيف تريد شرح الحديث؟', '١. شرح علمي', '٢. شرح إيماني', 'جارٍ إعداد الشرح...', 'انتهى الشرح، وهو في الطريق إليك...']) {
+      expect(f.contains(t), isTrue, reason: t);
+    }
+    expect(File('lib/screens/search.dart').readAsStringSync().contains('ابحث عنه حديثاً بترتيب الشيخ وحيد'), isTrue);
+  });
 }

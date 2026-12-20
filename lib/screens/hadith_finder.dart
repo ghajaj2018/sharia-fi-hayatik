@@ -36,8 +36,8 @@ const imaniSteps = [
   ('words', 'تم وضع معاني الكلمات ودلالاتها الإيمانية'),
   ('meaning', 'تم وضع المعنى الإجمالي بأسلوب أدبي'),
   ('rulings', 'تم وضع الأحكام المستنبطة من الحديث'),
-  ('apply', 'تم وضع كيف تطبق هذا الحديث في حياتك العملية'),
-  ('sermon', 'تم وضع موعظة تعينك على العمل بالحديث بحب'),
+  ('apply', 'تم وضع كيفية تطبيق الحديث في حياتك العملية'),
+  ('sermon', 'تم وضع الموعظة التي تعينك على العمل بالحديث بحب'),
 ];
 
 class HadithFinderScreen extends StatefulWidget {
@@ -53,13 +53,20 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
   List<FoundHadith> _found = [];
   List<DorarHit>? _dorar;
   List<DorarHit> _grades = [];
-  bool _busy = false, _done = false;
+  bool _busy = false, _done = false, _grading = false, _gradeErr = false;
   String? _msg;
   // الشرح
   String? _sharhKind, _sharhText, _sharhNote, _sharhLink;
   bool _sharhBusy = false;
   final _imaniDone = <String>{};
   Map<String, dynamic>? _imani;
+
+  @override
+  void initState() {
+    super.initState();
+    // إذا جاء من البحث العام بنص الحديث: يبدأ البحث وحده
+    if (widget.initial.trim().isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _search());
+  }
 
   @override
   void dispose() {
@@ -84,6 +91,8 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
       _grades = [];
       _dorar = null;
       _msg = null;
+      _grading = false;
+      _gradeErr = false;
       _sharhKind = _sharhText = _sharhNote = _sharhLink = null;
       _imani = null;
       _imaniDone.clear();
@@ -144,15 +153,19 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
       // الأمر ٣: التصحيح أو التضعيف من الدرر لغير الصحيحين
       var grades = <DorarHit>[];
       if (found.isNotEmpty && found.first.bookKey != 'bukhari' && found.first.bookKey != 'muslim') {
+        if (mounted) setState(() => _grading = true);
         try {
           final keys = finderOrder.firstWhere((b) => b.$1 == found.first.bookKey).$4;
           grades = gradesFor(await _dorarHits(), keys);
-        } catch (_) {}
+        } catch (_) {
+          _gradeErr = true;
+        }
       }
       if (!mounted) return;
       setState(() {
         _found = found;
         _grades = grades;
+        _grading = false;
         _done = true;
         _msg = found.isEmpty
             ? (local == null ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» ثم ابحث مرة أخرى.' : 'لم أجد هذا الحديث في الكتب السبعة. جرّب كلمات أخرى من الحديث.')
@@ -239,9 +252,9 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
     final st = _st[b.$1] ?? _St.wait;
     final name = b.$2;
     final (text, color, icon) = switch (st) {
-      _St.now => ('جاري البحث في $name…', const Color(0xFF8A6D1D), Icons.hourglass_top_rounded),
-      _St.found => ('وُجد في $name', const Color(0xFF1B5E20), Icons.check_circle_rounded),
-      _St.none => ('لم يوجد في $name', Theme.of(context).hintColor, Icons.remove_circle_outline_rounded),
+      _St.now => ('جارٍ البحث في $name...', const Color(0xFF8A6D1D), Icons.hourglass_top_rounded),
+      _St.found => ('انتهى البحث في $name: وُجد', const Color(0xFF1B5E20), Icons.check_circle_rounded),
+      _St.none => ('انتهى البحث في $name: لم يوجد', Theme.of(context).hintColor, Icons.remove_circle_outline_rounded),
       _St.skip => ('$name — لا حاجة للبحث', Theme.of(context).hintColor, Icons.more_horiz_rounded),
       _St.err => ('تعذّر البحث في $name', Colors.red.shade700, Icons.error_outline_rounded),
       _St.wait => (name, Theme.of(context).hintColor, Icons.circle_outlined),
@@ -277,7 +290,19 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
       FilledButton.icon(onPressed: _busy ? null : _search, icon: const Icon(Icons.search_rounded), label: const Text('ابحث عن الحديث')),
       if (_st.isNotEmpty) ...[
         const SizedBox(height: 12),
-        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [for (final b in finderOrder) _stepLine(context, b)]))),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              for (final b in finderOrder) _stepLine(context, b),
+              if (_grading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text('جارٍ التحقق من درجة الحديث...', style: TextStyle(color: Color(0xFF8A6D1D), fontWeight: FontWeight.w800)),
+                ),
+            ]),
+          ),
+        ),
       ],
       if (_msg != null) Padding(padding: const EdgeInsets.all(16), child: Text(_msg!, textAlign: TextAlign.center)),
       if (_done && _found.isNotEmpty) ...[
@@ -296,7 +321,7 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
               if (_found.first.bookKey != 'bukhari' && _found.first.bookKey != 'muslim') ...[
                 const SizedBox(height: 8),
                 Text('الحكم على الحديث (من الدرر السنية):', style: TextStyle(fontWeight: FontWeight.w800, color: ink)),
-                if (_grades.isEmpty) Text('لم أجد حكماً عليه في الدرر السنية.', style: TextStyle(color: Theme.of(context).hintColor)),
+                if (_grades.isEmpty) Text(_gradeErr ? 'تعذّر الوصول إلى الدرر السنية للتحقق من درجته الآن.' : 'لم أجد حكماً عليه في الدرر السنية.', style: TextStyle(color: Theme.of(context).hintColor)),
                 for (final g in _grades) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${g.gradeLine}')),
               ],
             ]),
@@ -304,7 +329,7 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
         ),
         const SizedBox(height: 14),
         // الأمر ٥: بخط كبير أسود
-        Text('هل تريد شرح الحديث علمياً أم شرحاً إيمانياً؟',
+        Text('كيف تريد شرح الحديث؟',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: ink, height: 1.5)),
         const SizedBox(height: 10),
         Row(children: [
@@ -312,7 +337,7 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1565C0), padding: const EdgeInsets.symmetric(vertical: 14)),
               onPressed: _sharhBusy ? null : _scientific,
-              child: const Text('علمياً', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              child: const Text('١. شرح علمي', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             ),
           ),
           const SizedBox(width: 10),
@@ -320,16 +345,16 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1B5E20), padding: const EdgeInsets.symmetric(vertical: 14)),
               onPressed: _sharhBusy ? null : _imaniSharh,
-              child: const Text('إيمانياً', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              child: const Text('٢. شرح إيماني', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             ),
           ),
         ]),
         const SizedBox(height: 12),
         if (_sharhKind == 'imani' && (_sharhBusy || _imani != null)) ...[
-          const Text('… جاري الشرح', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A6D1D))),
+          const Text('جارٍ إعداد الشرح...', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A6D1D))),
           for (final (k, line) in imaniSteps)
-            if (_imaniDone.contains(k)) Text('✓ $line', style: const TextStyle(color: Color(0xFF1B5E20))),
-          if (_imani != null) const Text('انتهى الشرح وهو في الطريق إليك', style: TextStyle(fontWeight: FontWeight.w800)),
+            if (_imaniDone.contains(k)) Text('✓ ${line.replaceFirst('تم وضع ', 'تم الانتهاء من ')}', style: const TextStyle(color: Color(0xFF1B5E20))),
+          if (_imani != null) const Text('انتهى الشرح، وهو في الطريق إليك...', style: TextStyle(fontWeight: FontWeight.w800)),
         ],
         if (_sharhBusy && _sharhKind == 'sci') const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         if (_sharhNote != null) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_sharhNote!, style: TextStyle(color: Theme.of(context).hintColor))),

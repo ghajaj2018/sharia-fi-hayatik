@@ -152,15 +152,65 @@ def search(inp: SearchIn):
                 seen.add(d['id'])
                 res.append(view(d))
         return res[:n]
-    return {
+    res = {
         'q': inp.q,
         'topics': [t['title'] for t in tops],
         'ayat': merge(anchor_ay, out['ayah'], 6),
         'hadith': merge(anchor_h, out['hadith'], 6),
         'chapters': merge([], out['chapter'], 3),
         'lessons': merge([], out['lesson'], 3),
-        'ms': int((time.time() - t0) * 1000),
     }
+    relevance_filter(inp.q, res)
+    res['ms'] = int((time.time() - t0) * 1000)
+    return res
+
+
+# ===== «فلترة الصلة بالموضوع» (أمر الشيخ وحيد ٢٠ ديسمبر ٢٠٢٦: منع النتائج غير المرتبطة والتشابه اللفظي) =====
+# «العبرة باتحاد المعنى والموضوع، لا بمجرد اتحاد اللفظ أو تشابه الحروف أو الاشتقاق اللغوي».
+# بعد الاسترجاع وقبل العرض: يصنّف النموذج كل نص: مباشر، أو مرتبط (مع وجه الصلة)، أو غير مرتبط فيُستبعد.
+RELEVANCE_SYSTEM = (
+    "أنت مُحكِّم صلة بين موضوع بحث شرعي ونصوص (آيات وأحاديث وأبواب ودروس).\n"
+    "حلّل مقصد البحث: المعنى الشرعي المقصود لا الحروف. مثال: «الحياء» صفة الحياء وآدابها وفضلها، وليس «إحياء الأرض بعد موتها».\n"
+    "لكل نص قرِّر: direct (يتحدث عن الموضوع صراحة)، أو related (له صلة دلالية واضحة: فضله أو حكمه أو آدابه أو التحذير من ضده) مع جملة قصيرة في وجه الصلة، "
+    "أو none (لا صلة حقيقية، ولو اشترك في كلمة أو جذر).\n"
+    "لا تقبل نصاً لمجرد تشابه لفظي أو اشتقاقي. لا تضحِّ بالدقة من أجل الكثرة.\n"
+    "أجب بكائن JSON فقط: {\"<id>\": {\"r\": \"direct|related|none\", \"why\": \"...\"}, ...}")
+
+
+def relevance_filter(q: str, res: dict) -> None:
+    items = [d for k in ('ayat', 'hadith', 'chapters', 'lessons') for d in res[k]]
+    if not items or PROVIDER != 'gemini':
+        return  # بلا Gemini (Ollama بطيء) تبقى النتائج كما هي
+    lines = [f"{d['id']} | {d.get('ref', '')} | {(d.get('title') or '')[:60]} | {(d.get('text') or '')[:350]}" for d in items]
+    try:
+        raw = generate(f"موضوع البحث: {q}\n\nالنصوص (المعرّف | المرجع | العنوان | النص):\n" + '\n'.join(lines),
+                       system=RELEVANCE_SYSTEM, max_tokens=2048)
+        m = re.search(r'\{[\s\S]*\}', raw)
+        verdict = json.loads(m.group(0)) if m else {}
+    except Exception as e:
+        print('فلترة الصلة تعذّرت:', e, flush=True)
+        return
+    if not verdict:
+        return
+    rank = {'direct': 0, 'related': 1}
+    dropped = 0
+    for k in ('ayat', 'hadith', 'chapters', 'lessons'):
+        kept = []
+        for d in res[k]:
+            v = verdict.get(d['id']) or {}
+            r = v.get('r', 'related')  # ما لم يُحكم عليه يبقى «مرتبطاً» ولا يُحذف خطأً
+            if r == 'none':
+                dropped += 1
+                continue
+            d['relevance'] = r
+            if r == 'related' and v.get('why'):
+                d['why'] = str(v['why'])[:200]
+            kept.append(d)
+        kept.sort(key=lambda d: rank.get(d.get('relevance'), 1))
+        res[k] = kept
+    res['filtered'] = dropped
+    if not any(res[k] for k in ('ayat', 'hadith', 'chapters', 'lessons')):
+        res['note'] = 'لم أجد نصوصاً متعلقة بهذا الموضوع تعلقاً حقيقياً.'
 
 
 SYSTEM = """أنت مساعد في تطبيق «الشريعة في حياتك» تحت إشراف الشيخ وحيد بالي.
@@ -184,19 +234,20 @@ MODEL_NAME = GEMINI_MODEL if PROVIDER == 'gemini' else LLM_MODEL
 GEMINI_FALLBACKS = [m for m in dict.fromkeys([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']) if m]
 
 
-def generate(prompt: str) -> str:
+def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
+    system = system or SYSTEM
     global MODEL_NAME
     if PROVIDER == 'gemini':
         # خوادم Google المجانية تردّ أحياناً 503 (ضغط) أو 429 (حدّ الطلبات): نعيد المحاولة ثم ننتقل لنموذج بديل
         last = None
         for model in GEMINI_FALLBACKS:
             # النماذج «المفكِّرة» تصرف حدّ الكلمات في التفكير فيُقطع الجواب: نطفئ التفكير ونرفع الحد
-            gen = {'temperature': 0.2, 'maxOutputTokens': 4096, 'thinkingConfig': {'thinkingBudget': 0}}
+            gen = {'temperature': 0.2, 'maxOutputTokens': max_tokens, 'thinkingConfig': {'thinkingBudget': 0}}
             for attempt in range(3):
                 try:
                     r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', timeout=90,
                                    headers={'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json'},
-                                   json={'systemInstruction': {'parts': [{'text': SYSTEM}]},
+                                   json={'systemInstruction': {'parts': [{'text': system}]},
                                          'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                                          'generationConfig': gen})
                     if r.status_code in (429, 500, 502, 503, 504):
@@ -222,8 +273,8 @@ def generate(prompt: str) -> str:
         raise RuntimeError(f'خوادم Gemini مشغولة الآن، أعد المحاولة بعد قليل ({last})')
     r = httpx.post(f'{OLLAMA_URL}/api/chat', timeout=600, json={
         'model': MODEL_NAME, 'stream': False,
-        'options': {'temperature': 0.2, 'num_predict': 700, 'num_ctx': 6144},
-        'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': prompt}],
+        'options': {'temperature': 0.2, 'num_predict': 700 if system == SYSTEM else 3000, 'num_ctx': 8192},
+        'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}],
     })
     r.raise_for_status()
     return r.json()['message']['content'].strip()
@@ -344,3 +395,51 @@ def turath(inp: TurathIn, x_turath_pilot: str | None = Header(default=None)):
         return {'results': qaf.search(inp.q, inp.limit), 'source': 'qaf.ai', 'notice': qaf.NOTICE}
     except qaf.QafError as e:
         raise HTTPException(e.status, e.message)
+
+
+# ===== الشرح الإيماني لحديث ليس في صحيح البخاري (أوامر الشيخ وحيد ٢٠ ديسمبر ٢٠٢٦، خامساً وسادساً) =====
+# «إذا لم يكن في صحيح البخاري، فاشرحه بنفس المنهج والأسلوب المعتمد في الشرح الإيماني لصحيح البخاري»،
+# والأقسام الستة بالترتيب. النموذج المحتذى: شرح الشيخ للحديث الأول من موسوعته (imani_model.txt) بنصه.
+IMANI_KEYS = ['heart', 'words', 'meaning', 'rulings', 'apply', 'sermon']
+IMANI_TITLES = ['رسالة الحديث إلى القلب', 'معاني الكلمات ودلالاتها الإيمانية', 'المعنى الإجمالي بأسلوب أدبي مؤثر',
+                'الأحكام المستنبطة من الحديث', 'كيف تطبق هذا الحديث في حياتك العملية؟', 'موعظة تعينك على العمل بالحديث بحب']
+try:
+    IMANI_MODEL = open(os.path.join(os.path.dirname(__file__), 'imani_model.txt'), encoding='utf-8').read()
+except Exception:
+    IMANI_MODEL = ''
+IMANI_SYSTEM = (
+    "أنت تكتب شرحاً إيمانياً لحديث نبوي على منهج «موسوعة الشرح الإيماني لصحيح البخاري» للشيخ وحيد عبد السلام بالي وأسلوبها.\n"
+    "الضوابط الواجبة (من أوامر الشيخ):\n"
+    "- التزم بعقيدة أهل السنة والجماعة، واجعل الشرح علمياً مؤصلاً، إيمانياً مؤثراً، بعيداً عن التكلف والاستدلال غير الصحيح.\n"
+    "- لا تختلق حديثاً ولا تخريجاً ولا قولاً لعالم، ولا تنسب إلى أحد ما لم يقله. لا تذكر آية إلا بنصها المعروف واسم سورتها، ولا حديثاً آخر إلا إن كنت متيقناً من نصه ومصدره، والأولى ألا تستشهد بغير الحديث المشروح.\n"
+    "- افصل بين نص الحديث وشرحه، ولا تُعِد كتابة الحديث.\n"
+    "- اكتب بالعربية الفصحى، بأسلوب الشيخ في النموذج: خطاب للقلب، وجمل مؤثرة، ومعانٍ عملية.\n"
+    "- أجب بكائن JSON فقط، مفاتيحه بالترتيب: " + ', '.join(IMANI_KEYS) + "، وقيمة كل مفتاح نص القسم:\n"
+    + '\n'.join(f'  {k}: {t}' for k, t in zip(IMANI_KEYS, IMANI_TITLES)) +
+    "\n\nنموذج المنهج والأسلوب (شرح الشيخ للحديث الأول، للاحتذاء لا للنقل):\n" + IMANI_MODEL)
+
+
+class ImaniIn(BaseModel):
+    matn: str = Field(min_length=5, max_length=6000)
+    source: str = Field(default='', max_length=200)
+
+
+@app.post('/sharh_imani')
+def sharh_imani(inp: ImaniIn):
+    t0 = time.time()
+    prompt = f"الحديث ({inp.source}):\n{inp.matn}\n\nاكتب الشرح الإيماني بأقسامه الستة بالترتيب، في كائن JSON فقط."
+    try:
+        raw = generate(prompt, system=IMANI_SYSTEM, max_tokens=8192)
+    except Exception as e:
+        raise HTTPException(503, f'نموذج الذكاء الاصطناعي غير متاح: {e}')
+    m = re.search(r'\{[\s\S]*\}', raw)
+    try:
+        data = json.loads(m.group(0)) if m else {}
+    except Exception:
+        data = {}
+    out = {k: re.sub(r'\*\*|^#+\s*', '', str(data.get(k, '')), flags=re.M).strip() for k in IMANI_KEYS}
+    if not any(out.values()):
+        raise HTTPException(502, 'لم يكتمل الشرح، أعد المحاولة')
+    out.update({'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000),
+                'note': 'شرح مكتوب على طريقة موسوعة الشرح الإيماني — يحتاج مراجعة الشيخ وحيد قبل اعتماده.'})
+    return out

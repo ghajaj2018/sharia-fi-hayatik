@@ -105,13 +105,32 @@ class LocalSixBooks {
     final exact = <SixHadith>[], partial = <SixHadith>[];
     for (final x in all) {
       if (book != null && x.$1 != book) continue;
-      if (!words.every(x.$5.contains)) continue;
+      // أمر الشيخ وحيد (٢٠ ديسمبر): العبرة بالكلمة لا بالحروف — «حياء» لا تطابق «إحياء»
+      if (!words.every((w) => _wordIn(x.$5, w))) continue;
       final h = SixHadith(x.$1, _bookAr(x.$1), x.$2, x.$3, x.$4);
       (x.$5.contains(nq) ? exact : partial).add(h);
       if (exact.length >= limit) break;
     }
     return [...exact, ...partial].take(limit).toList();
   }
+}
+
+const _okPre = {'', 'ال', 'و', 'ف', 'ب', 'ل', 'ك', 'وال', 'فال', 'بال', 'لل', 'كال', 'وب', 'ول', 'فب', 'فل', 'وك', 'س', 'وس', 'فس'};
+
+/// الكلمة في أول كلمة من النص (بعد سابقة مقبولة)، لا في وسطها؛ والكلمة القصيرة (حرفان) تُطابق كاملة.
+bool _wordIn(String s, String w) {
+  var i = s.indexOf(w);
+  while (i >= 0) {
+    final j = s.lastIndexOf(' ', i) + 1;
+    if (_okPre.contains(s.substring(j, i))) {
+      if (w.length > 2) return true;
+      var e = s.indexOf(' ', i + w.length);
+      if (e < 0) e = s.length;
+      if (e == i + w.length) return true;
+    }
+    i = s.indexOf(w, i + 1);
+  }
+  return false;
 }
 
 class SixBooksApi {
