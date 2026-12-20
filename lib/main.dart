@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,20 +89,41 @@ class HudaApp extends StatelessWidget {
       navigatorObservers: [_rootObserver],
       // تقرير الشيخ وحيد (١٩ ديسمبر): «المنطقة الآمنة لشريط الحالة» — شريط ثابت بلون الترويسة خلف الساعة والبطارية،
       // فلا يمرّ نص الصفحة تحتهما عند التمرير
-      builder: (context, child) => Stack(children: [
-        child!,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: ValueListenableBuilder<Color>(
-              valueListenable: statusStripColor,
-              builder: (_, c, __) => Container(height: MediaQuery.paddingOf(context).top, color: c),
+      // أمر المالك (٢٠ ديسمبر ٧:١١ ص): «الساعة والنت والبطارية لم تظهر اعمله شفاف لكي يظهروا» —
+      // شريط الحالة شفاف فوق صورة الواجهة، مع ظلّ خفيف متدرّج خلف الرموز، ورموز بيضاء ثابتة.
+      // في المصحف يبقى بلون ترويسته الزرقاء.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+        child: Stack(children: [
+          child!,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<Color>(
+                valueListenable: statusStripColor,
+                builder: (_, c, __) => Container(
+                  height: MediaQuery.paddingOf(context).top,
+                  decoration: c == const Color(0x00000000)
+                      ? const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x66000000), Color(0x00000000)],
+                          ),
+                        )
+                      : BoxDecoration(color: c),
+                ),
+              ),
             ),
           ),
-        ),
-      ]),
+        ]),
+      ),
       home: const Shell(),
     );
   }

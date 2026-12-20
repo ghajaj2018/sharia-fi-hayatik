@@ -133,7 +133,7 @@ class _MushafScreenState extends State<MushafScreen> {
   void dispose() {
     _sub?.cancel();
     _pc.dispose();
-    statusStripColor.value = const Color(Brand.greenDeep);
+    statusStripColor.value = const Color(0x00000000);
     SystemBars.normal();
     NativeBridge.keepScreenOn(false);
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);

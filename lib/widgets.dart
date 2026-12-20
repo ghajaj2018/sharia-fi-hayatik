@@ -16,7 +16,8 @@ void toast(BuildContext c, String m) =>
 
 /// صفحة بعنوان ومحتوى قابل للتمرير، بعرض أقصى 880 كما في نسخة الويب.
 /// لون الشريط الثابت خلف شريط حالة الهاتف (الساعة والبطارية): أخضر الترويسة، وأزرق في المصحف.
-final statusStripColor = ValueNotifier<Color>(const Color(Brand.greenDeep));
+// شفاف افتراضياً (أمر المالك ٢٠ ديسمبر)، وأزرق في المصحف
+final statusStripColor = ValueNotifier<Color>(const Color(0x00000000));
 
 class AppPage extends StatelessWidget {
   final String title;
