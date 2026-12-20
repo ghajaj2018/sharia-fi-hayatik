@@ -179,8 +179,11 @@ RELEVANCE_SYSTEM = (
 
 def relevance_filter(q: str, res: dict) -> None:
     items = [d for k in ('ayat', 'hadith', 'chapters', 'lessons') for d in res[k]]
-    if not items or PROVIDER != 'gemini':
-        return  # بلا Gemini (Ollama بطيء) تبقى النتائج كما هي
+    if not items:
+        return
+    if PROVIDER != 'gemini':
+        _lexical_filter(q, res)  # Ollama بطيء: يُكتفى بالفلترة بالكلمة
+        return
     lines = [f"{d['id']} | {d.get('ref', '')} | {(d.get('title') or '')[:60]} | {(d.get('text') or '')[:350]}" for d in items]
     try:
         raw = generate(f"موضوع البحث: {q}\n\nالنصوص (المعرّف | المرجع | العنوان | النص):\n" + '\n'.join(lines),
@@ -189,8 +192,9 @@ def relevance_filter(q: str, res: dict) -> None:
         verdict = json.loads(m.group(0)) if m else {}
     except Exception as e:
         print('فلترة الصلة تعذّرت:', e, flush=True)
-        return
+        verdict = {}
     if not verdict:
+        _lexical_filter(q, res)
         return
     rank = {'direct': 0, 'related': 1}
     dropped = 0
@@ -232,6 +236,25 @@ MODEL_NAME = GEMINI_MODEL if PROVIDER == 'gemini' else LLM_MODEL
 
 
 GEMINI_FALLBACKS = [m for m in dict.fromkeys([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']) if m]
+_LISTED = False
+
+
+def _refresh_models():
+    """أسماء نماذج Google تتغيّر وتُسحب القديمة (رمز ٤٠٤): نسأل Google عن النماذج المتاحة لهذا المفتاح فعلاً."""
+    global GEMINI_FALLBACKS, _LISTED
+    _LISTED = True
+    try:
+        r = httpx.get('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', timeout=20, headers={'x-goog-api-key': GEMINI_KEY})
+        r.raise_for_status()
+        names = [m['name'].split('/', 1)[1] for m in r.json().get('models', [])
+                 if 'generateContent' in m.get('supportedGenerationMethods', []) and 'flash' in m['name']
+                 and not re.search(r'image|tts|audio|live|vision|exp|preview|thinking', m['name'])]
+        names.sort(key=lambda n: ('lite' in n, [-int(x) for x in re.findall(r'\d+', n)][:2] or [0]))
+        if names:
+            GEMINI_FALLBACKS = list(dict.fromkeys([GEMINI_MODEL] + names))[:6]
+            print('نماذج Gemini المتاحة:', GEMINI_FALLBACKS, flush=True)
+    except Exception as e:
+        print('تعذّر جلب قائمة نماذج Gemini:', e, flush=True)
 
 
 def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
@@ -239,6 +262,9 @@ def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
     global MODEL_NAME
     if PROVIDER == 'gemini':
         # خوادم Google المجانية تردّ أحياناً 503 (ضغط) أو 429 (حدّ الطلبات): نعيد المحاولة ثم ننتقل لنموذج بديل
+        if not _LISTED:
+            _refresh_models()
+        errs = []
         last = None
         for model in GEMINI_FALLBACKS:
             # النماذج «المفكِّرة» تصرف حدّ الكلمات في التفكير فيُقطع الجواب: نطفئ التفكير ونرفع الحد
@@ -252,6 +278,7 @@ def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
                                          'generationConfig': gen})
                     if r.status_code in (429, 500, 502, 503, 504):
                         last = f'{model}: {r.status_code}'
+                        errs.append(last)
                         time.sleep(2 + 3 * attempt)
                         continue
                     if r.status_code == 400 and 'thinkingConfig' in gen:
@@ -259,6 +286,7 @@ def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
                         continue
                     if r.status_code == 404:
                         last = f'{model}: 404'
+                        errs.append(last)
                         break
                     r.raise_for_status()
                     cand = r.json()['candidates'][0]
@@ -270,7 +298,9 @@ def generate(prompt: str, system: str = None, max_tokens: int = 4096) -> str:
                     return text
                 except (httpx.TimeoutException, httpx.TransportError) as e:
                     last = f'{model}: {e}'
-        raise RuntimeError(f'خوادم Gemini مشغولة الآن، أعد المحاولة بعد قليل ({last})')
+        if any(e.endswith('429') for e in errs):
+            raise RuntimeError('انتهى الحدّ المجاني لطلبات Gemini مؤقتاً (429)، أعد المحاولة بعد دقيقة: ' + '، '.join(dict.fromkeys(errs)))
+        raise RuntimeError('خوادم Gemini مشغولة الآن، أعد المحاولة بعد قليل: ' + '، '.join(dict.fromkeys(errs or [str(last)])))
     r = httpx.post(f'{OLLAMA_URL}/api/chat', timeout=600, json={
         'model': MODEL_NAME, 'stream': False,
         'options': {'temperature': 0.2, 'num_predict': 700 if system == SYSTEM else 3000, 'num_ctx': 8192},
@@ -443,3 +473,37 @@ def sharh_imani(inp: ImaniIn):
     out.update({'model': MODEL_NAME, 'ms': int((time.time() - t0) * 1000),
                 'note': 'شرح مكتوب على طريقة موسوعة الشرح الإيماني — يحتاج مراجعة الشيخ وحيد قبل اعتماده.'})
     return out
+
+
+_Q_STOP = set(norm('ما ماذا كيف هل من في على عن الى إلى او أو و ثم فضل حكم معنى آداب اداب احاديث أحاديث آيات ايات حديث آية ايه هو هي اريد أريد اعرف أعرف').split())
+_PRE = ('وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ل', 'ك')
+
+
+def _stem(w: str) -> str:
+    for p in _PRE:
+        if w.startswith(p) and len(w) - len(p) >= 3:
+            return w[len(p):]
+    return w
+
+
+def _lexical_filter(q: str, res: dict) -> None:
+    """إن تعذّرت الفلترة بالمعنى: يُبقى ما فيه كلمة الموضوع نفسها (كلمةً لا حروفاً)، ويُصرَّح بذلك (أمر الشيخ: «إذا تعذر… فصرِّح بذلك»).
+    للمواضيع القصيرة فقط (كلمة أو كلمتان)؛ أما وصف المشكلة فيبقى بالمعنى."""
+    keys = [_stem(w) for w in norm(q).split() if w not in _Q_STOP]
+    keys = [k for k in keys if len(k) >= 3]
+    if not keys or len(keys) > 2:
+        res['note'] = 'تعذّرت فلترة الصلة بالمعنى الآن، فالنتائج قد تضم نصوصاً بعيدة عن الموضوع.'
+        return
+    pat = re.compile(r'(?:^|\s)(?:' + '|'.join(map(re.escape, _PRE)) + r')?(?:' + '|'.join(map(re.escape, keys)) + r')\S{0,3}(?=\s|$)')
+    dropped = 0
+    for k in ('ayat', 'hadith', 'chapters', 'lessons'):
+        kept = []
+        for d in res[k]:
+            hay = norm(' '.join(str(d.get(x) or '') for x in ('title', 'text', 'tafsir', 'message')))
+            if pat.search(hay):
+                kept.append(d)
+            else:
+                dropped += 1
+        res[k] = kept
+    res['filtered'] = dropped
+    res['note'] = 'فُلترت النتائج بكلمة الموضوع لأن فلترة المعنى تعذّرت الآن.'
