@@ -558,12 +558,21 @@ PY
 homeit "مواقيت الصلاة" 43-prayer; homeit "القبلة" 44-qibla; more "التقويم الهجري" 45-hijri; more "حاسبة الزكاة" 46-zakat; more "المفضلة" 47-fav; more "تابع لاحقاً" 48-later
 grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إنترنت" $OUT/g1.xml && log "صف «مكتبتي» في «المزيد» ✓" || { log "صف «مكتبتي» لم يظهر في «المزيد» ✗"; FAIL=1; }
 # ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
-# أمر المالك (٢١ ديسمبر): «لا يتم تنزيل أي بطاقة دعوية بهذا الخط» — القسم موقوف حتى يصل الخط المعتمد
-# ===== البحث عن حديث (أوامر الشيخ وحيد ٢٠ ديسمبر) =====
-more "البحث عن حديث" 49e-finder
-grep -q "ابحث عن الحديث" $OUT/49e-finder.xml && log "شاشة «البحث عن حديث» تُفتح ✓" || { log "شاشة «البحث عن حديث» لم تُفتح ✗"; FAIL=1; }
-adb shell input keyevent 4; sleep 2; shot 49f-more
-grep -q "البحث عن حديث" $OUT/49f-more.xml && ! grep -q "بطاقات دعوية" $OUT/49f-more.xml && log "«بطاقات دعوية» موقوفة في «المزيد» حتى يصل الخط المعتمد ✓" || { log "«بطاقات دعوية» ما زالت ظاهرة أو «المزيد» لم يظهر ✗"; FAIL=1; }
+# أمر المالك (٢١ ديسمبر ٦:٤٩ ص): البطاقات تجربةً بخط «المراعي» حتى يصل إذن خط الجزيرة
+more "بطاقات دعوية" 49-cards
+for i in 1 2 3 4 5 6 7 8; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
+grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
+tap_text "صحيح مسلم ١١٥٣" 49-cards >/dev/null; sleep 6; shot 49b-card; alive
+for i in 1 2 3 4 5 6; do grep -q "مشاركة البطاقة" $OUT/49b-card.xml && grep -q "رواه البخاري" $OUT/49b-card.xml && break; sleep 4; shot 49b-card; done
+grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة تُفتح وفيها «مشاركة البطاقة» ✓" || { log "البطاقة لم تُفتح ✗"; FAIL=1; }
+grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml && log "حديث الصحيحين: «رواه البخاري ٢٨٤٠ ومسلم ١١٥٣» ✓" || { log "نسبة الحديث إلى الصحيحين لم تظهر ✗"; FAIL=1; }
+tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
+adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+# ===== البحث عن حديث: في الصفحة الأولى تحت الموسوعة (أمر المالك ٢١ ديسمبر) =====
+homeit "البحث عن حديث" 49e-finder
+grep -q "ابحث عن الحديث" $OUT/49e-finder.xml && log "«البحث عن حديث» في الصفحة الأولى ويُفتح ✓" || { log "«البحث عن حديث» لم يُفتح من الصفحة الأولى ✗"; FAIL=1; }
+adb shell input keyevent 4; sleep 2
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"

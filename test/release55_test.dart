@@ -43,7 +43,7 @@ void main() {
   test('البطاقات في صفحة المزيد وخطها في pubspec', () {
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('DawahCardsScreen'), isTrue);
     expect(File('pubspec.yaml').readAsStringSync().contains('family: CardFont'), isTrue);
-    expect(File('assets/fonts/Lalezar-Regular.ttf').existsSync(), isTrue);
+    expect(File('assets/fonts/Almarai-ExtraBold.ttf').existsSync(), isTrue);
   });
 
   // أوامر الشيخ وحيد: ترتيب البحث، ونص «رواه …»، والحكم والشرح من الدرر كما هما
@@ -71,7 +71,8 @@ void main() {
     expect(t.contains('الراوي'), isFalse);
   });
   test('البحث عن حديث في صفحة المزيد', () {
-    expect(File('lib/screens/tools.dart').readAsStringSync().contains('HadithFinderScreen'), isTrue);
+    expect(File('lib/screens/home.dart').readAsStringSync().contains('const _FinderCard()'), isTrue);
+    expect(File('lib/screens/tools.dart').readAsStringSync().contains("'البحث عن حديث'"), isFalse);
   });
 
   // أمر الشيخ وحيد (المجموعة الثانية): «حياء» لا تطابق «إحياء»
@@ -91,8 +92,9 @@ void main() {
   });
 
   // تقرير المتابعة (٢١ ديسمبر) وأمر المالك بإيقاف البطاقات بالخط الحالي
-  test('البطاقات موقوفة حتى يصل الخط المعتمد', () {
-    expect(cardsEnabled, isFalse);
+  test('البطاقات تجربةً بخط «المراعي» حتى يصل خط الجزيرة', () {
+    expect(cardsEnabled, isTrue);
+    expect(File('pubspec.yaml').readAsStringSync().contains('assets/fonts/Almarai-ExtraBold.ttf'), isTrue);
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('if (cardsEnabled)'), isTrue);
   });
   test('بطاقة المعاينة: درجة مختصرة', () {

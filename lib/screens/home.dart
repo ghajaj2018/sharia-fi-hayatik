@@ -24,6 +24,7 @@ import 'zakat.dart';
 import 'learn.dart';
 import 'settings.dart';
 import 'bukhari_sharh.dart';
+import 'hadith_finder.dart';
 import 'turath_search.dart';
 
 /// خط التصميم: نسخ عريض (Amiri) للعناوين بالعربية، وCairo للإنجليزية.
@@ -69,6 +70,9 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   // موسوعة الشرح الإيماني لصحيح البخاري: بطاقة تحت الأقسام الأربعة (وافق المالك ١٣ ديسمبر ١٢:٠٥ ص)
                   const BukhariCard(),
+                  const SizedBox(height: 10),
+                  // «البحث عن حديث» تحت الموسوعة (أمر المالك ٢١ ديسمبر ٦:٤٩ ص)، بأوامر الشيخ وحيد
+                  const _FinderCard(),
                   const SizedBox(height: 10),
                   // البحث الذكي (أمر الشيخ وحيد، المرحلة الثانية)
                   const _SmartCard(),
@@ -521,6 +525,56 @@ class BooksBanner extends StatelessWidget {
 }
 
 /// بطاقة «البحث الذكي» في الرئيسية: تفتح شاشة البحث الذكي.
+class _FinderCard extends StatelessWidget {
+  const _FinderCard();
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'البحث عن حديث',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => go(context, const HadithFinderScreen()),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0D47A1), Color(0xFF1E6FD0)]),
+              border: Border.all(color: const Color(Brand.goldLight), width: 1.5),
+              boxShadow: const [BoxShadow(color: Color(0x330D47A1), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const CircleAvatar(radius: 20, backgroundColor: Color(Brand.goldLight), child: Icon(Icons.manage_search_rounded, color: Color(0xFF0D47A1))),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('البحث عن حديث', style: display(true, size: 20, color: Colors.white)),
+                    const Text('البخاري ثم مسلم ثم السنن، مع التخريج والحكم والشرح العلمي والإيماني', style: TextStyle(color: Color(0xEEFFFFFF), fontSize: 12.5, height: 1.4)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                child: const Row(children: [
+                  Icon(Icons.search_rounded, color: Color(0xFF0D47A1)),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('اكتب الحديث أو جزءاً منه', style: TextStyle(color: Color(0xFF6B6B6B), fontSize: 14.5))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SmartCard extends StatelessWidget {
   const _SmartCard();
   @override

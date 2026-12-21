@@ -65,8 +65,8 @@ flutter:
     - assets/mushaf/pages/
     - assets/places/
     - assets/fonts/
-  # خط البطاقات الدعوية (أمر المالك ٢٠ ديسمبر): «لاله زار» مؤقتاً (رخصة OFL الحرة)، ويُبدَّل بخط «الجزيرة» إذا أذن صاحبه
+  # خط البطاقات الدعوية: «المراعي» العريض تجربةً (أمر المالك ٢١ ديسمبر، رخصة OFL الحرة)، ويُبدَّل بخط «الجزيرة» إذا أذن صاحبه
   fonts:
     - family: CardFont
       fonts:
-        - asset: assets/fonts/Lalezar-Regular.ttf
+        - asset: assets/fonts/Almarai-ExtraBold.ttf
