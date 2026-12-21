@@ -328,10 +328,13 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SelectableText(_found.first.text.replaceAll('\u200f', ''), style: const TextStyle(fontSize: 19, height: 1.9)),
               const SizedBox(height: 10),
-              Container(
+              Semantics(
+                container: true,
+                child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(color: const Color(0x221B5E20), borderRadius: BorderRadius.circular(10)),
                 child: Text(rawahuLine(_found), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF1B5E20))),
+              ),
               ),
               if (_found.first.bookKey != 'bukhari' && _found.first.bookKey != 'muslim') ...[
                 const SizedBox(height: 8),
