@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../data/six_books.dart';
 import '../util/arabic.dart';
+import 'smart_search.dart' show countWord, smartNorm;
 
 /// أمر المالك (٢١ ديسمبر ٢٠٢٦ ١:٠٣ ص): «الآن توقف لا يتم تنزيل أي بطاقة دعوية بهذا الخط» —
 /// البطاقات المصوّرة مغلقة حتى يصل الخط المعتمد (خط «الجزيرة» بإذن صاحبه)، ثم تُفتح بتغيير هذا السطر.
@@ -12,6 +13,31 @@ const cardsEnabled = true;
 
 /// اسم خط البطاقات في pubspec: يُبدَّل ملفه وحده إذا وصل إذن خط «الجزيرة».
 const cardFontFamily = 'CardFont';
+
+/// خطوط البطاقة التي يختار منها المستخدم (أمر المالك ٢١ ديسمبر ٢٢:٠٠: «الخط الاساسي كما هو ونوع في الخطوط»).
+/// الأول هو الخط الأساسي، وكلها برخصة OFL الحرة.
+const cardFonts = <(String, String)>[
+  (cardFontFamily, 'المراعي'),
+  ('CardPlex', 'بلكس'),
+  ('CardAmiri', 'الأميري'),
+  ('CardRuqaa', 'الرقعة'),
+  ('CardLalezar', 'لاله زار'),
+];
+
+/// البراويز الإسلامية التي يختار منها المستخدم (أمر المالك ٢١ ديسمبر ٢٢:٠٠: «كما نوعت الخط يجب ان تنوع في البراويز والمستخدم يختار»).
+const cardFrames = <String>['بلا برواز', 'الأخضر والذهبي', 'المحراب', 'شريط النجوم', 'العثماني الأزرق', 'الأقواس'];
+
+/// البرواز الأول عند أول فتح (أمر المالك ٢١ ديسمبر ٢١:٣٥: «تعم برواز اسلامي البطاقات الدعوية»).
+const cardDefaultFrame = 1;
+
+/// مفاتيح حفظ اختيار المستخدم.
+const cardFontPref = 'dawah_font', cardFramePref = 'dawah_frame';
+
+/// مطلع البطاقة: للحديث «قال رسول الله ﷺ :»، وللآية «قال الله تعالى:».
+const cardHadithHeader = 'قال رسول الله ﷺ :', cardAyahHeader = 'قال الله تعالى:';
+
+/// نص الآية في البطاقة بين القوسين القرآنيين، كما هو في المصحف.
+String ayahCardWords(String text) => '﴿${text.trim()}﴾';
 
 /// ألوان البطاقة كما في بطاقات المالك.
 const cardBlack = 0xFF000000, cardRed = 0xFFC00000, cardGreen = 0xFF11751A;
@@ -129,4 +155,20 @@ String sourceLine(SixHadith h, SixHadith? twin) {
     return 'رواه البخاري ${n(b)} ومسلم ${n(m)}';
   }
   return '${h.bookAr} ${n(h)}';
+}
+
+
+/// بحث البطاقات في آيات المصحف (أمر المالك ٢١ ديسمبر: «البطاقات الدعوية في خانة البحث يجب تكون عامه عن الأحاديث او الآيات القرانية»).
+/// [quran]: صفوف المصحف المدمج [سورة، آية، صفحة، جزء، نص]، و[norm]: نصوصها موحَّدة بـ[smartNorm].
+/// تُقبل الآية إذا وُجدت فيها كل كلمات البحث كلماتٍ لا حروفاً (فلا تطابق «جار» كلمة «الجارية»).
+List<(int, int, String)> searchAyatForCards(List<List<dynamic>> quran, List<String> norm, String query, {int limit = 30}) {
+  final ws = [for (final w in smartNorm(query).split(' ')) if (w.length >= 2) w];
+  if (ws.isEmpty) return const [];
+  final out = <(int, int, String)>[];
+  for (var i = 0; i < quran.length && out.length < limit; i++) {
+    if (ws.every((w) => countWord(norm[i], w) > 0)) {
+      out.add((quran[i][0] as int, quran[i][1] as int, '${quran[i][4]}'));
+    }
+  }
+  return out;
 }

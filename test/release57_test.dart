@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/data/six_books.dart';
+import 'package:sharia_fi_hayatik/logic/dawah_card.dart';
 import 'package:sharia_fi_hayatik/logic/smart_search.dart';
 
 /// الإصدار ٥٧: فلترة الصلة في البحث الذكي (فيديو الشيخ وحيد ٢١ ديسمبر: «فضل إكرام الجار»
@@ -50,5 +51,35 @@ void main() {
     for (final i in got) {
       expect(countWord(texts[i], 'جار'), greaterThan(0), reason: '${meta[i].$1} ${meta[i].$2}');
     }
+  });
+
+  // ملاحظات المالك على البطاقات الدعوية (٢١ ديسمبر ٢١:٣٥ و٢٢:٠٠)
+  test('بحث البطاقات في الآيات: «الجار» تجد النساء ٣٦ ولا تجد «الجارية»', () {
+    final q = [for (final x in jsonDecode(File('assets/data/quran.json').readAsStringSync()) as List) x as List<dynamic>];
+    final norm = [for (final r in q) ' ${smartNorm('${r[4]}')} '];
+    final got = searchAyatForCards(q, norm, 'الجار');
+    expect(got.any((x) => x.$1 == 4 && x.$2 == 36), isTrue);
+    expect(got.any((x) => x.$1 == 69 && x.$2 == 11), isFalse);
+    expect(searchAyatForCards(q, norm, 'إنما المؤمنون إخوة').any((x) => x.$1 == 49 && x.$2 == 10), isTrue);
+    expect(searchAyatForCards(q, norm, ''), isEmpty);
+    expect(ayahCardWords(' نص '), '﴿نص﴾');
+  });
+
+  test('الخط الأساسي كما هو، وخطوط وبراويز يختار منها المستخدم', () {
+    expect(cardFonts.first.$1, cardFontFamily);
+    expect(cardFonts.length, greaterThanOrEqualTo(5));
+    final pub = File('pubspec.yaml').readAsStringSync();
+    for (final (f, _) in cardFonts) {
+      expect(pub.contains('family: $f'), isTrue, reason: f);
+    }
+    for (final f in ['Almarai-ExtraBold', 'IBMPlexSansArabic-Bold', 'Amiri-Bold', 'ArefRuqaa-Bold', 'Lalezar-Regular']) {
+      expect(File('assets/fonts/$f.ttf').existsSync(), isTrue, reason: f);
+    }
+    expect(cardFrames.length, greaterThanOrEqualTo(5));
+    expect(cardFrames.first, 'بلا برواز');
+    expect(cardDefaultFrame, greaterThan(0));
+    final scr = File('lib/screens/dawah_cards.dart').readAsStringSync();
+    expect(scr.contains("'الآيات القرآنية'"), isTrue);
+    expect(scr.contains('IslamicFramePainter'), isTrue);
   });
 }

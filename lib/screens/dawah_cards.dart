@@ -6,6 +6,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/quran_remote.dart';
+import '../logic/smart_search.dart' show smartNorm;
+import '../state.dart';
+import 'dawah_frames.dart';
 import '../data/six_books.dart';
 import '../logic/dawah_card.dart';
 import '../logic/native.dart';
@@ -15,6 +20,21 @@ import '../widgets.dart';
 /// أمثلة البداية: الأحاديث الأربعة في بطاقات المالك (مسلم ٢٧٣١، مسلم ٢٦٩٨، البخاري ٥٠٠٩، مسلم ١١٥٣).
 const dawahExamples = [('muslim', '6926'), ('muslim', '6852'), ('bukhari', '5009'), ('muslim', '2713')];
 
+/// أمثلة الآيات: الحجرات ١٠، والشرح ٦، والرعد ٢٨.
+const dawahAyahExamples = [(49, 10), (94, 6), (13, 28)];
+
+/// سطر في قائمة البطاقات: حديث أو آية.
+class DawahEntry {
+  final SixHadith? h;
+  final int surah, ayah;
+  final String words, source;
+  const DawahEntry.hadith(SixHadith this.h, this.words, this.source)
+      : surah = 0,
+        ayah = 0;
+  const DawahEntry.ayah(this.surah, this.ayah, this.words, this.source) : h = null;
+  bool get isAyah => h == null;
+}
+
 class DawahCardsScreen extends StatefulWidget {
   const DawahCardsScreen({super.key});
   @override
@@ -23,14 +43,18 @@ class DawahCardsScreen extends StatefulWidget {
 
 class _DawahCardsScreenState extends State<DawahCardsScreen> {
   final _q = TextEditingController();
-  List<SixHadith> _items = [];
+  List<DawahEntry> _items = [];
   bool _busy = true;
   String? _err;
+
+  /// ما يُبحث فيه: ٠ الكل، ١ الأحاديث، ٢ الآيات القرآنية
+  int _kind = 0;
+  static List<String>? _quranNorm;
 
   @override
   void initState() {
     super.initState();
-    _examples();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _examples());
   }
 
   @override
@@ -39,29 +63,56 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     super.dispose();
   }
 
-  Future<void> _examples() async {
+  String _surahName(int n) {
+    try {
+      return AppScope.of(context).repo.surah(n).nameAr;
+    } catch (_) {
+      return '$n';
+    }
+  }
+
+  DawahEntry _ayahEntry(int su, int a, String text) =>
+      DawahEntry.ayah(su, a, ayahCardWords(QuranRemote.stripBasmala(su, a, text)), 'سورة ${_surahName(su)}: ${digits(a, true)}');
+
+  Future<List<DawahEntry>> _hadithExamples() async {
     await MuslimNumbers.load();
     final all = await LocalSixBooks.all();
-    if (!mounted) return;
-    if (all == null) {
-      setState(() {
-        _busy = false;
-        _err = 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.';
-      });
-      return;
-    }
-    final out = <SixHadith>[];
+    if (all == null) return const [];
+    final out = <DawahEntry>[];
     for (final (b, n) in dawahExamples) {
       for (final x in all) {
         if (x.$1 == b && x.$2 == n) {
-          out.add(SixHadith(x.$1, b == 'bukhari' ? 'صحيح البخاري' : 'صحيح مسلم', x.$2, x.$3, x.$4));
+          final h = SixHadith(x.$1, b == 'bukhari' ? 'صحيح البخاري' : 'صحيح مسلم', x.$2, x.$3, x.$4);
+          out.add(DawahEntry.hadith(h, prophetWords(h.matn) ?? h.matn, '${h.bookAr} ${digits(displayNumber(h.book, h.number), true)}'));
           break;
         }
       }
     }
+    return out;
+  }
+
+  Future<void> _examples() async {
+    setState(() => _busy = true);
+    final out = <DawahEntry>[];
+    if (_kind != 2) out.addAll(await _hadithExamples());
+    if (_kind != 1) {
+      final q = await QuranRemote.bundled();
+      if (q != null) {
+        for (final (su, a) in dawahAyahExamples) {
+          for (final r in q) {
+            if (r[0] == su && r[1] == a) {
+              out.add(_ayahEntry(su, a, '${r[4]}'));
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _items = out;
       _busy = false;
+      _err = out.isEmpty && _kind == 1 ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.' : null;
     });
   }
 
@@ -69,52 +120,82 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     final q = _q.text.trim();
     if (q.isEmpty) return _examples();
     setState(() => _busy = true);
-    try {
-      final r = [
-        ...await LocalSixBooks.search(q, book: 'bukhari', limit: 25),
-        ...await LocalSixBooks.search(q, book: 'muslim', limit: 25),
-      ].where((h) => prophetWords(h.matn) != null).toList();
-      if (!mounted) return;
-      setState(() {
-        _items = r;
-        _busy = false;
-        _err = r.isEmpty ? 'لم أجد حديثاً بهذه الكلمات في صحيحي البخاري ومسلم.' : null;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _err = 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.';
-      });
+    final out = <DawahEntry>[];
+    var noBooks = false;
+    if (_kind != 2) {
+      try {
+        await MuslimNumbers.load();
+        final r = [
+          ...await LocalSixBooks.search(q, book: 'bukhari', limit: 25),
+          ...await LocalSixBooks.search(q, book: 'muslim', limit: 25),
+        ].where((h) => prophetWords(h.matn) != null);
+        for (final h in r) {
+          out.add(DawahEntry.hadith(h, prophetWords(h.matn)!, '${h.bookAr} ${digits(displayNumber(h.book, h.number), true)}'));
+        }
+      } catch (_) {
+        noBooks = true;
+      }
     }
+    if (_kind != 1) {
+      final quran = await QuranRemote.bundled();
+      if (quran != null) {
+        _quranNorm ??= [for (final r in quran) ' ${smartNorm('${r[4]}')} '];
+        for (final (su, a, t) in searchAyatForCards(quran, _quranNorm!, q)) {
+          out.add(_ayahEntry(su, a, t));
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _items = out;
+      _busy = false;
+      _err = out.isNotEmpty
+          ? null
+          : noBooks && _kind == 1
+              ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.'
+              : 'لم أجد ${_kind == 1 ? 'حديثاً' : _kind == 2 ? 'آية' : 'حديثاً ولا آية'} بهذه الكلمات.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppPage(title: 'بطاقات دعوية', subtitle: 'حديث في بطاقة تشاركها', icon: Icons.style_rounded, children: [
+    return AppPage(title: 'بطاقات دعوية', subtitle: 'حديث أو آية في بطاقة تشاركها', icon: Icons.style_rounded, children: [
       TextField(
         controller: _q,
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => _search(),
         decoration: InputDecoration(
-          hintText: 'اكتب كلمات من الحديث (البخاري ومسلم)',
+          hintText: 'اكتب كلمات من حديث أو آية',
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: IconButton(icon: const Icon(Icons.arrow_back_rounded), tooltip: 'بحث', onPressed: _search),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        for (final (i, t) in const [(0, 'الكل'), (1, 'الأحاديث'), (2, 'الآيات القرآنية')])
+          ChoiceChip(
+            label: Text(t),
+            selected: _kind == i,
+            onSelected: (_) {
+              setState(() => _kind = i);
+              _search();
+            },
+          ),
+      ]),
+      const SizedBox(height: 6),
       if (_busy) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (!_busy && _err != null) Padding(padding: const EdgeInsets.all(16), child: Text(_err!, textAlign: TextAlign.center)),
       if (!_busy)
-        for (final h in _items)
+        for (final e in _items)
           Card(
             margin: const EdgeInsets.symmetric(vertical: 5),
             child: ListTile(
-              title: Text(prophetWords(h.matn) ?? h.matn, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.6)),
-              subtitle: Text('${h.bookAr} ${digits(displayNumber(h.book, h.number), true)}'),
+              leading: Icon(e.isAyah ? Icons.auto_stories_rounded : Icons.format_quote_rounded, color: const Color(cardGreen)),
+              title: Text(e.words, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.6)),
+              subtitle: Text(e.source),
               trailing: const Icon(Icons.style_rounded),
-              onTap: () => go(context, DawahCardScreen(h: h)),
+              onTap: () => go(context, e.isAyah ? DawahCardScreen(words: e.words, source: e.source, ayah: true) : DawahCardScreen(h: e.h)),
             ),
           ),
     ]);
@@ -126,7 +207,10 @@ class DawahCardScreen extends StatefulWidget {
   /// حديث من الكتب الستة، أو نص جاهز ومصدره (من «مشاركة كصورة» في شاشات الحديث)
   final SixHadith? h;
   final String? words, source;
-  const DawahCardScreen({super.key, this.h, this.words, this.source});
+
+  /// بطاقة آية: مطلعها «قال الله تعالى:»، ونصها من المصحف كما هو
+  final bool ayah;
+  const DawahCardScreen({super.key, this.h, this.words, this.source, this.ayah = false});
   @override
   State<DawahCardScreen> createState() => _DawahCardScreenState();
 }
@@ -136,10 +220,26 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
   SixHadith? _twin;
   bool _ready = false, _busy = false;
 
+  /// الخط والبرواز اللذان اختارهما المستخدم (يُحفظان لما بعد)
+  int _font = 0, _frame = cardDefaultFrame;
+
+  Future<void> _pick({int? font, int? frame}) async {
+    setState(() {
+      _font = font ?? _font;
+      _frame = frame ?? _frame;
+    });
+    final p = await SharedPreferences.getInstance();
+    await p.setInt(cardFontPref, _font);
+    await p.setInt(cardFramePref, _frame);
+  }
+
   @override
   void initState() {
     super.initState();
     () async {
+      final p = await SharedPreferences.getInstance();
+      _font = (p.getInt(cardFontPref) ?? 0).clamp(0, cardFonts.length - 1);
+      _frame = (p.getInt(cardFramePref) ?? cardDefaultFrame).clamp(0, cardFrames.length - 1);
       await MuslimNumbers.load();
       final t = widget.h == null ? null : await twinInOtherSahih(widget.h!);
       if (mounted) {
@@ -161,7 +261,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
     final f = File('${dir.path}/dawah_card.png');
     await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
     final h = widget.h;
-    final name = h == null ? 'بطاقة-حديث-${DateTime.now().millisecondsSinceEpoch}.png' : 'بطاقة-${h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(h.book, h.number)}.png';
+    final name = h == null ? '${widget.ayah ? 'بطاقة-آية' : 'بطاقة-حديث'}-${DateTime.now().millisecondsSinceEpoch}.png' : 'بطاقة-${h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(h.book, h.number)}.png';
     return NativeBridge.imageSave(f.path, name);
   }
 
@@ -194,7 +294,66 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
       if (!_ready)
         const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
       else
-        RepaintBoundary(key: _key, child: DawahCard(words: pw, source: src)),
+        RepaintBoundary(
+          key: _key,
+          child: DawahCard(
+            words: pw,
+            source: src,
+            header: widget.ayah ? cardAyahHeader : cardHadithHeader,
+            ayah: widget.ayah,
+            font: cardFonts[_font].$1,
+            frame: _frame,
+          ),
+        ),
+      const SizedBox(height: 12),
+      // اختيار الخط (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
+      const Text('الخط:', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Wrap(spacing: 6, runSpacing: 4, children: [
+        for (var i = 0; i < cardFonts.length; i++)
+          ChoiceChip(
+            label: Text(cardFonts[i].$2, style: TextStyle(fontFamily: cardFonts[i].$1, fontSize: 17)),
+            selected: _font == i,
+            onSelected: (_) => _pick(font: i),
+          ),
+      ]),
+      const SizedBox(height: 10),
+      // اختيار البرواز الإسلامي (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
+      const Text('البرواز:', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      SizedBox(
+        height: 104,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (var i = 0; i < cardFrames.length; i++)
+            Semantics(
+              button: true,
+              selected: _frame == i,
+              label: 'برواز ${cardFrames[i]}',
+              child: InkWell(
+                onTap: () => _pick(frame: i),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 84,
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _frame == i ? const Color(0xFFC9A84A) : Colors.black12, width: _frame == i ? 3 : 1),
+                  ),
+                  child: Column(children: [
+                    SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: CustomPaint(foregroundPainter: IslamicFramePainter(i), child: Container(color: frameBackground(i))),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(cardFrames[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
@@ -214,15 +373,25 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
         ),
       ]),
       const SizedBox(height: 8),
-      Text('النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
+      Text(widget.ayah ? 'النص من المصحف الشريف كما هو.' : 'النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
     ]);
   }
 }
 
 /// البطاقة نفسها (مربعة، بيضاء دائماً حتى في الوضع الداكن).
 class DawahCard extends StatelessWidget {
-  final String words, source;
-  const DawahCard({super.key, required this.words, required this.source});
+  final String words, source, header, font;
+  final bool ayah;
+  final int frame;
+  const DawahCard({
+    super.key,
+    required this.words,
+    required this.source,
+    this.header = cardHadithHeader,
+    this.ayah = false,
+    this.font = cardFontFamily,
+    this.frame = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -230,20 +399,24 @@ class DawahCard extends StatelessWidget {
       aspectRatio: 1,
       child: LayoutBuilder(builder: (context, c) {
         final w = c.maxWidth, u = w / 360; // كل المقاسات نسبة إلى بطاقة عرضها ٣٦٠
-        final text = TextStyle(fontFamily: cardFontFamily, height: 1.45, color: const Color(cardBlack));
-        final pieces = colorize(words);
-        final boxW = w - 28 * u, boxH = w - 150 * u;
+        final text = TextStyle(fontFamily: font, height: 1.45, color: const Color(cardBlack));
+        // الآية بلون واحد كما هي، والحديث بألوان بطاقات المالك
+        final pieces = ayah ? <CardPiece>[(text: words, color: cardGreen)] : colorize(words);
+        final pad = frameInset(frame) * u;
+        final boxW = w - 2 * pad, boxH = w - 2 * pad - 122 * u;
         final size = _fit(pieces, text, boxW, boxH, 40 * u, 13 * u);
-        return Container(
-          color: Colors.white,
-          padding: EdgeInsets.fromLTRB(14 * u, 14 * u, 14 * u, 8 * u),
+        return CustomPaint(
+          foregroundPainter: IslamicFramePainter(frame),
+          child: Container(
+          color: frameBackground(frame),
+          padding: EdgeInsets.fromLTRB(pad, pad, pad, frame == 0 ? 8 * u : pad - 6 * u),
           child: Column(children: [
             Container(
-              width: w * .84,
+              width: boxW * .92,
               padding: EdgeInsets.symmetric(vertical: 4 * u),
               color: const Color(0xFFD7E4C4),
               alignment: Alignment.center,
-              child: Text('قال رسول الله ﷺ :', style: text.copyWith(fontSize: 19 * u, height: 1.3)),
+              child: Text(header, style: text.copyWith(fontSize: 19 * u, height: 1.3)),
             ),
             Expanded(
               child: Center(
@@ -277,6 +450,7 @@ class DawahCard extends StatelessWidget {
               child: Text('تطبيق الشريعة في حياتك', style: TextStyle(fontSize: 8 * u, color: const Color(0xFF888888))),
             ),
           ]),
+          ),
         );
       }),
     );

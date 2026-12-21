@@ -568,6 +568,16 @@ grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة �
 grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml && log "حديث الصحيحين: «رواه البخاري ٢٨٤٠ ومسلم ١١٥٣» ✓" || { log "نسبة الحديث إلى الصحيحين لم تظهر ✗"; FAIL=1; }
 tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
 adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
+# الإصدار ٥٧ (أمر المالك ٢١ ديسمبر ٢٢:٠٠): خطوط وبراويز إسلامية يختار منها المستخدم، وبحث عام في الأحاديث والآيات
+adb shell input swipe 540 1600 540 500 400; sleep 2; shot 49e-card-frames
+grep -q "البرواز" $OUT/49e-card-frames.xml && grep -q "الأخضر والذهبي" $OUT/49e-card-frames.xml && grep -q "الأميري" $OUT/49e-card-frames.xml && log "البطاقة: اختيار الخط والبرواز الإسلامي ✓" || { log "اختيار الخط والبرواز لم يظهر ✗"; FAIL=1; }
+tap_text "العثماني الأزرق" 49e-card-frames >/dev/null; sleep 2; tap_text "الرقعة" 49e-card-frames >/dev/null; sleep 2; shot 49f-card-ottoman; alive
+adb shell input keyevent 4; sleep 2; shot 49g-cards
+tap_text "الآيات القرآنية" 49g-cards >/dev/null; sleep 5; shot 49h-cards-ayat
+for i in 1 2 3 4; do grep -q "سورة الحجرات" $OUT/49h-cards-ayat.xml && break; sleep 3; shot 49h-cards-ayat; done
+grep -q "سورة الحجرات" $OUT/49h-cards-ayat.xml && log "بطاقات الآيات: «سورة الحجرات: ١٠» ✓" || { log "بطاقات الآيات لم تظهر ✗"; FAIL=1; }
+tap_text "سورة الحجرات" 49h-cards-ayat >/dev/null; sleep 4; shot 49i-ayah-card
+grep -q "قال الله تعالى" $OUT/49i-ayah-card.xml && log "بطاقة الآية مطلعها «قال الله تعالى:» ✓" || { log "بطاقة الآية لم تُفتح ✗"; FAIL=1; }
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 # ===== بحث ذكي واحد (اقتراح الشيخ وحيد ٢١ ديسمبر): الحديث يُعرف من السؤال =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 49d-home

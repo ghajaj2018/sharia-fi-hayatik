@@ -70,3 +70,16 @@ flutter:
     - family: CardFont
       fonts:
         - asset: assets/fonts/Almarai-ExtraBold.ttf
+    # خطوط إضافية يختار منها المستخدم (أمر المالك ٢١ ديسمبر ٢٢:٠٠: «الخط الاساسي كما هو ونوع في الخطوط»)، كلها برخصة OFL
+    - family: CardPlex
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+    - family: CardAmiri
+      fonts:
+        - asset: assets/fonts/Amiri-Bold.ttf
+    - family: CardRuqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+    - family: CardLalezar
+      fonts:
+        - asset: assets/fonts/Lalezar-Regular.ttf

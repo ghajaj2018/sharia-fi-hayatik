@@ -445,6 +445,13 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
           section('دروس تعينك على العمل', Icons.school_rounded),
           for (final l in _lessons) ItemRow(badge: '', leading: Icon(l.iconData, color: Color(l.color)), title: l.title, subtitle: l.sub, onTap: () => go(context, LessonScreen(lesson: l))),
         ],
+        // فلترة الصلة (أوامر الشيخ وحيد ٢٠ ديسمبر): لا نملأ النتائج بما لا صلة له، ونصرّح بذلك
+        if (r != null && !nothing && r.topics.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('عُرض ما يتعلق بموضوع «${r.topics.first.title}» مباشرة فقط، ولم يُعرض ما يشبهه في اللفظ دون المعنى.',
+                style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
+          ),
         if (!nothing)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -453,7 +460,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                 style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
           ),
         // أمر المالك (١٦ ديسمبر ١١:٣٢ ص): البحث الذكي في التفاسير المحمَّلة وفي «الشرح الإيماني لصحيح البخاري»
-        if (!nothing && r != null) LibrarySection(words: r.words, key: ValueKey('lib:$_asked')),
+        if (!nothing && r != null) LibrarySection(words: r.words, topic: topicGate(r.topics), key: ValueKey('lib:$_asked')),
         // قسم مستقل أسفل الجواب: «من كتب التراث – مكتبة قاف» (ضوابط الشيخ وحيد ١٥ ديسمبر ٢٠٢٦)
         TurathSection(q: _asked, key: ValueKey('turath:$_asked')),
       ],
@@ -514,7 +521,10 @@ class _TurathSectionState extends State<TurathSection> {
 /// تُجرَّب عبارة السؤال كاملة، ثم أطول كلماته، فيظهر أول ما يوجد.
 class LibrarySection extends StatefulWidget {
   final List<String> words;
-  const LibrarySection({super.key, required this.words});
+
+  /// كلمات الموضوع المفهوم: إن وُجدت فالبحث بها وحدها (فلترة الصلة، أمر الشيخ وحيد)
+  final Set<String> topic;
+  const LibrarySection({super.key, required this.words, this.topic = const {}});
   @override
   State<LibrarySection> createState() => _LibrarySectionState();
 }
@@ -525,6 +535,7 @@ class _LibrarySectionState extends State<LibrarySection> {
   List<BkBook> _books = const [];
 
   List<String> get _phrases {
+    if (widget.topic.isNotEmpty) return widget.topic.toList();
     final w = widget.words.where((x) => x.length >= 3).toList();
     final byLen = [...w]..sort((a, b) => b.length - a.length);
     return {if (w.length > 1) w.join(' '), ...byLen.take(2)}.toList();
@@ -536,9 +547,15 @@ class _LibrarySectionState extends State<LibrarySection> {
     _load();
   }
 
+  /// المقتطف فيه كلمات البحث كلماتٍ لا حروفاً: «جار» لا تقبل «الجارية» (أمر الشيخ وحيد)
+  static bool _onWord(String snippet, String p) {
+    final t = ' ${smartNorm(snippet)} ';
+    return p.split(' ').every((w) => w.isEmpty || countWord(t, w) > 0);
+  }
+
   Future<void> _load() async {
     for (final p in _phrases) {
-      final t = await TafsirSearch.quick(p);
+      final t = (await TafsirSearch.quick(p, max: 12)).where((x) => _onWord(x.$3.snippet, p)).take(4).toList();
       if (t.isNotEmpty) {
         if (mounted) setState(() => _taf = t);
         break;
@@ -547,7 +564,7 @@ class _LibrarySectionState extends State<LibrarySection> {
     try {
       for (final p in _phrases) {
         final f = await BukhariSharh.find(p);
-        final hits = [...f.sharh, ...f.heads].take(3).toList();
+        final hits = [...f.sharh, ...f.heads].where((x) => _onWord(x.snippet, p)).take(3).toList();
         if (hits.isNotEmpty) {
           final books = await BukhariSharh.index();
           if (mounted) setState(() => (_bk = hits, _books = books));
