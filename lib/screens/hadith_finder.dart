@@ -13,6 +13,7 @@ import '../logic/dorar.dart';
 import '../logic/smart_server.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import 'smart_search.dart' show SmartSearchScreen;
 import 'bukhari_sharh.dart' show openBukhariUnit;
 
 enum _St { wait, now, found, none, skip, err }
@@ -42,7 +43,9 @@ const imaniSteps = [
 
 class HadithFinderScreen extends StatefulWidget {
   final String initial;
-  const HadithFinderScreen({super.key, this.initial = ''});
+  /// جاء من «البحث الذكي» الموحّد (اقتراح الشيخ وحيد ٢١ ديسمبر)
+  final bool fromSmart;
+  const HadithFinderScreen({super.key, this.initial = '', this.fromSmart = false});
   @override
   State<HadithFinderScreen> createState() => _HadithFinderScreenState();
 }
@@ -288,6 +291,18 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
       ),
       const SizedBox(height: 8),
       FilledButton.icon(onPressed: _busy ? null : _search, icon: const Icon(Icons.search_rounded), label: const Text('ابحث عن الحديث')),
+      if (widget.fromSmart) ...[
+        const SizedBox(height: 6),
+        Wrap(children: [Chip(avatar: const Icon(Icons.format_quote_rounded, size: 16, color: Color(0xFF1B5E20)), label: const Text('فهمتُ أنك تطلب حديثاً'))]),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => go(context, SmartSearchScreen(initial: _q.text.trim(), asQuestion: true)),
+            icon: const Icon(Icons.psychology_alt_rounded, size: 18),
+            label: const Text('لم أقصد حديثاً؟ اسأل عنه سؤالاً'),
+          ),
+        ),
+      ],
       if (_st.isNotEmpty) ...[
         const SizedBox(height: 12),
         Card(

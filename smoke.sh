@@ -569,10 +569,16 @@ grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml
 tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
 adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
-# ===== البحث عن حديث: في الصفحة الأولى تحت الموسوعة (أمر المالك ٢١ ديسمبر) =====
-homeit "البحث عن حديث" 49e-finder
-grep -q "ابحث عن الحديث" $OUT/49e-finder.xml && log "«البحث عن حديث» في الصفحة الأولى ويُفتح ✓" || { log "«البحث عن حديث» لم يُفتح من الصفحة الأولى ✗"; FAIL=1; }
-adb shell input keyevent 4; sleep 2
+# ===== بحث ذكي واحد (اقتراح الشيخ وحيد ٢١ ديسمبر): الحديث يُعرف من السؤال =====
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 49d-home
+need "البحث الذكي" 49d-home; sleep 4; shot 49e-smart
+for i in 1 2 3 4; do grep -q "إنما الأعمال بالنيات" $OUT/49e-smart.xml && break; adb shell input swipe 540 1700 540 900 400; sleep 2; shot 49e-smart; done
+tap_text "إنما الأعمال بالنيات" 49e-smart >/dev/null; sleep 12; shot 49e-finder
+for i in 1 2 3 4 5; do grep -q "رواه البخاري" $OUT/49e-finder.xml && break; sleep 5; shot 49e-finder; done
+grep -q "فهمتُ أنك تطلب حديثاً" $OUT/49e-finder.xml && log "البحث الذكي الواحد عرف أن «إنما الأعمال بالنيات» حديث ✓" || { log "البحث الذكي لم يعرف الحديث ✗"; FAIL=1; }
+grep -q "رواه البخاري" $OUT/49e-finder.xml && grep -q "انتهى البحث في صحيح البخاري" $OUT/49e-finder.xml && log "خُرّج الحديث بأوامر الشيخ: «رواه البخاري» ✓" || { log "تخريج الحديث لم يظهر ✗"; FAIL=1; }
+grep -q "كيف تريد شرح الحديث؟" $OUT/49e-finder.xml && log "سؤال «كيف تريد شرح الحديث؟» ظاهر ✓" || log "سؤال الشرح لم يظهر في أول الشاشة (تنبيه)"
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 # ===== القبلة الحية، والبحث، و«اسأل» =====
 if grep -q -E "استدر|متّجه إلى القبلة" $OUT/44-qibla.xml; then log "بوصلة القبلة حيّة تقرأ حسّاس الهاتف: «$(grep -o -E '(استدر (يميناً|يساراً) [^"]*|أنت متّجه إلى القبلة)' $OUT/44-qibla.xml | head -1)» ✓"
 elif grep -q "لا توجد بوصلة" $OUT/44-qibla.xml; then log "الهاتف الافتراضي بلا حسّاس مغناطيسي، فظهرت رسالة البديل (تنبيه)"

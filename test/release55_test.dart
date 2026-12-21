@@ -7,6 +7,7 @@ import 'package:sharia_fi_hayatik/logic/dorar.dart';
 import 'package:sharia_fi_hayatik/screens/hadith_finder.dart';
 import 'package:sharia_fi_hayatik/util/arabic.dart';
 import 'package:sharia_fi_hayatik/screens/six_books.dart' show listGrade;
+import 'package:sharia_fi_hayatik/screens/smart_search.dart' show hadithShape, looksLikeHadith;
 
 // أمر المالك (٢٠ ديسمبر): شريط الحالة شفاف لتظهر الساعة والنت والبطارية
 void main() {
@@ -71,7 +72,8 @@ void main() {
     expect(t.contains('الراوي'), isFalse);
   });
   test('البحث عن حديث في صفحة المزيد', () {
-    expect(File('lib/screens/home.dart').readAsStringSync().contains('const _FinderCard()'), isTrue);
+    // ثم صار بحثاً ذكياً واحداً (اقتراح الشيخ وحيد ٢١ ديسمبر): لا بطاقة منفصلة
+    expect(File('lib/screens/home.dart').readAsStringSync().contains('_FinderCard'), isFalse);
     expect(File('lib/screens/tools.dart').readAsStringSync().contains("'البحث عن حديث'"), isFalse);
   });
 
@@ -113,5 +115,19 @@ void main() {
       expect(s.contains(t), isTrue, reason: t);
     }
     expect(s.contains("label: const Text('نسخ المتن')"), isFalse);
+  });
+
+  // اقتراح الشيخ وحيد: بحث ذكي واحد يعرف الحديث من السؤال
+  test('شكل نص الحديث لا السؤال', () {
+    expect(hadithShape('إنما الأعمال بالنيات'), isTrue);
+    expect(hadithShape('ما علاج الهم؟'), isFalse);
+    expect(hadithShape('أنا مهموم وأشعر بضيق شديد'), isFalse);
+    expect(hadithShape('الحياء'), isFalse);
+  });
+  test('يُعرف الحديث بوجود عبارته في الكتب', () async {
+    LocalSixBooks.useForTest(jsonEncode({'h': [['bukhari', '1', 'قال رسول الله: "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى"', []]]}));
+    expect(await looksLikeHadith('إنما الأعمال بالنيات'), isTrue);
+    expect(await looksLikeHadith('بالنيات وإنما لكل'), isTrue);
+    expect(await looksLikeHadith('الصبر على البلاء والمرض'), isFalse);
   });
 }

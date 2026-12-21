@@ -12,6 +12,8 @@ import '../widgets.dart';
 import 'books.dart';
 import 'bukhari_sharh.dart';
 import 'turath_search.dart';
+import 'hadith_finder.dart';
+import '../data/six_books.dart' show LocalSixBooks;
 import 'extra_texts.dart' show ExtraSurahScreen;
 import '../logic/tafsir_search.dart' show TafsirSearch, TafsirHit;
 import '../logic/extra_texts.dart' show ExtraSource;
@@ -24,13 +26,15 @@ import 'sunnah.dart';
 /// «البحث الذكي»: اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة.
 class SmartSearchScreen extends StatefulWidget {
   final String? initial;
-  const SmartSearchScreen({super.key, this.initial});
+  /// من رابط «لم أقصد حديثاً؟ اسأل عنه سؤالاً»: لا يُحوَّل إلى البحث عن حديث
+  final bool asQuestion;
+  const SmartSearchScreen({super.key, this.initial, this.asQuestion = false});
   @override
   State<SmartSearchScreen> createState() => _SmartSearchScreenState();
 }
 
 class _SmartSearchScreenState extends State<SmartSearchScreen> {
-  static const _examples = ['أشعر بضعف إيماني، وأريد أن أقوي إيماني', 'أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟', 'أريد طريقة صحيحة لتربية أولادي تربية إسلامية', 'أنا سريع الغضب ولا أستطيع التحكم في نفسي', 'ما هي مفطرات الصيام؟', 'ما معنى لا إله إلا الله؟', 'ما حكم الوشم؟'];
+  static const _examples = ['أشعر بضعف إيماني، وأريد أن أقوي إيماني', 'أنا مهموم، وأشعر بضيق شديد، فما علاج الهم؟', 'أريد طريقة صحيحة لتربية أولادي تربية إسلامية', 'أنا سريع الغضب ولا أستطيع التحكم في نفسي', 'ما هي مفطرات الصيام؟', 'ما معنى لا إله إلا الله؟', 'ما حكم الوشم؟', 'إنما الأعمال بالنيات'];
   final _c = TextEditingController();
   bool _busy = false;
   String _asked = '';
@@ -64,6 +68,13 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
     final q = _c.text.trim();
     if (q.length < 3 || _busy) return;
     FocusScope.of(context).unfocus();
+    // اقتراح الشيخ وحيد (٢١ ديسمبر): بحث ذكي واحد — إن كان المكتوب نص حديث أو جزءاً منه، يُبحث عنه بأوامر الشيخ
+    if (!widget.asQuestion && await looksLikeHadith(q)) {
+      if (!mounted) return;
+      go(context, HadithFinderScreen(initial: q, fromSmart: true));
+      return;
+    }
+    if (!mounted) return;
     final s = AppScope.of(context);
     setState(() => (_busy = true, _asked = q));
     final r = await SmartSearch.search(q);
@@ -238,14 +249,14 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
     ];
     final nothing = r != null && r.units.isEmpty && hadiths.isEmpty && _curated.isEmpty && _adab.isEmpty;
 
-    return AppPage(title: 'البحث الذكي', subtitle: 'اكتب مشكلتك أو سؤالك، وابحث عن هدايات القرآن والسنة', icon: Icons.psychology_alt_rounded, children: [
+    return AppPage(title: 'البحث الذكي', subtitle: 'اكتب ما تريد: حديثاً أو جزءاً منه، أو سؤالاً، أو مشكلة', icon: Icons.psychology_alt_rounded, children: [
       TextField(
         controller: _c,
         minLines: 2,
         maxLines: 4,
         textInputAction: TextInputAction.search,
         decoration: const InputDecoration(
-          hintText: 'ما الذي تريد البحث عنه؟ مثل: أشعر بضعف إيماني',
+          hintText: 'اطلب ما تريد: حديثاً أو جزءاً منه، أو سؤالاً، أو مشكلة',
           helperText: 'لا تكتب اسمك أو معلومات شخصية',
           border: OutlineInputBorder(),
         ),
@@ -278,6 +289,17 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       ],
       if (r != null) ...[
         const SizedBox(height: 12),
+        Wrap(children: [
+          Chip(avatar: const Icon(Icons.help_outline_rounded, size: 16, color: Color(Brand.green)), label: const Text('فهمتُ أنك تسأل')),
+        ]),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => go(context, HadithFinderScreen(initial: _asked, fromSmart: true)),
+            icon: const Icon(Icons.manage_search_rounded, size: 18),
+            label: const Text('تبحث عن حديث بعينه؟ ابحث عنه حديثاً'),
+          ),
+        ),
         _answerCard(context),
         if (r.topics.isNotEmpty)
           Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -574,3 +596,33 @@ class _LibrarySectionState extends State<LibrarySection> {
     ]);
   }
 }
+
+
+/// أول كلمة تدل على سؤال أو وصف حال، لا على نص حديث.
+const _askStarts = {'ما', 'ماذا', 'كيف', 'هل', 'لماذا', 'لما', 'متي', 'اين', 'كم', 'من هو', 'اريد', 'انا', 'اشعر', 'حكم', 'علاج', 'ابحث', 'ابغي', 'عندي', 'لدي', 'ممكن', 'ارجو', 'ادعيه', 'دعاء', 'فضل', 'معني', 'شرح', 'كيفيه'};
+
+/// قبل البحث في الكتب: هل يصلح المكتوب أن يكون نص حديث؟ (ثلاث كلمات فأكثر، وليس سؤالاً)
+bool hadithShape(String q) {
+  final t = q.trim();
+  if (t.endsWith('؟') || t.endsWith('?')) return false;
+  final w = normalizeArabic(t).replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ').split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+  if (w.length < 3) return false;
+  return !_askStarts.contains(w.first);
+}
+
+/// نص حديث إذا وُجدت العبارة نفسها متصلة في أحد الكتب الستة.
+Future<bool> looksLikeHadith(String q) async {
+  if (!hadithShape(q)) return false;
+  final all = await LocalSixBooks.all();
+  if (all == null) return false;
+  final nq = normalizeArabic(q).replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  // هياكل النصوص (حروف فقط) تُحسب مرة واحدة، حتى لا تمنع علامات الترقيم مطابقة العبارة
+  _skel ??= [for (final x in all) ' ${x.$5.replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ').replaceAll(RegExp(r'\s+'), ' ')} '];
+  final probe = ' $nq ';
+  for (final sk in _skel!) {
+    if (sk.contains(probe)) return true;
+  }
+  return false;
+}
+
+List<String>? _skel;
