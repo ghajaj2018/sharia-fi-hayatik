@@ -668,6 +668,8 @@ grep -q "الورد اليومي" $OUT/125-reminders.xml && log "«التحكم 
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ===== البحث الذكي (المرحلة الثانية) =====
 adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot 110-home
+# صارت تحت «البحث عن حديث» (أمر المالك ٢١ ديسمبر)، فقد تكون أسفل الشاشة
+k=0; until grep -q "البحث الذكي" $OUT/110-home.xml || [ $k -ge 4 ]; do adb shell input swipe 540 1500 540 1000 400; sleep 2; shot 110-home; k=$((k+1)); done
 grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البحث الذكي» في الرئيسية ✓" || { log "بطاقة البحث الذكي لم تظهر في الرئيسية ✗"; FAIL=1; }
 need "البحث الذكي" 110-home; sleep 4; shot 111-smart
 tap_text "فما علاج الهم" 111-smart >/dev/null; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
