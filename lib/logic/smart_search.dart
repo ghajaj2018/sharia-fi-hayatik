@@ -100,6 +100,9 @@ List<String> hadithWords(String query) {
 
 const _okPrefix = {'', 'ال', 'و', 'ف', 'ب', 'ل', 'ك', 'وال', 'فال', 'بال', 'لل', 'كال', 'وب', 'ول', 'فب', 'فل', 'وك'};
 
+/// ما يُقبل بعد الكلمة: الضمائر وعلامات الجمع والتثنية.
+const _wordTail = {'', 'ه', 'ها', 'هم', 'هما', 'هن', 'ك', 'كم', 'كما', 'ي', 'ني', 'نا', 'ان', 'ين', 'ون', 'ات', 'وا', 'ا', 'ت'};
+
 /// عدد مرات وقوع الكلمة في أول كلمة من النص (بعد سابقة مقبولة) وبعدها حرفان على الأكثر
 /// (للضمائر والجمع)، فلا تطابق «وشم» كلمة «وشمال». والعبارة ذات الكلمات تُعدّ كما هي.
 int countWord(String s, String t) {
@@ -109,7 +112,9 @@ int countWord(String s, String t) {
     final j = s.lastIndexOf(' ', i) + 1;
     var e = s.indexOf(' ', i + t.length);
     if (e < 0) e = s.length;
-    if (_okPrefix.contains(s.substring(j, i)) && e - (i + t.length) <= 2) n++;
+    // أمر الشيخ وحيد (فلترة الصلة): العبرة بالكلمة لا بالحروف — بعدها ضمير أو علامة جمع فقط،
+    // فلا تطابق «جار» كلمة «الجارية» ولا اسم «الجارود»
+    if (_okPrefix.contains(s.substring(j, i)) && _wordTail.contains(s.substring(i + t.length, e))) n++;
     i = s.indexOf(t, i + t.length);
   }
   return n;
@@ -158,6 +163,8 @@ const _stop = {
   'في', 'من', 'علي', 'الي', 'عن', 'ان', 'او', 'ما', 'لا', 'هو', 'هي', 'هذا', 'هذه', 'ذلك', 'التي', 'الذي', 'الذين', 'كان', 'يكون', 'قد', 'ثم', 'كل',
   'بعض', 'عند', 'مع', 'اذا', 'لم', 'لن', 'لقد', 'اني', 'انا', 'انت', 'نحن', 'هل', 'كيف', 'ماذا', 'لماذا', 'اريد', 'اشعر', 'شيء', 'جدا', 'اكثر',
   'ايضا', 'بل', 'حتي', 'لكن', 'لان', 'كي', 'وانا', 'ولا', 'فما', 'عندي', 'عندنا', 'لي', 'لدي', 'كثيرا', 'دايما', 'داءما', 'احيانا', 'ابغي', 'اعرف',
+  // كلمات عامة تصف نوع السؤال لا موضوعه (فضل الشيء، حكمه، آدابه…)
+  'فضل', 'حكم', 'معني', 'اداب', 'احكام', 'ثواب', 'حقوق', 'حق', 'فواءد', 'اهميه', 'كيفيه', 'شروط', 'عقوبه',
   'طريقه', 'صحيحه', 'علاج', 'حل', 'مشكله', 'استطيع', 'يا', 'رب', 'الله', 'افعل', 'اعمل', 'يجب', 'ينبغي', 'نفسي', 'شديد', 'كثير', 'كثيره',
 };
 
@@ -218,7 +225,8 @@ List<String> queryWords(String query) {
 }
 
 /// لواحق الكلمة العربية المقبولة بعد المصطلح في التفسير (ضمائر وجمع وتأنيث).
-const _okSuffix = {'', 'ه', 'ها', 'هم', 'هما', 'هن', 'ك', 'كم', 'كما', 'ي', 'ني', 'نا', 'ة', 'ت', 'تم', 'تن', 'ا', 'ان', 'ين', 'ون', 'وا', 'ات', 'اء', 'وه', 'وها', 'وهم', 'ته', 'تها', 'تهم', 'نه', 'نها', 'نهم', 'ن', 'و', 'ى', 'ية', 'يه', 'يها'};
+const _okSuffix = {'', 'ه', 'ها', 'هم', 'هما', 'هن', 'ك', 'كم', 'كما', 'ي', 'ني', 'نا', 'ة', 'ت', 'تم', 'تن', 'ا', 'ان', 'ين', 'ون', 'وا', 'ات', 'اء', 'وه', 'وها', 'وهم', 'ته', 'تها', 'تهم', 'نه', 'نها', 'نهم', 'ن', 'و', 'ى'};
+// (حُذفت «ية/يه/يها»: تغيّر المعنى غالباً، مثل «الجار» و«الجارية» — أمر الشيخ وحيد ٢٠ ديسمبر)
 
 /// عدّ المصطلح في نص التفسير كلمةً لا جزءاً من كلمة أخرى: يُقبل قبله حرف زائد أو أكثر
 /// (أل، والواو والفاء والباء، وحروف المضارعة)، ولا يُقبل بعده إلا لاحقة معروفة.
@@ -276,6 +284,14 @@ List<(int, int, int)> rankUnits(List<(int, int, int, String)> docs, Map<String, 
 
 List<(int, int, int)> _rankIsolate((List<(int, int, int, String)>, Map<String, double>) a) => rankUnits(a.$1, a.$2);
 
+/// كلمات الموضوع المفهوم التي لا بد أن يُذكر أحدها في النص المعروض (فلترة الصلة، أمر الشيخ وحيد ٢١ ديسمبر).
+Set<String> topicGate(List<SmartTopic> tops) =>
+    {for (final t in tops) for (final x in t.terms) if (!x.contains(' ')) smartCore(smartNorm(x))}..removeWhere((x) => x.length < 3);
+
+/// هل النص عن الموضوع؟ يُشترط ذكر كلمة الموضوع نفسها كلمةً، فلا تُقبل «الجارية» ولا «الجارود» لموضوع الجار.
+bool aboutTopicText(String text, Set<String> gate, {bool ayah = false}) =>
+    gate.isEmpty || gate.any((g) => (ayah ? looseWord(text, g) : countWord(text, g)) > 0);
+
 class SmartSearch {
   static List<SmartTopic>? _topics;
   static List<(int, int, int, String)>? _docs;
@@ -328,9 +344,21 @@ class SmartSearch {
         if (u != null && !units.contains(u)) units.add(u);
       }
     }
+    // إذا فُهم الموضوع: لا يُعرض مقطع إلا إن ذُكر فيه الموضوع نفسه كلمةً (فلترة الصلة، أمر الشيخ وحيد)
+    final gate = topicGate(tops);
+    bool aboutTopic(String text, bool ayah) => aboutTopicText(text, gate, ayah: ayah);
+    String? docText(int s, int a) {
+      for (final d in docs) {
+        if (d.$1 == s && d.$2 == a) return d.$4;
+      }
+      return null;
+    }
+
     for (final u in ranked) {
       if (units.length >= maxUnits + (tops.isEmpty ? 0 : 2)) break;
-      if (!units.contains(u)) units.add(u);
+      if (units.contains(u)) continue;
+      if (!aboutTopic(docText(u.$1, u.$2) ?? '', true)) continue;
+      units.add(u);
     }
     // أحاديث الكتب الستة الأقرب إلى السؤال (طلب المالك ١٤ ديسمبر): تعمل مع كل سؤال، ولو لم يُفهم له موضوع
     final had = <SmartHadith>[];
@@ -344,10 +372,11 @@ class SmartSearch {
             hterms.putIfAbsent(x, () => 0.8);
           }
         }
-        final idx = await compute(_rankHadithIsolate, (docs.$1, docs.$2, hterms, maxHadith + skip.length));
+        final idx = await compute(_rankHadithIsolate, (docs.$1, docs.$2, hterms, maxHadith * 4 + skip.length));
         for (final i in idx) {
           final x = docs.$3[i];
           if (skip.contains('${x.$1}:${x.$2}')) continue;
+          if (!aboutTopic(docs.$1[i], false)) continue;
           had.add(SmartHadith(x.$1, bookArOf(x.$1), x.$2, x.$3, smartGradeAr(x.$1, x.$4)));
           if (had.length >= maxHadith) break;
         }

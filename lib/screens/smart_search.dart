@@ -85,7 +85,8 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
     final keys = [...r.words, for (final t in r.topics) ...t.terms];
     final curated = s.repo.hadiths.where((h) {
       final txt = smartNorm('${h.text} ${jsonEncode(h.commentary)}');
-      return keys.any((k) => k.length >= 3 && txt.contains(k));
+      // كلمةً لا حروفاً: «جار» لا تطابق «الجارية» (أمر الشيخ وحيد ٢١ ديسمبر)
+      return keys.any((k) => k.length >= 3 && countWord(' $txt ', smartNorm(k)) > 0);
     }).toList();
     // أبواب «صحيح الآداب الإسلامية»: أبواب الموضوع، وما في عنوانه كلمة من السؤال
     final adab = <(String, int)>[];
@@ -95,7 +96,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       final want = {for (final t in r.topics) ...t.adab};
       for (final ch in chapters) {
         final title = smartNorm(ch.$2);
-        if (want.contains(ch.$1) || r.words.any((w) => w.length >= 3 && title.contains(w))) adab.add((ch.$2, ch.$3));
+        if (want.contains(ch.$1) || r.words.any((w) => w.length >= 3 && countWord(' $title ', w) > 0)) adab.add((ch.$2, ch.$3));
       }
       final all = await WaheedBook.all();
       _adabBook = all.where((b) => b.id == '27').isEmpty ? null : all.firstWhere((b) => b.id == '27');
