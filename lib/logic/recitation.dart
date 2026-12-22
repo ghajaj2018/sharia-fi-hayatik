@@ -88,7 +88,8 @@ const reciters = <Reciter>[
   Reciter('husary_t', 'محمود خليل الحصري (المعلّم)', 'al-Husary (Teacher)', 'Husary_Muallim_128kbps', RecStyle.muallim),
   Reciter('minshawy_t', 'محمد صديق المنشاوي (المعلّم)', 'al-Minshawi (Teacher)', 'Minshawy_Teacher_128kbps', RecStyle.muallim),
   Reciter('sowaid_t', 'أيمن سويد', 'Ayman Suwaid', 'Ayman_Sowaid_64kbps', RecStyle.muallim),
-  // الحدر: يُضاف الشيخ د. أحمد ديبان بعد إذنه وتوفر أوقات الآيات
+  // الحدر: الشيخ د. أحمد ديبان (أمر المالك ٢٢ ديسمبر ٩:٢٢ م)، رواية حفص عن عاصم، وأوقات آياته في mp3quran (رقم ٢٦٥، ١١٤ سورة)
+  Reciter.timed('deban', 'أحمد ديبان', 'Ahmad Deban', 265, 'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/', RecStyle.hadr),
 ];
 
 /// عناصر قائمة اختيار القارئ مجمّعة حسب نوع التلاوة (عنوان النوع غير قابل للاختيار).

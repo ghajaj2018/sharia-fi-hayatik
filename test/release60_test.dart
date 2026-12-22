@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/data/six_books.dart';
 import 'package:sharia_fi_hayatik/logic/dawah_card.dart';
+import 'package:sharia_fi_hayatik/logic/recitation.dart';
 
 /// الإصدار ٦٠: البطاقات تجد السورة باسمها، والحديث من الكتب الستة كلها (أمر المالك ٢٢ ديسمبر ٨:٣١ م).
 void main() {
@@ -50,5 +51,14 @@ void main() {
     expect(f, isNotEmpty);
     expect(ayahHasPhrase(quranCardNorm(f.first.$3), 'الحمد لله رب العالمين'), isTrue);
     expect(searchAyatForCards(q, norm, 'الرحمن الرحيم').any((x) => x.$1 == 1 && x.$2 == 3), isTrue);
+  });
+
+  test('الشيخ أحمد ديبان في قائمة القرّاء (حدر، بأوقات الآيات)', () {
+    final r = reciterById('deban');
+    expect(r.id, 'deban');
+    expect(r.style, RecStyle.hadr);
+    expect(r.timed, isTrue);
+    expect(surahAudio(r, 1).toString(), 'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/001.mp3');
+    expect(reciterMenu(true).any((x) => x.$2 == 'أحمد ديبان'), isTrue);
   });
 }
