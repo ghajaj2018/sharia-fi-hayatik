@@ -109,10 +109,8 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
       }
     }
     if (!mounted) return;
-    // في «الكل»: إن كان المكتوب آيةً أو اسم سورة فالآيات أولاً، وإلا فالأحاديث أولاً
-    final all = ayahFirst ? [...ayatOut, ...out] : [...out, ...ayatOut];
     setState(() {
-      _items = all;
+      _items = out;
       _busy = false;
       _err = out.isEmpty && _kind == 1 ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.' : null;
     });
@@ -167,8 +165,10 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
       }
     }
     if (!mounted) return;
+    // في «الكل»: إن كان المكتوب آيةً أو اسم سورة فالآيات أولاً، وإلا فالأحاديث أولاً
+    final all = ayahFirst ? [...ayatOut, ...out] : [...out, ...ayatOut];
     setState(() {
-      _items = out;
+      _items = all;
       _busy = false;
       _err = all.isNotEmpty
           ? null
