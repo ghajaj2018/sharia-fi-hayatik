@@ -309,7 +309,26 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
             palette: _palette,
           ),
         ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: _ready && !_busy ? () => _act(true) : null,
+            icon: const Icon(Icons.share_rounded),
+            label: const Text('مشاركة البطاقة'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _ready && !_busy ? () => _act(false) : null,
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('حفظ في الهاتف'),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      const SizedBox(height: 4),
       // اختيار الخط (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
       const Text('الخط:', style: TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
@@ -375,25 +394,6 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
             ),
         ]),
       ),
-      const SizedBox(height: 14),
-      Row(children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: _ready && !_busy ? () => _act(true) : null,
-            icon: const Icon(Icons.share_rounded),
-            label: const Text('مشاركة البطاقة'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _ready && !_busy ? () => _act(false) : null,
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('حفظ في الهاتف'),
-          ),
-        ),
-      ]),
-      const SizedBox(height: 8),
       Text(widget.ayah ? 'النص من المصحف الشريف كما هو.' : 'النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
     ]);
   }
