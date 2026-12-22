@@ -35,4 +35,10 @@ void main() {
     expect(prophetWords(h.matn), isNotNull);
     expect(sourceLine(h, null), contains('قال الألباني'));
   });
+
+  test('«بطاقات دعوية» في الرئيسية (أمر المالك ٢٢ ديسمبر)', () {
+    final home = File('lib/screens/home.dart').readAsStringSync();
+    expect(home.contains('const _DawahCardsCard()'), isTrue);
+    expect(home.contains('go(context, const DawahCardsScreen())'), isTrue);
+  });
 }

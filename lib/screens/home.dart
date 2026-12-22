@@ -20,6 +20,8 @@ import 'tasbih.dart';
 import 'books.dart';
 import 'book_index.dart';
 import 'smart_search.dart';
+import '../logic/dawah_card.dart' show cardsEnabled;
+import 'dawah_cards.dart';
 import 'zakat.dart';
 import 'learn.dart';
 import 'settings.dart';
@@ -76,6 +78,8 @@ class HomeScreen extends StatelessWidget {
                   const _SmartCard(),
                   // بحث في كتب التراث عبر مكتبة «قاف» (أمر الشيخ وحيد ١٤ ديسمبر؛ النموذج الأخضر الأول باختيار المالك)
                   const TurathCard(),
+                  // أمر المالك (٢٢ ديسمبر ٨:٣٣ م): «اريد تنزيل بطاقات دعوية في القائمة الرئيسية»
+                  if (cardsEnabled) const _DawahCardsCard(),
                   const SizedBox(height: 14),
                   // ترتيب الأيقونات كلٌّ في موضعه (أمر المالك ١٠ ديسمبر ١١:٥٢ ص، وأكّده ١١ ديسمبر ١٢:٣٥ ص؛ الصورة المقترحة الأولى)،
                   // وما فوق «الصلاة» لا يتغيّر
@@ -566,6 +570,50 @@ class _SmartCard extends StatelessWidget {
                 ]),
               ),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// بطاقة «بطاقات دعوية» في الرئيسية (أمر المالك ٢٢ ديسمبر ٢٠٢٦ ٨:٣٣ م).
+class _DawahCardsCard extends StatelessWidget {
+  const _DawahCardsCard();
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Semantics(
+        button: true,
+        label: 'بطاقات دعوية – حديث أو آية في بطاقة جميلة تشاركها',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => go(context, const DawahCardsScreen()),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xFFFFFBEF),
+                border: Border.all(color: const Color(Brand.goldLight), width: 1.5),
+                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: Row(children: [
+                const CircleAvatar(radius: 20, backgroundColor: Color(0xFF0E5A32), child: Icon(Icons.style_rounded, color: Color(Brand.goldLight))),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('بطاقات دعوية', style: display(true, size: 19, color: const Color(0xFF0E5A32))),
+                    const Text('حديث أو آية في بطاقة جميلة، بالخط والبرواز واللون الذي تختاره، ثم تشاركها', style: TextStyle(color: Color(0xFF5B4A2A), fontSize: 12.5, height: 1.4)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: Color(0xFF0E5A32)),
+              ]),
+            ),
           ),
         ),
       ),
