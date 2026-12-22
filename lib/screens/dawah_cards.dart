@@ -344,7 +344,9 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
                     SizedBox(
                       width: 64,
                       height: 64,
-                      child: CustomPaint(foregroundPainter: IslamicFramePainter(i), child: Container(color: frameBackground(i))),
+                      child: cardFrameAsset(i) != null
+                          ? Image.asset(cardFrameAsset(i)!, fit: BoxFit.fill)
+                          : CustomPaint(foregroundPainter: IslamicFramePainter(i), child: Container(color: frameBackground(i))),
                     ),
                     const SizedBox(height: 3),
                     Text(cardFrames[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
@@ -405,14 +407,21 @@ class DawahCard extends StatelessWidget {
         final pad = frameInset(frame) * u;
         final boxW = w - 2 * pad, boxH = w - 2 * pad - 122 * u;
         final size = _fit(pieces, text, boxW, boxH, 40 * u, 13 * u);
+        final img = cardFrameAsset(frame);
         return CustomPaint(
-          foregroundPainter: IslamicFramePainter(frame),
+          foregroundPainter: img == null ? IslamicFramePainter(frame) : null,
           child: Container(
-          color: frameBackground(frame),
-          padding: EdgeInsets.fromLTRB(pad, pad, pad, frame == 0 ? 8 * u : pad - 6 * u),
+          // براويز المالك صورٌ تملأ البطاقة، والنص داخلها
+          decoration: BoxDecoration(
+            color: frameBackground(frame),
+            image: img == null ? null : DecorationImage(image: AssetImage(img), fit: BoxFit.fill),
+          ),
+          padding: img == null
+              ? EdgeInsets.fromLTRB(pad, pad, pad, frame == 0 ? 8 * u : pad - 6 * u)
+              : EdgeInsets.fromLTRB(pad, pad + 10 * u, pad, pad - 8 * u),
           child: Column(children: [
             Container(
-              width: boxW * .92,
+              width: boxW * (img == null ? .92 : .74),
               padding: EdgeInsets.symmetric(vertical: 4 * u),
               color: const Color(0xFFD7E4C4),
               alignment: Alignment.center,

@@ -65,6 +65,7 @@ flutter:
     - assets/mushaf/pages/
     - assets/places/
     - assets/fonts/
+    - assets/frames/
   # خط البطاقات الدعوية: «المراعي» العريض تجربةً (أمر المالك ٢١ ديسمبر، رخصة OFL الحرة)، ويُبدَّل بخط «الجزيرة» إذا أذن صاحبه
   fonts:
     - family: CardFont

@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 const _green = Color(0xFF0E5A32), _gold = Color(0xFFC9A84A), _navy = Color(0xFF1B3A6B), _turq = Color(0xFF2A9D9F), _brown = Color(0xFF7A4E1D);
 
 /// المسافة بين حافة البطاقة والنص (نسبةً إلى بطاقة عرضها ٣٦٠).
-double frameInset(int style) => style == 0 ? 14 : 34;
+double frameInset(int style) => style == 0 ? 14 : style >= 6 ? 48 : 34;
 
 /// خلفية البطاقة داخل البرواز.
 Color frameBackground(int style) => style == 0 ? Colors.white : const Color(0xFFFFFDF6);

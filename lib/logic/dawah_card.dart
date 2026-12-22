@@ -25,7 +25,19 @@ const cardFonts = <(String, String)>[
 ];
 
 /// البراويز الإسلامية التي يختار منها المستخدم (أمر المالك ٢١ ديسمبر ٢٢:٠٠: «كما نوعت الخط يجب ان تنوع في البراويز والمستخدم يختار»).
-const cardFrames = <String>['بلا برواز', 'الأخضر والذهبي', 'المحراب', 'شريط النجوم', 'العثماني الأزرق', 'الأقواس'];
+const cardFrames = <String>[
+  'بلا برواز', 'الأخضر والذهبي', 'المحراب', 'شريط النجوم', 'العثماني الأزرق', 'الأقواس',
+  // براويز صمّمها المالك (٢٢ ديسمبر ٦:٤٠ ص: «هذه البراويز انا صممتها… يمكنك ان تضعها في براويز البطاقات الدعوية»)
+  'الورد', 'الأزرق والزهور', 'الزنبق', 'البنفسج', 'دوّار الشمس', 'الأقحوان',
+];
+
+/// صور براويز المالك بالترتيب، تبدأ من رقم [cardImageFrameStart] في [cardFrames].
+const cardImageFrames = ['ward', 'azraq', 'zanbaq', 'banafsaj', 'shams', 'uqhuwan'];
+const cardImageFrameStart = 6;
+
+/// صورة البرواز إن كان من براويز المالك المصوّرة، وإلا null.
+String? cardFrameAsset(int frame) =>
+    frame >= cardImageFrameStart && frame < cardImageFrameStart + cardImageFrames.length ? 'assets/frames/${cardImageFrames[frame - cardImageFrameStart]}.jpg' : null;
 
 /// البرواز الأول عند أول فتح (أمر المالك ٢١ ديسمبر ٢١:٣٥: «تعم برواز اسلامي البطاقات الدعوية»).
 const cardDefaultFrame = 1;

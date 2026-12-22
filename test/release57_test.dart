@@ -82,4 +82,14 @@ void main() {
     expect(scr.contains("'الآيات القرآنية'"), isTrue);
     expect(scr.contains('IslamicFramePainter'), isTrue);
   });
+
+  test('براويز المالك (٢٢ ديسمبر): ست صور تُضاف إلى البراويز', () {
+    expect(cardFrames.length, cardImageFrameStart + cardImageFrames.length);
+    for (var i = 0; i < cardFrames.length; i++) {
+      final a = cardFrameAsset(i);
+      expect(a == null, i < cardImageFrameStart);
+      if (a != null) expect(File(a).existsSync(), isTrue, reason: a);
+    }
+    expect(File('pubspec.yaml').readAsStringSync().contains('- assets/frames/'), isTrue);
+  });
 }
