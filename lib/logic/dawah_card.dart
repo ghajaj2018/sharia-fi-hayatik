@@ -39,14 +39,29 @@ const cardFrames = <String>[
   'بلا برواز', 'الأخضر والذهبي', 'المحراب', 'شريط النجوم', 'العثماني الأزرق', 'الأقواس',
   // براويز صمّمها المالك (٢٢ ديسمبر ٦:٤٠ ص: «هذه البراويز انا صممتها… يمكنك ان تضعها في براويز البطاقات الدعوية»)
   'الورد', 'الأزرق والزهور', 'الزنبق', 'البنفسج', 'دوّار الشمس', 'الأقحوان',
+  // براويز إسلامية أرسلها المالك (٢٢ ديسمبر ٣:٠٤ م)
+  'الدائرة والقنديل', 'المسجد والقناديل', 'المصحف والمحراب', 'الرَّقّ والقلم',
 ];
 
 /// صور براويز المالك بالترتيب، تبدأ من رقم [cardImageFrameStart] في [cardFrames].
-const cardImageFrames = ['ward', 'azraq', 'zanbaq', 'banafsaj', 'shams', 'uqhuwan'];
+const cardImageFrames = ['ward', 'azraq', 'zanbaq', 'banafsaj', 'shams', 'uqhuwan', 'hilal_dairi', 'masjid', 'quran', 'raqq'];
+
+/// مسافة النص من حواف كل برواز مصوَّر (يسار، أعلى، يمين، أسفل) لبطاقة عرضها ٣٦٠، حتى لا يغطي النصُّ القناديلَ والمساجد.
+const _imageInsets = <String, (double, double, double, double)>{
+  'hilal_dairi': (72, 62, 82, 92),
+  'masjid': (62, 62, 62, 76),
+  'quran': (80, 82, 80, 110),
+  'raqq': (92, 66, 70, 78),
+};
+
+/// مسافات النص داخل البرواز المصوَّر رقم [frame].
+(double, double, double, double) cardImageInsets(int frame) =>
+    _imageInsets[cardImageFrames[(frame - cardImageFrameStart).clamp(0, cardImageFrames.length - 1)]] ?? (48, 58, 48, 40);
 const cardImageFrameStart = 6;
 
 /// ترتيب عرض البراويز: براويز المالك أولاً، ثم «بلا برواز» والبراويز المرسومة (الأرقام المحفوظة لا تتغير).
-const cardFrameOrder = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5];
+/// أمر المالك (٢٢ ديسمبر ٣:٠٤ م): «ضع البراويز الجديدة في وجهة الصفحة… والثانية اجعلها في الاخير».
+const cardFrameOrder = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5];
 
 /// صورة البرواز إن كان من براويز المالك المصوّرة، وإلا null.
 String? cardFrameAsset(int frame) =>

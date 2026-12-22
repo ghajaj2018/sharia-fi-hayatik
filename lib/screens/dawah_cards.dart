@@ -427,7 +427,10 @@ class DawahCard extends StatelessWidget {
         // الحديث والآية بالألوان التي اختارها المستخدم (أمر المالك ٢٢ ديسمبر: «وتلون الحديث او الاية»)
         final pieces = [for (final p in colorize(words)) (text: p.text, color: paletteColor(p.color, palette))];
         final pad = frameInset(frame) * u;
-        final boxW = w - 2 * pad, boxH = w - 2 * pad - 122 * u;
+        final img0 = cardFrameAsset(frame);
+        final ins = img0 == null ? null : cardImageInsets(frame);
+        final boxW = ins == null ? w - 2 * pad : w - (ins.$1 + ins.$3) * u;
+        final boxH = ins == null ? w - 2 * pad - 122 * u : w - (ins.$2 + ins.$4) * u - 112 * u;
         final size = _fit(pieces, text, boxW, boxH, 40 * u, 13 * u);
         final img = cardFrameAsset(frame);
         return CustomPaint(
@@ -440,10 +443,10 @@ class DawahCard extends StatelessWidget {
           ),
           padding: img == null
               ? EdgeInsets.fromLTRB(pad, pad, pad, frame == 0 ? 8 * u : pad - 6 * u)
-              : EdgeInsets.fromLTRB(pad, pad + 10 * u, pad, pad - 8 * u),
+              : EdgeInsets.fromLTRB(ins!.$1 * u, ins.$2 * u, ins.$3 * u, ins.$4 * u),
           child: Column(children: [
             Container(
-              width: boxW * (img == null ? .92 : .74),
+              width: boxW * (img == null ? .92 : .8),
               padding: EdgeInsets.symmetric(vertical: 4 * u),
               color: const Color(0xFFD7E4C4),
               alignment: Alignment.center,
