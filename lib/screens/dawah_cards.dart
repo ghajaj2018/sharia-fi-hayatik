@@ -359,10 +359,12 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
       // اختيار البرواز الإسلامي (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
       const Text('البرواز:', style: TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
-      SizedBox(
-        height: 104,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (var i = 0; i < cardFrames.length; i++)
+      // كل البراويز ظاهرة دون سحب، وبراويز المالك أولاً (أمر المالك ٢٢ ديسمبر ٢:٢٩ م: «اين البراويز لم تظهر في التطبيق»)
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final i in cardFrameOrder)
             Semantics(
               button: true,
               selected: _frame == i,
@@ -372,7 +374,6 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   width: 84,
-                  margin: const EdgeInsets.only(left: 8),
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
@@ -392,8 +393,9 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
                 ),
               ),
             ),
-        ]),
+        ],
       ),
+      const SizedBox(height: 8),
       Text(widget.ayah ? 'النص من المصحف الشريف كما هو.' : 'النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
     ]);
   }

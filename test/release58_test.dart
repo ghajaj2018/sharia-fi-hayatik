@@ -34,4 +34,10 @@ void main() {
     expect(scr.contains("'أين تريد البحث؟'"), isTrue);
     expect(scr.contains("'ابحث في الكل'"), isTrue);
   });
+
+  test('كل البراويز ظاهرة وبراويز المالك أولاً', () {
+    expect(cardFrameOrder.toSet(), {for (var i = 0; i < cardFrames.length; i++) i});
+    expect(cardFrameOrder.first, cardImageFrameStart);
+    expect(File('lib/screens/dawah_cards.dart').readAsStringSync().contains('for (final i in cardFrameOrder)'), isTrue);
+  });
 }

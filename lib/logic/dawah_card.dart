@@ -45,6 +45,9 @@ const cardFrames = <String>[
 const cardImageFrames = ['ward', 'azraq', 'zanbaq', 'banafsaj', 'shams', 'uqhuwan'];
 const cardImageFrameStart = 6;
 
+/// ترتيب عرض البراويز: براويز المالك أولاً، ثم «بلا برواز» والبراويز المرسومة (الأرقام المحفوظة لا تتغير).
+const cardFrameOrder = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5];
+
 /// صورة البرواز إن كان من براويز المالك المصوّرة، وإلا null.
 String? cardFrameAsset(int frame) =>
     frame >= cardImageFrameStart && frame < cardImageFrameStart + cardImageFrames.length ? 'assets/frames/${cardImageFrames[frame - cardImageFrameStart]}.jpg' : null;
