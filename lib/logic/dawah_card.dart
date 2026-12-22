@@ -268,3 +268,14 @@ List<(int, int, String)> searchAyatForCards(List<List<dynamic>> quran, List<Stri
   }
   return out;
 }
+
+
+/// نص الآية موحَّداً للبحث بصورتين: الألف الصغيرة (ٰ) محذوفة، ومكتوبة ألفاً،
+/// حتى تُوجد «العالمين» في «ٱلْعَٰلَمِينَ» و«الرحمن» في «ٱلرَّحْمَٰنِ» (أمر المالك ٢٢ ديسمبر ٨:٤٤ م).
+String quranCardNorm(String text) => ' ${smartNorm(text)} ${smartNorm(text.replaceAll('\u0670', 'ا'))} ';
+
+/// هل الآية فيها كلمات البحث متتابعةً كما كُتبت؟ (تُقدَّم حينئذ الآيات على الأحاديث في «الكل»)
+bool ayahHasPhrase(String norm, String query) {
+  final q = smartNorm(query).trim();
+  return q.isNotEmpty && norm.contains(' $q ');
+}

@@ -41,4 +41,14 @@ void main() {
     expect(home.contains('const _DawahCardsCard()'), isTrue);
     expect(home.contains('go(context, const DawahCardsScreen())'), isTrue);
   });
+
+  test('«الحمد لله رب العالمين» تجد الفاتحة ٢ وتُقدَّم على الأحاديث', () {
+    final q = [for (final x in jsonDecode(File('assets/data/quran.json').readAsStringSync()) as List) x as List<dynamic>];
+    final norm = [for (final r in q) quranCardNorm('${r[4]}')];
+    final got = searchAyatForCards(q, norm, 'الحمد لله رب العالمين', limit: 60);
+    final f = got.where((x) => x.$1 == 1 && x.$2 == 2);
+    expect(f, isNotEmpty);
+    expect(ayahHasPhrase(quranCardNorm(f.first.$3), 'الحمد لله رب العالمين'), isTrue);
+    expect(searchAyatForCards(q, norm, 'الرحمن الرحيم').any((x) => x.$1 == 1 && x.$2 == 3), isTrue);
+  });
 }

@@ -109,8 +109,10 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
       }
     }
     if (!mounted) return;
+    // في «الكل»: إن كان المكتوب آيةً أو اسم سورة فالآيات أولاً، وإلا فالأحاديث أولاً
+    final all = ayahFirst ? [...ayatOut, ...out] : [...out, ...ayatOut];
     setState(() {
-      _items = out;
+      _items = all;
       _busy = false;
       _err = out.isEmpty && _kind == 1 ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.' : null;
     });
@@ -120,8 +122,8 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     final q = _q.text.trim();
     if (q.isEmpty) return _examples();
     setState(() => _busy = true);
-    final out = <DawahEntry>[];
-    var noBooks = false;
+    final out = <DawahEntry>[], ayatOut = <DawahEntry>[];
+    var noBooks = false, ayahFirst = false;
     if (_kind != 2) {
       try {
         await MuslimNumbers.load();
@@ -143,19 +145,24 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     if (_kind != 1) {
       final quran = await QuranRemote.bundled();
       if (quran != null) {
-        _quranNorm ??= [for (final r in quran) ' ${smartNorm('${r[4]}')} '];
+        _quranNorm ??= [for (final r in quran) quranCardNorm('${r[4]}')];
         // أمر المالك (٢٢ ديسمبر): طلب سورة باسمها («الفاتحة» أو «سورة الإخلاص») يعطي آياتها، والقصيرة كاملة في بطاقة
         final su = surahFromQuery(q, [for (var n = 1; n <= 114; n++) _surahName(n)]);
         if (su != null) {
           final ayat = [for (final r in quran) if (r[0] == su) (r[1] as int, QuranRemote.stripBasmala(su, r[1] as int, '${r[4]}'))];
           final whole = wholeSurahWords(ayat);
-          if (whole != null) out.add(DawahEntry.ayah(su, 0, whole, 'سورة ${_surahName(su)}'));
+          ayahFirst = true;
+          if (whole != null) ayatOut.add(DawahEntry.ayah(su, 0, whole, 'سورة ${_surahName(su)}'));
           for (final (a, t) in ayat.take(40)) {
-            out.add(_ayahEntry(su, a, t));
+            ayatOut.add(_ayahEntry(su, a, t));
           }
         }
-        for (final (s2, a, t) in searchAyatForCards(quran, _quranNorm!, q)) {
-          if (s2 != su) out.add(_ayahEntry(s2, a, t));
+        // الآية التي فيها كلمات البحث متتابعة أولاً، ثم بقية الآيات
+        final found = searchAyatForCards(quran, _quranNorm!, q, limit: 60).where((x) => x.$1 != su).toList();
+        bool phrase((int, int, String) x) => ayahHasPhrase(quranCardNorm(x.$3), q);
+        if (found.any(phrase)) ayahFirst = true;
+        for (final x in [...found.where(phrase), ...found.where((x) => !phrase(x))].take(30)) {
+          ayatOut.add(_ayahEntry(x.$1, x.$2, x.$3));
         }
       }
     }
@@ -163,7 +170,7 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     setState(() {
       _items = out;
       _busy = false;
-      _err = out.isNotEmpty
+      _err = all.isNotEmpty
           ? null
           : noBooks && _kind == 1
               ? 'نزّل «الكتب الستة» من «التحميل دون إنترنت» أولاً.'
