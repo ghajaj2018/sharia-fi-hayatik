@@ -48,6 +48,11 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
   Map<String, dynamic>? _ans;
   int _seq = 0;
 
+  /// اقتراح الشيخ وحيد (٢٢ ديسمبر): بعد كتابة السؤال يختار مجال البحث.
+  /// null: لم يختر بعد، ٠: الكل، ١: القرآن وتفسيره، ٢: الحديث وشرحه، ٣: الأخلاق والآداب
+  int? _scope;
+  String? _pending;
+
   @override
   void initState() {
     super.initState();
@@ -63,18 +68,25 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
     super.dispose();
   }
 
-  Future<void> _go([String? text]) async {
+  Future<void> _go([String? text, int? scope]) async {
     if (text != null) _c.text = text;
     final q = _c.text.trim();
     if (q.length < 3 || _busy) return;
     FocusScope.of(context).unfocus();
     // اقتراح الشيخ وحيد (٢١ ديسمبر): بحث ذكي واحد — إن كان المكتوب نص حديث أو جزءاً منه، يُبحث عنه بأوامر الشيخ
-    if (!widget.asQuestion && await looksLikeHadith(q)) {
+    if (scope == null && !widget.asQuestion && await looksLikeHadith(q)) {
       if (!mounted) return;
       go(context, HadithFinderScreen(initial: q, fromSmart: true));
       return;
     }
     if (!mounted) return;
+    // اقتراح الشيخ وحيد (٢٢ ديسمبر): تظهر ثلاثة حقول ليختار مجال البحث
+    if (scope == null) {
+      setState(() => (_pending = q, _scope = null, _r = null, _ans = null));
+      return;
+    }
+    _scope = scope;
+    _pending = null;
     final s = AppScope.of(context);
     setState(() => (_busy = true, _asked = q));
     final r = await SmartSearch.search(q);
@@ -248,7 +260,33 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       for (final h in [for (final t in r?.topics ?? const <SmartTopic>[]) ...t.hadith, ...?r?.hadith])
         if (seenH.add('${h.book}:${h.n}')) h
     ];
-    final nothing = r != null && r.units.isEmpty && hadiths.isEmpty && _curated.isEmpty && _adab.isEmpty;
+    final sc = _scope ?? 0;
+    final showQ = sc == 0 || sc == 1, showH = sc == 0 || sc == 2, showA = sc == 0 || sc == 3, showSteps = sc != 2;
+    final nothing = r != null &&
+        !(showQ && r.units.isNotEmpty) &&
+        !(showH && (hadiths.isNotEmpty || _curated.isNotEmpty)) &&
+        !(showA && (_adab.isNotEmpty || _lessons.isNotEmpty)) &&
+        !(showSteps && steps.isNotEmpty);
+    Widget scopeBtn(int i, String t, IconData ic) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: Theme.of(context).cardColor,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFC9A84A), width: 2)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _go(_pending, i),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  CircleAvatar(radius: 20, backgroundColor: const Color(0xFF0E5A32), child: Text(digits(i, true), style: const TextStyle(color: Colors.white, fontSize: 18))),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                  Icon(ic, color: const Color(0xFF0E5A32)),
+                ]),
+              ),
+            ),
+          ),
+        );
 
     return AppPage(title: 'البحث الذكي', subtitle: 'اكتب ما تريد: حديثاً أو جزءاً منه، أو سؤالاً، أو مشكلة', icon: Icons.psychology_alt_rounded, children: [
       TextField(
@@ -269,7 +307,16 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
         icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.search_rounded),
         label: Text(_busy ? 'أبحث في مكتبة التطبيق…' : 'ابحث'),
       ),
-      if (r == null && !_busy) ...[
+      if (_pending != null && !_busy) ...[
+        const SizedBox(height: 14),
+        const Text('أين تريد البحث؟', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0E5A32))),
+        const SizedBox(height: 8),
+        scopeBtn(1, smartScopes[1], Icons.menu_book_rounded),
+        scopeBtn(2, smartScopes[2], Icons.auto_stories_rounded),
+        scopeBtn(3, smartScopes[3], Icons.local_florist_rounded),
+        Center(child: TextButton(onPressed: () => _go(_pending, 0), child: const Text('ابحث في الكل', style: TextStyle(fontSize: 16, decoration: TextDecoration.underline)))),
+      ],
+      if (r == null && _pending == null && !_busy) ...[
         const SizedBox(height: 12),
         Text('أمثلة:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
@@ -288,10 +335,15 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
             'يفهم البحث الذكي موضوع سؤالك، ثم يجمع لك من مكتبة التطبيق وحدها: الآيات بتفسيرها والتطبيق العملي، والأحاديث بتخريجها ودرجتها، وأبواب «صحيح الآداب الإسلامية». ولا يختلق جواباً: إن لم يجد مادة موثوقة صرّح بذلك.',
             style: TextStyle(color: hint, fontSize: 13, height: 1.7)),
       ],
-      if (r != null) ...[
+      if (r != null && _pending == null) ...[
         const SizedBox(height: 12),
-        Wrap(children: [
+        Wrap(spacing: 6, children: [
           Chip(avatar: const Icon(Icons.help_outline_rounded, size: 16, color: Color(Brand.green)), label: const Text('فهمتُ أنك تسأل')),
+          ActionChip(
+            avatar: const Icon(Icons.edit_rounded, size: 16, color: Color(Brand.green)),
+            label: Text('المجال: ${smartScopes[sc]}'),
+            onPressed: () => setState(() => _pending = _asked),
+          ),
         ]),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -318,8 +370,8 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                   style: const TextStyle(fontSize: 16, height: 1.8)),
             ),
           ),
-        if (r.units.isNotEmpty) section('هدايات من القرآن الكريم', Icons.menu_book_rounded),
-        for (final u in r.units)
+        if (showQ && r.units.isNotEmpty) section('هدايات من القرآن الكريم', Icons.menu_book_rounded),
+        for (final u in showQ ? r.units : const <(int, int, int)>[])
           Builder(builder: (context) {
             final t = Manar.forAyah(u.$1, u.$2);
             final ayat = [for (var a = u.$2; a <= u.$3; a++) s.repo.ayahText(u.$1, a) ?? ''].join(' ');
@@ -353,8 +405,8 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
               ),
             );
           }),
-        if (hadiths.isNotEmpty || _curated.isNotEmpty) section('هدايات من السنة النبوية', Icons.auto_stories_rounded),
-        for (final h in _curated)
+        if (showH && (hadiths.isNotEmpty || _curated.isNotEmpty)) section('هدايات من السنة النبوية', Icons.auto_stories_rounded),
+        for (final h in showH ? _curated : const <Hadith>[])
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
@@ -372,7 +424,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
               ]),
             ),
           ),
-        for (final h in hadiths)
+        for (final h in showH ? hadiths : const <SmartHadith>[])
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
@@ -404,7 +456,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
               ]),
             ),
           ),
-        if (steps.isNotEmpty) ...[
+        if (showSteps && steps.isNotEmpty) ...[
           section('خطوات عملية', Icons.format_list_numbered_rounded),
           Card(
             child: Padding(
@@ -428,7 +480,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
             ),
           ),
         ],
-        if (_adab.isNotEmpty) ...[
+        if (showA && _adab.isNotEmpty) ...[
           section('من «صحيح الآداب الإسلامية»', Icons.local_florist_rounded),
           for (final a in _adab)
             ItemRow(
@@ -441,7 +493,7 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
               },
             ),
         ],
-        if (_lessons.isNotEmpty) ...[
+        if (showA && _lessons.isNotEmpty) ...[
           section('دروس تعينك على العمل', Icons.school_rounded),
           for (final l in _lessons) ItemRow(badge: '', leading: Icon(l.iconData, color: Color(l.color)), title: l.title, subtitle: l.sub, onTap: () => go(context, LessonScreen(lesson: l))),
         ],
@@ -460,9 +512,10 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
                 style: TextStyle(color: hint, fontSize: 12.5, height: 1.7)),
           ),
         // أمر المالك (١٦ ديسمبر ١١:٣٢ ص): البحث الذكي في التفاسير المحمَّلة وفي «الشرح الإيماني لصحيح البخاري»
-        if (!nothing && r != null) LibrarySection(words: r.words, topic: topicGate(r.topics), key: ValueKey('lib:$_asked')),
+        if (!nothing && sc != 3)
+          LibrarySection(words: r.words, topic: topicGate(r.topics), tafsir: showQ, sharh: showH, key: ValueKey('lib:$_asked:$sc')),
         // قسم مستقل أسفل الجواب: «من كتب التراث – مكتبة قاف» (ضوابط الشيخ وحيد ١٥ ديسمبر ٢٠٢٦)
-        TurathSection(q: _asked, key: ValueKey('turath:$_asked')),
+        if (sc == 0) TurathSection(q: _asked, key: ValueKey('turath:$_asked')),
       ],
     ]);
   }
@@ -524,7 +577,10 @@ class LibrarySection extends StatefulWidget {
 
   /// كلمات الموضوع المفهوم: إن وُجدت فالبحث بها وحدها (فلترة الصلة، أمر الشيخ وحيد)
   final Set<String> topic;
-  const LibrarySection({super.key, required this.words, this.topic = const {}});
+
+  /// مجال البحث (اقتراح الشيخ وحيد): كتب التفسير مع «القرآن وتفسيره»، وشرح البخاري مع «الحديث وشرحه»
+  final bool tafsir, sharh;
+  const LibrarySection({super.key, required this.words, this.topic = const {}, this.tafsir = true, this.sharh = true});
   @override
   State<LibrarySection> createState() => _LibrarySectionState();
 }
@@ -554,7 +610,7 @@ class _LibrarySectionState extends State<LibrarySection> {
   }
 
   Future<void> _load() async {
-    for (final p in _phrases) {
+    for (final p in widget.tafsir ? _phrases : const <String>[]) {
       final t = (await TafsirSearch.quick(p, max: 12)).where((x) => _onWord(x.$3.snippet, p)).take(4).toList();
       if (t.isNotEmpty) {
         if (mounted) setState(() => _taf = t);
@@ -562,7 +618,7 @@ class _LibrarySectionState extends State<LibrarySection> {
       }
     }
     try {
-      for (final p in _phrases) {
+      for (final p in widget.sharh ? _phrases : const <String>[]) {
         final f = await BukhariSharh.find(p);
         final hits = [...f.sharh, ...f.heads].where((x) => _onWord(x.snippet, p)).take(3).toList();
         if (hits.isNotEmpty) {

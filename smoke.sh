@@ -690,8 +690,12 @@ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.inten
 # صارت تحت «البحث عن حديث» (أمر المالك ٢١ ديسمبر)، فقد تكون أسفل الشاشة
 k=0; until grep -q "البحث الذكي" $OUT/110-home.xml || [ $k -ge 4 ]; do adb shell input swipe 540 1500 540 1000 400; sleep 2; shot 110-home; k=$((k+1)); done
 grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البحث الذكي» في الرئيسية ✓" || { log "بطاقة البحث الذكي لم تظهر في الرئيسية ✗"; FAIL=1; }
+# اقتراح الشيخ وحيد (٢٢ ديسمبر): بعد السؤال تظهر حقول مجال البحث، فيُختار أحدها
+pick_scope() { k=0; shot "$1"; until grep -q "أين تريد البحث" $OUT/$1.xml || [ $k -ge 10 ]; do sleep 2; shot "$1"; k=$((k+1)); done
+  grep -q "أين تريد البحث" $OUT/$1.xml && grep -q "القرآن وتفسيره" $OUT/$1.xml && grep -q "الأخلاق والآداب" $OUT/$1.xml && log "حقول مجال البحث الثلاثة ظهرت ✓" || { log "حقول مجال البحث لم تظهر ✗"; FAIL=1; }
+  tap_text "$2" "$1" >/dev/null; sleep 2; }
 need "البحث الذكي" 110-home; sleep 4; shot 111-smart
-tap_text "فما علاج الهم" 111-smart >/dev/null; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
+tap_text "فما علاج الهم" 111-smart >/dev/null; pick_scope 111b-scope "ابحث في الكل"; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
 grep -q "علاج الهم والحزن" $OUT/112-smart-res.xml && grep -q "هدايات من القرآن الكريم" $OUT/112-smart-res.xml && log "البحث الذكي فهم «أنا مهموم…» وأظهر آيات القرآن بتفسيرها ✓" || { log "البحث الذكي لم يفهم سؤال الهم ✗"; FAIL=1; }
 # الإصدار ٢٦: الجواب المُصاغ من خادم اللابتوب (المرحلة الثالثة). يُنتظر حتى ٩٠ ثانية؛ وغيابه تنبيه لا فشل، فالخادم قد يكون مطفأً
 k=0; until grep -q "الجواب من مكتبة التطبيق" $OUT/112b-smart-answer.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 3; shot 112b-smart-answer; k=$((k+1)); done
@@ -705,7 +709,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 # الإصدار ٤٤: البحث الذكي في الفقه والعقيدة وفي أحاديث الكتب الستة كلها (طلب المالك ١٤ ديسمبر)
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; adb shell input swipe 540 1600 540 1150 400; sleep 3; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 115-smart2
-need "ما هي مفطرات الصيام" 115-smart2; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/116-fiqh.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 116-fiqh; k=$((k+1)); done; alive
+need "ما هي مفطرات الصيام" 115-smart2; pick_scope 115b-scope "ابحث في الكل"; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/116-fiqh.xml 2>/dev/null || [ $k -ge 25 ]; do sleep 2; shot 116-fiqh; k=$((k+1)); done; alive
 grep -q "الصيام ورمضان ومفطراته" $OUT/116-fiqh.xml && log "البحث الذكي فهم سؤال فقه «مفطرات الصيام» ✓" || { log "البحث الذكي لم يفهم سؤال الصيام ✗"; FAIL=1; }
 # الإصدار ٤٧: البحث الذكي في كتب التفسير وفي «الشرح الإيماني لصحيح البخاري» (أمر المالك ١٦ ديسمبر)
 cp $OUT/116-fiqh.xml $OUT/116b-lib.xml; k=0; until grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح البخاري» للشيخ" $OUT/116b-lib.xml || [ $k -ge 40 ]; do adb shell input swipe 25 1700 25 700 300; sleep 2; shot 116b-lib; k=$((k+1)); done
@@ -715,7 +719,8 @@ grep -q -E "من كتب التفسير|الشرح الإيماني لصحيح ا
 adb shell input keyevent KEYCODE_BACK; sleep 2
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1800 200; sleep 1; done; adb shell input swipe 540 1600 540 1150 400; sleep 3; shot 110-home
 need "البحث الذكي" 110-home; sleep 4; shot 117-smart3
-need "ما حكم الوشم" 117-smart3; k=0; until grep -q "التخريج:" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 4 ] && adb shell input swipe 25 1700 25 900 300; k=$((k+1)); done; alive
+need "ما حكم الوشم" 117-smart3; pick_scope 117b-scope "الحديث وشرحه"; k=0; until grep -q "التخريج:" $OUT/118-wasm.xml 2>/dev/null || [ $k -ge 30 ]; do sleep 2; shot 118-wasm; [ $k -gt 4 ] && adb shell input swipe 25 1700 25 900 300; k=$((k+1)); done; alive
+grep -q "المجال: الحديث وشرحه" $OUT/118-wasm.xml && ! grep -q "هدايات من القرآن الكريم" $OUT/118-wasm.xml && log "مجال «الحديث وشرحه» وحده: لا تظهر آيات ✓" || log "مجال الحديث: لم يُتحقق من الصورة (تنبيه)"
 grep -q "التخريج:" $OUT/118-wasm.xml && log "سؤال بلا موضوع («حكم الوشم») أجاب عنه البحث الذكي بأحاديث مخرَّجة: $(grep -o 'التخريج: [^&]*' $OUT/118-wasm.xml | head -1) ✓" || { log "البحث الذكي لم يجد أحاديث لسؤال الوشم ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # الإصدار ٤٤: «بحث في كتب التراث» عبر مكتبة قاف (أمر الشيخ وحيد ١٤ ديسمبر)

@@ -84,3 +84,31 @@ flutter:
     - family: CardLalezar
       fonts:
         - asset: assets/fonts/Lalezar-Regular.ttf
+    # خطوط عريضة إضافية (أمر المالك ٢٢ ديسمبر ٩:٣٧: «تزيد لي في عدد الخطوط العريضة»)، كلها برخصة OFL
+    - family: CardCairo
+      fonts:
+        - asset: assets/fonts/Cairo-Black.ttf
+    - family: CardKufi
+      fonts:
+        - asset: assets/fonts/NotoKufiArabic-Black.ttf
+    - family: CardNaskh
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+    - family: CardTajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Black.ttf
+    - family: CardMessiri
+      fonts:
+        - asset: assets/fonts/ElMessiri-Bold.ttf
+    - family: CardChanga
+      fonts:
+        - asset: assets/fonts/Changa-ExtraBold.ttf
+    - family: CardSheherazade
+      fonts:
+        - asset: assets/fonts/ScheherazadeNew-Bold.ttf
+    - family: CardRakkas
+      fonts:
+        - asset: assets/fonts/Rakkas-Regular.ttf
+    - family: CardMirza
+      fonts:
+        - asset: assets/fonts/Mirza-Bold.ttf

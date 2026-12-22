@@ -22,6 +22,16 @@ const cardFonts = <(String, String)>[
   ('CardAmiri', 'الأميري'),
   ('CardRuqaa', 'الرقعة'),
   ('CardLalezar', 'لاله زار'),
+  // خطوط عريضة إضافية (أمر المالك ٢٢ ديسمبر ٩:٣٧). خطوط «وورد» ملك لمايكروسوفت لا يجوز وضعها في التطبيق، فاختيرت بدائل حرة تشبهها
+  ('CardCairo', 'كايرو'),
+  ('CardKufi', 'الكوفي'),
+  ('CardNaskh', 'النسخ'),
+  ('CardTajawal', 'تجوال'),
+  ('CardMessiri', 'المسيري'),
+  ('CardChanga', 'شانغا'),
+  ('CardSheherazade', 'شهرزاد'),
+  ('CardRakkas', 'ركّاس'),
+  ('CardMirza', 'ميرزا'),
 ];
 
 /// البراويز الإسلامية التي يختار منها المستخدم (أمر المالك ٢١ ديسمبر ٢٢:٠٠: «كما نوعت الخط يجب ان تنوع في البراويز والمستخدم يختار»).
@@ -53,6 +63,24 @@ String ayahCardWords(String text) => '﴿${text.trim()}﴾';
 
 /// ألوان البطاقة كما في بطاقات المالك.
 const cardBlack = 0xFF000000, cardRed = 0xFFC00000, cardGreen = 0xFF11751A;
+
+/// ألوان النص التي يختار منها المستخدم (أمر المالك ٢٢ ديسمبر ٩:٣٧: «وتلون الحديث او الاية»).
+/// كل لون: (الاسم، لون الأصل، لون البداية، لون الخاتمة). الأول ألوان بطاقات المالك.
+const cardPalettes = <(String, int, int, int)>[
+  ('الأحمر والأخضر', cardBlack, cardRed, cardGreen),
+  ('الأزرق والذهبي', 0xFF0D2A5C, 0xFFB8860B, 0xFF1565C0),
+  ('البني والبرتقالي', 0xFF4E342E, 0xFFD35400, 0xFF2E7D32),
+  ('البنفسجي والوردي', 0xFF311B92, 0xFFC2185B, 0xFF6A1B9A),
+  ('الأخضر الداكن', 0xFF0B3D1E, 0xFF11751A, 0xFF0E5A32),
+  ('الأسود', cardBlack, cardBlack, cardBlack),
+];
+const cardPalettePref = 'dawah_palette';
+
+/// لون قطعة النص في اللون المختار.
+int paletteColor(int c, int palette) {
+  final p = cardPalettes[palette.clamp(0, cardPalettes.length - 1)];
+  return c == cardRed ? p.$3 : c == cardGreen ? p.$4 : p.$2;
+}
 
 /// قطعة من نص البطاقة بلونها.
 typedef CardPiece = ({String text, int color});

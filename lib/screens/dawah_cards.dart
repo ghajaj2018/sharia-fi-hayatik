@@ -221,16 +221,18 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
   bool _ready = false, _busy = false;
 
   /// الخط والبرواز اللذان اختارهما المستخدم (يُحفظان لما بعد)
-  int _font = 0, _frame = cardDefaultFrame;
+  int _font = 0, _frame = cardDefaultFrame, _palette = 0;
 
-  Future<void> _pick({int? font, int? frame}) async {
+  Future<void> _pick({int? font, int? frame, int? palette}) async {
     setState(() {
       _font = font ?? _font;
       _frame = frame ?? _frame;
+      _palette = palette ?? _palette;
     });
     final p = await SharedPreferences.getInstance();
     await p.setInt(cardFontPref, _font);
     await p.setInt(cardFramePref, _frame);
+    await p.setInt(cardPalettePref, _palette);
   }
 
   @override
@@ -240,6 +242,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
       final p = await SharedPreferences.getInstance();
       _font = (p.getInt(cardFontPref) ?? 0).clamp(0, cardFonts.length - 1);
       _frame = (p.getInt(cardFramePref) ?? cardDefaultFrame).clamp(0, cardFrames.length - 1);
+      _palette = (p.getInt(cardPalettePref) ?? 0).clamp(0, cardPalettes.length - 1);
       await MuslimNumbers.load();
       final t = widget.h == null ? null : await twinInOtherSahih(widget.h!);
       if (mounted) {
@@ -303,6 +306,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
             ayah: widget.ayah,
             font: cardFonts[_font].$1,
             frame: _frame,
+            palette: _palette,
           ),
         ),
       const SizedBox(height: 12),
@@ -315,6 +319,21 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
             label: Text(cardFonts[i].$2, style: TextStyle(fontFamily: cardFonts[i].$1, fontSize: 17)),
             selected: _font == i,
             onSelected: (_) => _pick(font: i),
+          ),
+      ]),
+      const SizedBox(height: 10),
+      // اختيار ألوان النص (أمر المالك ٢٢ ديسمبر ٩:٣٧)
+      const Text('ألوان النص:', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Wrap(spacing: 6, runSpacing: 4, children: [
+        for (var i = 0; i < cardPalettes.length; i++)
+          ChoiceChip(
+            avatar: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final c in [cardPalettes[i].$3, cardPalettes[i].$4]) Container(width: 9, height: 18, color: Color(c)),
+            ]),
+            label: Text(cardPalettes[i].$1),
+            selected: _palette == i,
+            onSelected: (_) => _pick(palette: i),
           ),
       ]),
       const SizedBox(height: 10),
@@ -384,7 +403,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
 class DawahCard extends StatelessWidget {
   final String words, source, header, font;
   final bool ayah;
-  final int frame;
+  final int frame, palette;
   const DawahCard({
     super.key,
     required this.words,
@@ -393,6 +412,7 @@ class DawahCard extends StatelessWidget {
     this.ayah = false,
     this.font = cardFontFamily,
     this.frame = 0,
+    this.palette = 0,
   });
 
   @override
@@ -402,8 +422,8 @@ class DawahCard extends StatelessWidget {
       child: LayoutBuilder(builder: (context, c) {
         final w = c.maxWidth, u = w / 360; // كل المقاسات نسبة إلى بطاقة عرضها ٣٦٠
         final text = TextStyle(fontFamily: font, height: 1.45, color: const Color(cardBlack));
-        // الآية بلون واحد كما هي، والحديث بألوان بطاقات المالك
-        final pieces = ayah ? <CardPiece>[(text: words, color: cardGreen)] : colorize(words);
+        // الحديث والآية بالألوان التي اختارها المستخدم (أمر المالك ٢٢ ديسمبر: «وتلون الحديث او الاية»)
+        final pieces = [for (final p in colorize(words)) (text: p.text, color: paletteColor(p.color, palette))];
         final pad = frameInset(frame) * u;
         final boxW = w - 2 * pad, boxH = w - 2 * pad - 122 * u;
         final size = _fit(pieces, text, boxW, boxH, 40 * u, 13 * u);
