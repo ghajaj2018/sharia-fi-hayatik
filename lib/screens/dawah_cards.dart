@@ -125,12 +125,16 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     if (_kind != 2) {
       try {
         await MuslimNumbers.load();
+        // أمر المالك (٢٢ ديسمبر ٨:٣١ م): البحث في الكتب الستة كلها لا في الصحيحين وحدهما،
+        // ويُقبل من غير الصحيحين ما صححه أو حسّنه الألباني فقط (مثل «احفظ الله يحفظك» في الترمذي)
+        final seen = <String>{};
         final r = [
           ...await LocalSixBooks.search(q, book: 'bukhari', limit: 25),
           ...await LocalSixBooks.search(q, book: 'muslim', limit: 25),
-        ].where((h) => prophetWords(h.matn) != null);
+          ...await LocalSixBooks.search(q, limit: 60),
+        ].where((h) => cardHadithOk(h) && prophetWords(h.matn) != null && seen.add(h.key));
         for (final h in r) {
-          out.add(DawahEntry.hadith(h, prophetWords(h.matn)!, '${h.bookAr} ${digits(displayNumber(h.book, h.number), true)}'));
+          out.add(DawahEntry.hadith(h, prophetWords(h.matn)!, sourceLine(h, null)));
         }
       } catch (_) {
         noBooks = true;
@@ -140,8 +144,18 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
       final quran = await QuranRemote.bundled();
       if (quran != null) {
         _quranNorm ??= [for (final r in quran) ' ${smartNorm('${r[4]}')} '];
-        for (final (su, a, t) in searchAyatForCards(quran, _quranNorm!, q)) {
-          out.add(_ayahEntry(su, a, t));
+        // أمر المالك (٢٢ ديسمبر): طلب سورة باسمها («الفاتحة» أو «سورة الإخلاص») يعطي آياتها، والقصيرة كاملة في بطاقة
+        final su = surahFromQuery(q, [for (var n = 1; n <= 114; n++) _surahName(n)]);
+        if (su != null) {
+          final ayat = [for (final r in quran) if (r[0] == su) (r[1] as int, QuranRemote.stripBasmala(su, r[1] as int, '${r[4]}'))];
+          final whole = wholeSurahWords(ayat);
+          if (whole != null) out.add(DawahEntry.ayah(su, 0, whole, 'سورة ${_surahName(su)}'));
+          for (final (a, t) in ayat.take(40)) {
+            out.add(_ayahEntry(su, a, t));
+          }
+        }
+        for (final (s2, a, t) in searchAyatForCards(quran, _quranNorm!, q)) {
+          if (s2 != su) out.add(_ayahEntry(s2, a, t));
         }
       }
     }

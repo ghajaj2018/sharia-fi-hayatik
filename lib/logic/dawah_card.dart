@@ -212,7 +212,45 @@ String sourceLine(SixHadith h, SixHadith? twin) {
     final b = h.book == 'bukhari' ? h : twin, m = h.book == 'bukhari' ? twin : h;
     return 'رواه البخاري ${n(b)} ومسلم ${n(m)}';
   }
-  return '${h.bookAr} ${n(h)}';
+  final g = h.book == 'bukhari' || h.book == 'muslim' ? null : albaniGradeAr(h.grades);
+  return '${h.bookAr} ${n(h)}${g == null ? '' : ' (قال الألباني: $g)'}';
+}
+
+/// حكم الألباني بالعربية من درجات الحديث، أو null إن لم يوجد.
+String? albaniGradeAr(List<(String, String)> grades) {
+  final a = grades.where((g) => g.$1.startsWith('Al-Albani')).map((g) => g.$2.toLowerCase()).join(' ');
+  if (a.isEmpty) return null;
+  if (a.contains('hasan sahih')) return 'حسن صحيح';
+  if (a.contains('sahih')) return 'صحيح';
+  if (a.contains('hasan')) return 'حسن';
+  return null;
+}
+
+/// هل يصلح الحديث لبطاقة دعوية: الصحيحان، أو ما صححه أو حسّنه الألباني من بقية الكتب الستة.
+bool cardHadithOk(SixHadith h) {
+  if (h.book == 'bukhari' || h.book == 'muslim') return true;
+  final a = h.grades.where((g) => g.$1.startsWith('Al-Albani')).map((g) => g.$2.toLowerCase()).join(' ');
+  return (a.contains('sahih') || a.contains('hasan')) && !RegExp('daif|da.if|munkar|mawdu|shadh').hasMatch(a);
+}
+
+/// رقم السورة إن كان المكتوب اسم سورة («الفاتحة»، «سورة الإخلاص»، «سوره يس»)، وإلا null.
+int? surahFromQuery(String q, List<String> names) {
+  var t = smartNorm(q).trim();
+  t = t.replaceFirst(RegExp(r'^سوره\s+'), '').trim();
+  if (t.isEmpty) return null;
+  String bare(String s) => s.startsWith('ال') && s.length > 3 ? s.substring(2) : s;
+  for (var i = 0; i < names.length; i++) {
+    final n = smartNorm(names[i]).trim();
+    if (n == t || bare(n) == bare(t)) return i + 1;
+  }
+  return null;
+}
+
+/// السورة القصيرة كاملة في بطاقة واحدة، بأرقام آياتها؛ وإن طالت (أكثر من ٤٢٠ حرفاً) فلا.
+String? wholeSurahWords(List<(int, String)> ayat) {
+  if (ayat.isEmpty) return null;
+  final s = ayat.map((x) => '${x.$2.trim()} (${digits(x.$1, true)})').join(' ');
+  return s.length > 420 ? null : '﴿$s﴾';
 }
 
 
