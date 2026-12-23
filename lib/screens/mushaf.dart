@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../data/quran_remote.dart';
 import '../logic/mushaf.dart';
 import '../logic/recitation.dart';
+import 'speed_button.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -492,6 +493,9 @@ class _MushafScreenState extends State<MushafScreen> {
                 ),
               ),
             ),
+            // زر سرعة التلاوة لكل القرّاء (أمر المالك ٢٣ ديسمبر)
+            SpeedButton(ar: s.ar),
+            const SizedBox(width: 8),
             Text('${s.t('page')} ${digits(_page, s.ar)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ]),
           ),

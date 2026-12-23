@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/quran_remote.dart';
 import '../logic/recitation.dart';
+import 'speed_button.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -95,6 +96,12 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
                   if (v != null && !v.startsWith('h:')) s.setReciter(v);
                 },
               ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Text(ar ? 'سرعة التلاوة' : 'Speed', style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(width: 10),
+                SpeedButton(ar: ar, bg: const Color(0xFFE8F2EA), fg: const Color(0xFF0E5A32)),
+              ]),
               const SizedBox(height: 14),
               Text(ar ? 'نطاق الآيات' : 'Ayah range', style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'downloads.dart';
 import 'native.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// التلاوة: ملف صوتي لكل آية من EveryAyah (رواية حفص عن عاصم).
 enum RecStyle { murattal, mujawwad, hadr, muallim }
@@ -142,6 +144,21 @@ class Recitation {
       }
     });
     NativeBridge.onRecitationStop(() => stop());
+    SharedPreferences.getInstance().then((p) => setSpeed(p.getDouble(speedPref) ?? 1.0, save: false));
+  }
+
+  /// سرعة التلاوة لكل القرّاء (أمر المالك ٢٣ ديسمبر ١٠:٤٨–١٠:٥١ ص: «تحكم في سرعة وبطأ قراءة القراء… لجميع القراء»).
+  static const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+  static const speedPref = 'recitation_speed';
+  final speedNotifier = ValueNotifier<double>(1.0);
+  double get speed => speedNotifier.value;
+
+  /// يغيّر السرعة فوراً (ولو أثناء التلاوة) ويحفظها.
+  Future<void> setSpeed(double v, {bool save = true}) async {
+    final x = speeds.contains(v) ? v : 1.0;
+    speedNotifier.value = x;
+    await player.setSpeed(x);
+    if (save) await (await SharedPreferences.getInstance()).setDouble(speedPref, x);
   }
   static final instance = Recitation._();
   final player = AudioPlayer();
@@ -194,7 +211,8 @@ class Recitation {
     unawaited(player.play());
     final st = await player.processingStateStream.firstWhere((x) => x == ProcessingState.completed || x == ProcessingState.idle);
     if (st != ProcessingState.completed) return null;
-    return d ?? DateTime.now().difference(started);
+    // مدة الآية بالسرعة المختارة (لتكون سكتة التحفيظ بقدر ما سُمع)
+    return d == null ? DateTime.now().difference(started) : Duration(milliseconds: (d.inMilliseconds / speed).round());
   }
 
   /// الآية التي تُتلى الآن (سورة، آية)، أو null.
@@ -203,4 +221,13 @@ class Recitation {
 
   /// رقم الآية الحالية في السورة (لشاشة السورة).
   Stream<int?> get currentAyah => current.map((x) => x?.$2);
+}
+
+
+/// اسم السرعة للعرض: «١×»، «٠٫٥×».
+String speedLabel(double v, bool ar) {
+  final t = v == v.roundToDouble() ? v.toInt().toString() : v.toString().replaceAll(RegExp(r'0+$'), '');
+  if (!ar) return '$t×';
+  const d = '٠١٢٣٤٥٦٧٨٩';
+  return '${t.split('').map((c) => c == '.' ? '٫' : (int.tryParse(c) != null ? d[int.parse(c)] : c)).join()}×';
 }

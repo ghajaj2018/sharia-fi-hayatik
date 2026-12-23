@@ -5,6 +5,7 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import '../logic/recitation.dart';
+import 'speed_button.dart';
 import '../logic/mushaf.dart';
 import 'mushaf.dart';
 import '../data/tafsir_videos.dart';
@@ -267,6 +268,8 @@ class ListenBar extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 6),
+        SpeedButton(ar: s.ar, bg: const Color(0xFFE8F2EA), fg: const Color(Brand.green)),
       ]),
     );
   }
