@@ -615,6 +615,17 @@ class _MushafScreenState extends State<MushafScreen> {
     if (v != null && v >= 1 && v <= mushafPages) _pc.jumpToPage(v - 1);
   }
 
+  /// أمر المالك (٢٣ ديسمبر ٧:٢٦ م): عند تدوير الهاتف أفقياً كانت الصفحة صغيرة في الوسط.
+  /// في الوضع الأفقي تملأ الصفحة عرض الشاشة بنسبتها الأصلية (الصورة نفسها لا تُمسّ)، ويُمرَّر عليها لأعلى ولأسفل.
+  Widget _zoom(PageBoxes b, Widget child) {
+    if (MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
+    return LayoutBuilder(
+      builder: (c, k) => SingleChildScrollView(
+        child: SizedBox(width: k.maxWidth, height: k.maxWidth / b.shownAspect, child: child),
+      ),
+    );
+  }
+
   Widget _pageView(int p, bool dark) {
     final s = AppScope.of(context);
     final list = _pages[p];
@@ -624,14 +635,12 @@ class _MushafScreenState extends State<MushafScreen> {
       if (!_failed.contains(p)) Future.microtask(() => _ensure(p));
       final sp = _spread[p];
       if (sp != null) {
-        return InteractiveViewer(
-          maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+        return _zoom(bx0, 
+          MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
         );
       }
-      return InteractiveViewer(
-        maxScale: 3,
-        child: Padding(
+      return _zoom(bx0, 
+        Padding(
           padding: const EdgeInsets.all(2),
           child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars, tint: s.mushafTint),
         ),
@@ -667,14 +676,12 @@ class _MushafScreenState extends State<MushafScreen> {
       final k = cur == null ? -1 : list.indexWhere((a) => a.surah == cur.$1 && a.ayah == cur.$2);
       final sp = _spread[p];
       if (sp != null) {
-        return InteractiveViewer(
-          maxScale: 3,
-          child: MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+        return _zoom(bx, 
+          MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
         );
       }
-      return InteractiveViewer(
-        maxScale: 3,
-        child: Padding(
+      return _zoom(bx, 
+        Padding(
           padding: const EdgeInsets.all(2),
           child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars, tint: s.mushafTint),
         ),

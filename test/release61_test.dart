@@ -18,4 +18,11 @@ void main() {
       expect(File('lib/screens/$f.dart').readAsStringSync().contains('SpeedButton('), isTrue, reason: f);
     }
   });
+
+  test('المصحف أفقياً: الصفحة بعرض الشاشة مع التمرير (أمر المالك ٢٣ ديسمبر)', () {
+    final m = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect(m.contains('Orientation.landscape'), isTrue);
+    expect(m.contains('k.maxWidth / b.shownAspect'), isTrue);
+    expect(RegExp(r'_zoom\(bx0?, ').allMatches(m).length, 4);
+  });
 }
