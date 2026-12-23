@@ -130,6 +130,18 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _toggleBars() => _setBars(!_bars);
 
+  /// عند تدوير الهاتف أفقياً تُخفى الأشرطة لتتسع الصفحة (اللمس يُظهرها)، وتعود عند الرجوع رأسياً.
+  Orientation? _lastOrient;
+  void _onOrientation(Orientation o) {
+    if (_lastOrient == o) return;
+    final first = _lastOrient == null;
+    _lastOrient = o;
+    if (first && o == Orientation.portrait) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _setBars(o == Orientation.portrait);
+    });
+  }
+
   @override
   void dispose() {
     _sub?.cancel();
@@ -345,6 +357,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _onOrientation(MediaQuery.orientationOf(context));
     final s = AppScope.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyDevice());
     final dark = Theme.of(context).brightness == Brightness.dark || s.mushafNight;
