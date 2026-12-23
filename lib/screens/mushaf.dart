@@ -630,6 +630,9 @@ class _MushafScreenState extends State<MushafScreen> {
 
   /// أمر المالك (٢٣ ديسمبر ٧:٢٦ م): عند تدوير الهاتف أفقياً كانت الصفحة صغيرة في الوسط.
   /// في الوضع الأفقي تملأ الصفحة عرض الشاشة بنسبتها الأصلية (الصورة نفسها لا تُمسّ)، ويُمرَّر عليها لأعلى ولأسفل.
+  /// أمر المالك (٢٣ ديسمبر ١٠:٤٩ م): في الوضع الأفقي يُفعَّل «سميك» تلقائياً لتكون الحروف المكبّرة أوضح.
+  bool get _land => MediaQuery.orientationOf(context) == Orientation.landscape;
+
   Widget _zoom(PageBoxes b, Widget child) {
     if (MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
     return LayoutBuilder(
@@ -649,7 +652,7 @@ class _MushafScreenState extends State<MushafScreen> {
       final sp = _spread[p];
       if (sp != null) {
         return _zoom(bx0, 
-          MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+          MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold || _land, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
         );
       }
       return _zoom(bx0, 
@@ -690,7 +693,7 @@ class _MushafScreenState extends State<MushafScreen> {
       final sp = _spread[p];
       if (sp != null) {
         return _zoom(bx, 
-          MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+          MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold || _land, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
         );
       }
       return _zoom(bx, 

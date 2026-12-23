@@ -25,4 +25,9 @@ void main() {
     expect(m.contains('k.maxWidth / b.shownAspect'), isTrue);
     expect(RegExp(r'_zoom\(bx0?, ').allMatches(m).length, 4);
   });
+
+  test('الوضع الأفقي يفعّل «سميك» تلقائياً', () {
+    final m = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect('bold: s.mushafBold || _land,'.allMatches(m).length, 2);
+  });
 }
