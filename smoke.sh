@@ -761,6 +761,9 @@ log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dum
 # ===== الإصدار ٥٤ (أمر المالك ١٩ ديسمبر): «تحميل المصحف (PDF)» من قائمة المصحف =====
 gshot; need "القرآن الكريم" g0; sleep 3; shot 140-quran
 need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
+# أمر المالك (٢٣ ديسمبر): المصحف أفقياً — صورة للتحقق بالعين، ثم العودة إلى الوضع الرأسي
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 141b-mushaf-landscape; alive
+adb shell settings put system user_rotation 0; sleep 5; shot 141-mushaf
 need "القائمة" 141-mushaf; sleep 3; shot 142-menu
 k=0; until grep -q "تحميل المصحف (PDF)" $OUT/142-menu.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1100 300; sleep 1; shot 142-menu; k=$((k+1)); done
 need "تحميل المصحف (PDF)" 142-menu; k=0
