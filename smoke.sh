@@ -765,6 +765,11 @@ need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
 # أمر المالك (٢٣ ديسمبر): المصحف أفقياً — صورة للتحقق بالعين، ثم العودة إلى الوضع الرأسي
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 141b-mushaf-landscape; alive
 adb shell settings put system user_rotation 0; sleep 5; shot 141-mushaf
+# أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): زر إخفاء أدوات المصحف وإظهارها
+grep -q "إخفاء الأدوات" $OUT/141-mushaf.xml && log "زر «إخفاء الأدوات» في المصحف ✓" || { log "زر «إخفاء الأدوات» لم يظهر ✗"; FAIL=1; }
+tap_text "إخفاء الأدوات" 141-mushaf >/dev/null; sleep 2; shot 141c-tools-hidden
+grep -q "إظهار الأدوات" $OUT/141c-tools-hidden.xml && ! grep -q "أقرأ بنفسي" $OUT/141c-tools-hidden.xml && log "الأدوات اختفت وبقي «إظهار الأدوات» ✓" || { log "إخفاء الأدوات لم يعمل ✗"; FAIL=1; }
+tap_text "إظهار الأدوات" 141c-tools-hidden >/dev/null; sleep 2; shot 141-mushaf
 need "القائمة" 141-mushaf; sleep 3; shot 142-menu
 k=0; until grep -q "تحميل المصحف (PDF)" $OUT/142-menu.xml || [ $k -ge 5 ]; do adb shell input swipe 540 1700 540 1100 300; sleep 1; shot 142-menu; k=$((k+1)); done
 need "تحميل المصحف (PDF)" 142-menu; k=0
