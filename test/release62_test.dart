@@ -9,7 +9,8 @@ void main() {
   test('الكلمة في معاني الكلمات بالأزرق وأكبر، والتبويبات والألوان الأخرى كما كانت', () {
     expect(s.contains("tab == 'معاني الكلمات' && k.endsWith('r') ? size + 2"), isTrue);
     expect(s.contains('_wordBlue = Color(0xFF1565C0)'), isTrue);
-    expect(s.contains('ListView(scrollDirection: Axis.horizontal'), isTrue);
+    expect(s.contains('final w = (c.maxWidth - 16) / 3;'), isTrue); // ثلاثة فوق ثلاثة (أمر المالك ٨:٣٩ ص)
+    expect(s.contains('ListView(scrollDirection: Axis.horizontal'), isFalse);
     expect(s.contains('_heartGreen'), isFalse);
   });
 

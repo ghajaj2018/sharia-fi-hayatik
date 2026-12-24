@@ -730,28 +730,47 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
         for (final p in split!.$1)
           Padding(padding: const EdgeInsets.only(top: 2, bottom: 2), child: SelectableText.rich(span(p, fs), textAlign: TextAlign.justify, textDirection: TextDirection.rtl)),
         if (secs.length > 1)
-          // شريط التبويبات الأفقي: يضغط القارئ اسم العنصر فيُفتح وينتقل إليه
-          SizedBox(
-            height: 46,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (var i = 0; i < secs.length; i++)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 6, top: 4, bottom: 4),
-                  child: ChoiceChip(
-                    label: Text(secs[i].tab, style: TextStyle(fontWeight: FontWeight.w700, color: _open == i ? Colors.white : null)),
-                    selected: _open == i,
-                    selectedColor: const Color(0xFFB5651D),
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      setState(() => _open = i);
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        final c = _keys[i].currentContext;
-                        if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
-                      });
-                    },
+          // أمر المالك (٢٤ ديسمبر ٨:٣٩ ص: «اجعل الثلاثة فوق الثلاثة ويكون ظاهرين») وملاحظة الشيخ وحيد: عناصر الشرح كلها ظاهرة مربعاتٍ، ثلاثة فوق وثلاثة تحت، يختار منها القارئ
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: LayoutBuilder(builder: (context, c) {
+              final w = (c.maxWidth - 16) / 3;
+              return Wrap(spacing: 8, runSpacing: 8, children: [
+                for (var i = 0; i < secs.length; i++)
+                  SizedBox(
+                    width: w,
+                    child: Material(
+                      color: _open == i ? const Color(0xFFB5651D) : Theme.of(context).cardColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: _open == i ? const Color(0xFFB5651D) : const Color(0xFFD9C48A), width: 1.6),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          setState(() => _open = i);
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            final c = _keys[i].currentContext;
+                            if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
+                          });
+                        },
+                        child: Container(
+                          height: 54,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            secs[i].tab,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.3, color: _open == i ? Colors.white : const Color(Brand.green)),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-            ]),
+              ]);
+            }),
           ),
         // العناصر قوائم تُفتح وتُطوى (Accordion)
         Column(children: [
