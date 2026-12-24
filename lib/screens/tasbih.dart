@@ -192,9 +192,10 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final progress = it.target > 0 ? (c / it.target).clamp(0.0, 1.0) : (c % 100) / 100;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AppPage(title: 'المسبحة الإلكترونية', icon: Icons.radio_button_checked_rounded, subtitle: 'اضغط الدائرة للعدّ، واضغط مطوّلاً على أي ذكر لتعديله أو حذفه', children: [
-      SizedBox(
-        height: 46,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
+      // أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): «اي شئ مثل هذا في التطبيق اجعله ظاهر المستخدم» — الأذكار كلها ظاهرة دون سحب
+      Wrap(
+        runSpacing: 6,
+        children: [
           for (final x in _items)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
@@ -226,7 +227,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
               ),
             ),
           ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('إضافة ذكر جديد'), onPressed: () => _edit()),
-        ]),
+        ],
       ),
       const SizedBox(height: 14),
       Text(it.text, textAlign: TextAlign.center, style: TextStyle(fontSize: 24, height: 1.8, fontWeight: FontWeight.w800, color: SectionColors.text(context, SectionColors.tafsir))),

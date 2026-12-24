@@ -19,4 +19,11 @@ void main() {
     expect(s.contains("? Colors.black"), isTrue);
     expect(s.contains("getDouble('bk_fs') ?? 19.0"), isTrue);
   });
+
+  test('أمر ٢٤ ديسمبر ٨:٤٧ ص: أدوات المصحف تظهر وتختفي، والتقليب عمودي أو أفقي، والمسبحة ظاهرة دون سحب', () {
+    final m = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect(m.contains("'إخفاء الأدوات'"), isTrue);
+    expect(m.contains("scrollDirection: _vertical(s) ? Axis.vertical : Axis.horizontal"), isTrue);
+    expect(File('lib/screens/tasbih.dart').readAsStringSync().contains('Axis.horizontal'), isFalse);
+  });
 }

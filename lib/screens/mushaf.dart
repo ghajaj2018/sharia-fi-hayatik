@@ -130,6 +130,25 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _toggleBars() => _setBars(!_bars);
 
+  /// اتجاه تقليب الصفحات الذي اختاره المستخدم (يُحفظ)
+  bool _vertical(AppState s) => s.prefs.getBool('mushaf_vertical') ?? false;
+
+  /// أدوات أسفل الصفحة تظهر وتختفي (أمر المالك ٢٤ ديسمبر ٨:٤٧ ص)، ويُحفظ الاختيار
+  bool _tools(AppState s) => s.prefs.getBool('mushaf_tools') ?? true;
+  Widget _toolsHandle(AppState s, bool open) => InkWell(
+        key: const Key('mushafToolsBtn'),
+        onTap: () => setState(() => s.prefs.setBool('mushaf_tools', !open)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(open ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, color: Colors.white),
+            const SizedBox(width: 4),
+            Text(s.ar ? (open ? 'إخفاء الأدوات' : 'إظهار الأدوات') : (open ? 'Hide tools' : 'Show tools'),
+                style: const TextStyle(color: Color(0xFFDCEAF8), fontWeight: FontWeight.w700, fontSize: 13)),
+          ]),
+        ),
+      );
+
   /// عند تدوير الهاتف أفقياً تُخفى الأشرطة لتتسع الصفحة (اللمس يُظهرها)، وتعود عند الرجوع رأسياً.
   Orientation? _lastOrient;
   void _onOrientation(Orientation o) {
@@ -396,6 +415,13 @@ class _MushafScreenState extends State<MushafScreen> {
             ),
           ),
           IconButton(tooltip: s.t('goPage'), icon: const Icon(Icons.format_list_numbered), onPressed: _pickPage),
+          // أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): «أجعل صفحات المصحف مرنه عمودي او أفقي في سحبها»
+          IconButton(
+            key: const Key('mushafDirBtn'),
+            tooltip: s.ar ? (_vertical(s) ? 'التقليب عمودي (اضغط للأفقي)' : 'التقليب أفقي (اضغط للعمودي)') : 'Page swipe direction',
+            icon: Icon(_vertical(s) ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
+            onPressed: () => setState(() => s.prefs.setBool('mushaf_vertical', !_vertical(s))),
+          ),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
       );
@@ -409,6 +435,7 @@ class _MushafScreenState extends State<MushafScreen> {
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
         child: PageView.builder(
           controller: _pc,
+          scrollDirection: _vertical(s) ? Axis.vertical : Axis.horizontal,
           itemCount: mushafPages,
           onPageChanged: _onPage,
           // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
@@ -425,7 +452,10 @@ class _MushafScreenState extends State<MushafScreen> {
       color: MushafColors.blueDeep,
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: !_tools(s)
+            ? _toolsHandle(s, false)
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+          _toolsHandle(s, true),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
             // أمر المالك (١٨ ديسمبر ٥:٣٣ م): «التالي على اليمين والسابق في اليسار»، والسهم يشير إلى جهته.
