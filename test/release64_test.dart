@@ -58,4 +58,11 @@ void main() {
     expect(j, isNotEmpty);
     expect(j.first['s'], 112);
   });
+
+  test('شريط التمرير التلقائي يُسحب ويختفي ويظهر (أمر المالك ٢٤ ديسمبر ٩:١٢ م)', () {
+    final m = File('lib/screens/mushaf_scroll.dart').readAsStringSync();
+    for (final k in ['onPanUpdate', 'AnimatedOpacity', '_barShift', 'Duration(seconds: 3)']) {
+      expect(m.contains(k), isTrue, reason: k);
+    }
+  });
 }
