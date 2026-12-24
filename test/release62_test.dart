@@ -12,4 +12,10 @@ void main() {
     expect(s.contains('ListView(scrollDirection: Axis.horizontal'), isTrue);
     expect(s.contains('_heartGreen'), isFalse);
   });
+
+  test('البند ٤: نص الشرح أسود عريض وأكبر', () {
+    expect(s.contains("k.contains('b') ? FontWeight.w800 : FontWeight.w700"), isTrue);
+    expect(s.contains("? Colors.black"), isTrue);
+    expect(s.contains("getDouble('bk_fs') ?? 19.0"), isTrue);
+  });
 }

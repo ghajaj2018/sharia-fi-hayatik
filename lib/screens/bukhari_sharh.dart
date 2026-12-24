@@ -522,7 +522,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     if (u != null) bkMarkRead(s, widget.book, unit);
     // التفضيلات: التشكيل وحجم الخط
     final tashkeel = s.prefs.getBool('bk_tashkeel') ?? true;
-    final fs = s.prefs.getDouble('bk_fs') ?? 17.0;
+    final fs = s.prefs.getDouble('bk_fs') ?? 19.0; // البند ٤: الخط أكبر
     String shown(String t) => tashkeel ? t : _plainAr(t);
     // ملاحظة الشيخ وحيد (٢٣ ديسمبر، اعتمدها المالك ٢٤ ديسمبر ٦:٢٨ ص): الكلمة المشروحة في «معاني الكلمات» بالأزرق وبخط أكبر بدل الأحمر
     TextSpan span(Object p, double size, {String tab = ''}) => TextSpan(children: [
@@ -532,10 +532,13 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
               style: TextStyle(
                 fontSize: tab == 'معاني الكلمات' && k.endsWith('r') ? size + 2 : size,
                 height: 1.95,
-                fontWeight: k.contains('b') ? FontWeight.w800 : FontWeight.w400,
+                // البند ٤ (اعتمده المالك ٢٤ ديسمبر ٦:٢٩ ص): نص الشرح أسود عريض واضح
+                fontWeight: k.contains('b') ? FontWeight.w800 : FontWeight.w700,
                 color: tab == 'معاني الكلمات' && k.endsWith('r')
                     ? SectionColors.text(context, _wordBlue)
-                    : _kindColor(context, k),
+                    : k.isEmpty && Theme.of(context).brightness != Brightness.dark
+                        ? Colors.black
+                        : _kindColor(context, k),
               ),
             ),
         ]);
@@ -611,7 +614,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
           showDragHandle: true,
           builder: (c) => StatefulBuilder(builder: (c, set) {
             final t = s.prefs.getBool('bk_tashkeel') ?? true;
-            final f = s.prefs.getDouble('bk_fs') ?? 18;
+            final f = s.prefs.getDouble('bk_fs') ?? 19.0;
             void fsTo(double v) {
               s.prefs.setDouble('bk_fs', v.clamp(16, 23));
               set(() {});
