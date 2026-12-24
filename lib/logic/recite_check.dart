@@ -10,7 +10,7 @@ enum WordState { pending, correct, wrong, missing }
 /// توحيد الحروف للمقارنة: بلا تشكيل ولا تطويل، والهمزات والألفات واحدة، والتاء المربوطة هاء، والألف المقصورة ياء.
 String reciteNorm(String s) {
   var t = s
-      .replaceAll(RegExp('[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]'), '')
+      .replaceAll(RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
       .replaceAll(RegExp('[ٱأإآ]'), 'ا')
       .replaceAll('ة', 'ه')
       .replaceAll('ى', 'ي')
