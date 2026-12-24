@@ -48,11 +48,40 @@ class NativeBridge {
   static Future<void> recitationKeep(bool on, [String title = '']) async => _call('recitationKeep', {'on': on, 'title': title});
   /// يُستدعى حين يضغط المستخدم «إيقاف التلاوة» في الإشعار.
   static void onRecitationStop(void Function() f) {
-    if (!supported) return;
+    _onStop = f;
+    _listen();
+  }
+
+  static void Function()? _onStop;
+  static void Function(String text, bool fin)? _onSpeech;
+  static void Function(String state)? _onSpeechState;
+  static bool _bound = false;
+  // معالج واحد لكل ما يأتي من أندرويد (إيقاف التلاوة، والكلام المسموع)
+  static void _listen() {
+    if (!supported || _bound) return;
+    _bound = true;
     _ch.setMethodCallHandler((c) async {
-      if (c.method == 'recitationStop') f();
+      if (c.method == 'recitationStop') _onStop?.call();
+      if (c.method == 'speech') {
+        final m = Map<String, dynamic>.from(c.arguments as Map);
+        _onSpeech?.call('${m['text'] ?? ''}', m['final'] == true);
+      }
+      if (c.method == 'speechState') _onSpeechState?.call('${(c.arguments as Map)['state']}');
       return null;
     });
+  }
+
+  /// «سمّعني وصحّح لي» و«ابحث بصوتك»: إذن الميكروفون، ثم الاستماع المستمر بالعربية حتى الإيقاف.
+  static Future<bool> micPermission() async => await _call<bool>('micPerm') ?? false;
+  static Future<bool> speechStart(void Function(String text, bool fin) onText, void Function(String state) onState) async {
+    _onSpeech = onText;
+    _onSpeechState = onState;
+    _listen();
+    return await _call<bool>('speechStart') ?? false;
+  }
+
+  static Future<void> speechStop() async {
+    await _call('speechStop');
   }
   /// مشاركة نص (آية) عبر قائمة المشاركة في أندرويد.
   static Future<bool> shareText(String text) async => await _call<bool>('shareText', {'text': text}) ?? false;

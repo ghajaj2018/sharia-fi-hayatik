@@ -64,6 +64,8 @@ jobs:
           grep -q 'AdhanService' $M || sed -i 's#</application>#    <service android:exported="false" android:name=".AdhanService" android:foregroundServiceType="mediaPlayback"/>\n        <receiver android:exported="false" android:name=".AdhanReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver>\n    </application>#' $M
           grep -q 'RecitationService' $M || sed -i 's#</application>#    <service android:exported="false" android:name=".RecitationService" android:foregroundServiceType="mediaPlayback"/>\n    </application>#' $M
           grep -q 'REQUEST_INSTALL_PACKAGES' $M || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' $M
+          # «سمّعني وصحّح لي» (خصائص ترتيل): الميكروفون، ومعرفة خدمة التعرّف على الكلام في أندرويد ١١ فما بعد
+          grep -q 'RECORD_AUDIO' $M || sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>\n    <application#' $M
           grep -q 'InstallStatusReceiver' $M || sed -i 's#</application>#    <receiver android:exported="false" android:name=".InstallStatusReceiver"/>\n    </application>#' $M
           grep -n "receiver\|POST_NOTIFICATIONS\|NOTIFICATION_POLICY" $M
           ls $K

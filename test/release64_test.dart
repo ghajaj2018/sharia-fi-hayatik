@@ -1,0 +1,61 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sharia_fi_hayatik/logic/recite_check.dart';
+
+/// الإصدار ٦٤: خصائص ترتيل — «سمّعني وصحّح لي» و«سجل أخطائي» و«ابحث بصوتك» (أمر المالك ٢٤ ديسمبر).
+void main() {
+  final q = [for (final x in jsonDecode(File('assets/data/quran.json').readAsStringSync()) as List) x as List<dynamic>];
+  List<(int, int, String)> ayat(int s, int a, int b) => [for (final r in q) if (r[0] == s && (r[1] as int) >= a && (r[1] as int) <= b) (s, r[1] as int, '${r[4]}')];
+
+  test('رسم المصحف يطابق الكتابة المعتادة', () {
+    expect(wordMatches('العالمين', mushafForms('ٱلْعَٰلَمِينَ')), isTrue);
+    expect(wordMatches('الرحمن', mushafForms('ٱلرَّحْمَٰنِ')), isTrue);
+    expect(wordMatches('الصلاة', mushafForms('ٱلصَّلَوٰةَ')), isTrue);
+    expect(wordMatches('نستغفر', mushafForms('نَسْتَعِينُ')), isFalse);
+  });
+
+  test('الفاتحة صحيحة كلها', () {
+    final ck = ReciteChecker(reciteWords(ayat(1, 2, 7)));
+    ck.hear('الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين', true);
+    ck.hear('إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين', true);
+    expect(ck.done, isTrue);
+    expect(ck.mistakes, isEmpty);
+  });
+
+  test('كلمة خطأ وكلمة ناقصة، والاستعاذة لا تُعدّ خطأ', () {
+    final ck = ReciteChecker(reciteWords(ayat(1, 5, 6)));
+    ck.hear('أعوذ بالله من الشيطان الرجيم إياك نعبد وإياك نستغفر اهدنا المستقيم', true);
+    final m = ck.mistakes;
+    expect(m.length, 2);
+    expect(m[0].state, WordState.wrong);
+    expect(m[0].heard, 'نستغفر');
+    expect(m[1].state, WordState.missing);
+    expect(reciteNorm(m[1].shown), 'الصرط');
+  });
+
+  test('النتائج الجزئية: آخر كلمة تنتظر', () {
+    final ck = ReciteChecker(reciteWords(ayat(112, 1, 1)));
+    ck.hear('قل هو', false);
+    expect(ck.pos, 1);
+    ck.hear('قل هو الله أحد', true);
+    expect(ck.done, isTrue);
+    expect(ck.mistakes, isEmpty);
+  });
+
+  test('ابحث بصوتك يجد آية الكرسي', () {
+    final norm = [for (final r in q) quranSearchNorm('${r[4]}')];
+    final f = voiceFind(norm, 'الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم');
+    expect(f, isNotEmpty);
+    expect((q[f.first][0], q[f.first][1]), (2, 255));
+  });
+
+  test('سجل الأخطاء يُحفظ', () {
+    final ck = ReciteChecker(reciteWords(ayat(112, 1, 1)));
+    ck.hear('قل هو الواحد', true);
+    final j = jsonDecode(addMistakes(null, ck.mistakes, DateTime(2026, 12, 24))) as List;
+    expect(j, isNotEmpty);
+    expect(j.first['s'], 112);
+  });
+}

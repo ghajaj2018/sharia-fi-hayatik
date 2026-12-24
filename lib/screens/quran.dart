@@ -8,6 +8,7 @@ import '../logic/recitation.dart';
 import 'speed_button.dart';
 import '../logic/mushaf.dart';
 import 'mushaf.dart';
+import 'recite_check.dart';
 import '../data/tafsir_videos.dart';
 import 'downloads.dart';
 import '../data/manar.dart';
@@ -88,6 +89,11 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
             sub: s.bookmarks.isEmpty ? (s.ar ? 'من قائمة الآية في المصحف' : 'From the ayah menu') : (s.ar ? '${digits(s.bookmarks.length, true)} علامة' : '${s.bookmarks.length}')),
         Feature(Icons.repeat_rounded, 0xFF6A1B9A, s.ar ? 'التحفيظ' : 'Memorize', () => go(context, const MemorizeScreen()),
             sub: s.ar ? 'تكرار واستماع واختبار' : 'Repeat, listen, quiz'),
+        // خصائص ترتيل (أمر المالك ٢٤ ديسمبر ٢٠٢٦): التسميع والتصحيح، والبحث بالصوت
+        Feature(Icons.record_voice_over_rounded, 0xFFC62828, s.ar ? 'سمّعني وصحّح لي' : 'Recite & correct', () => go(context, const ReciteCheckScreen()),
+            sub: s.ar ? 'اقرأ من حفظك ويصحح التطبيق' : 'Recite from memory'),
+        Feature(Icons.keyboard_voice_rounded, 0xFF1565C0, s.ar ? 'ابحث بصوتك' : 'Voice search', () => go(context, const VoiceSearchScreen()),
+            sub: s.ar ? 'اقرأ آية فيجدها' : 'Recite to find an ayah'),
         Feature(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
         Feature(Icons.flag_rounded, 0xFF8A4B0F, s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),

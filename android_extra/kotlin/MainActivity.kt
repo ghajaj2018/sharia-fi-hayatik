@@ -69,6 +69,13 @@ class MainActivity : FlutterActivity() {
                         startActivity(android.content.Intent.createChooser(send, null))
                         result.success(true)
                     }
+                    // «سمّعني وصحّح لي» و«ابحث بصوتك» (خصائص ترتيل، أمر المالك ٢٤ ديسمبر)
+                    "micPerm" -> {
+                        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) result.success(true)
+                        else { micResult = result; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 7301) }
+                    }
+                    "speechStart" -> result.success(VoiceListener.start(this, ch))
+                    "speechStop" -> { VoiceListener.stop(); result.success(true) }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -77,7 +84,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private var micResult: MethodChannel.Result? = null
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7301) {
+            micResult?.success(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            micResult = null
+        }
+    }
+
     override fun onDestroy() {
+        VoiceListener.stop()
         // إن أُغلق التطبيق نهائياً توقفت التلاوة، فلا يبقى إشعارها
         RecitationKeeper.onStop = null
         RecitationKeeper.stop(this)
