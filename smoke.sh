@@ -761,6 +761,12 @@ adb shell am force-stop com.google.android.apps.maps >/dev/null 2>&1
 log "أقل إصدار أندرويد يقبله التطبيق: $(adb shell dumpsys package $PKG | grep -o 'minSdk=[0-9]*' | head -1) · الهاتف الافتراضي: أندرويد $(adb shell getprop ro.build.version.release | tr -d '\r')"
 # ===== الإصدار ٥٤ (أمر المالك ١٩ ديسمبر): «تحميل المصحف (PDF)» من قائمة المصحف =====
 gshot; need "القرآن الكريم" g0; sleep 3; shot 140-quran
+# خصائص ترتيل (أمر المالك ٢٤ ديسمبر): «سمّعني وصحّح لي»
+if need "سمّعني وصحّح لي" 140-quran; then
+  sleep 5; shot 140b-recite
+  grep -q "ابدأ التسميع" $OUT/140b-recite.xml && grep -q "إخفاء الآيات" $OUT/140b-recite.xml && log "«سمّعني وصحّح لي» فُتحت ✓" || { log "«سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; }
+  adb shell input keyevent 4; sleep 3; for k in 1 2 3; do adb shell input swipe 540 700 540 1700 300; sleep 1; done; shot 140-quran
+else log "أيقونة «سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; fi
 need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
 # أمر المالك (٢٣ ديسمبر): المصحف أفقياً — صورة للتحقق بالعين، ثم العودة إلى الوضع الرأسي
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 141b-mushaf-landscape; alive
