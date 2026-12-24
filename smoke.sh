@@ -765,6 +765,13 @@ need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
 # أمر المالك (٢٣ ديسمبر): المصحف أفقياً — صورة للتحقق بالعين، ثم العودة إلى الوضع الرأسي
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 141b-mushaf-landscape; alive
 adb shell settings put system user_rotation 0; sleep 5; shot 141-mushaf
+# طلب الشيخ وحيد (٢٤ ديسمبر): القراءة بالتمرير التلقائي
+if tap_text "القراءة بالتمرير التلقائي" 141-mushaf >/dev/null; then
+  sleep 5; shot 141c-autoscroll
+  tap_text "تشغيل" 141c-autoscroll >/dev/null; sleep 8; shot 141d-autoscroll-play; alive
+  grep -q "القراءة بالتمرير التلقائي" $OUT/141d-autoscroll-play.xml && log "القراءة بالتمرير التلقائي فُتحت وشُغّلت ✓" || { log "شاشة التمرير التلقائي لم تظهر ✗"; FAIL=1; }
+  tap_text "إيقاف مؤقت" 141d-autoscroll-play >/dev/null; sleep 1; adb shell input keyevent 4; sleep 3; shot 141-mushaf
+else log "زر التمرير التلقائي لم يظهر في شريط المصحف ✗"; FAIL=1; fi
 # أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): زر إخفاء أدوات المصحف وإظهارها
 grep -q "إخفاء الأدوات" $OUT/141-mushaf.xml && log "زر «إخفاء الأدوات» في المصحف ✓" || { log "زر «إخفاء الأدوات» لم يظهر ✗"; FAIL=1; }
 tap_text "إخفاء الأدوات" 141-mushaf >/dev/null; sleep 2; shot 141c-tools-hidden

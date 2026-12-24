@@ -15,6 +15,7 @@ import '../widgets.dart';
 import '../config.dart';
 import 'quran.dart';
 import 'mushaf_image.dart';
+import 'mushaf_scroll.dart';
 import '../logic/ayah_boxes.dart';
 import '../logic/mushaf_spread.dart';
 import '../logic/native.dart';
@@ -421,6 +422,13 @@ class _MushafScreenState extends State<MushafScreen> {
             tooltip: s.ar ? (_vertical(s) ? 'التقليب عمودي (اضغط للأفقي)' : 'التقليب أفقي (اضغط للعمودي)') : 'Page swipe direction',
             icon: Icon(_vertical(s) ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
             onPressed: () => setState(() => s.prefs.setBool('mushaf_vertical', !_vertical(s))),
+          ),
+          // طلب الشيخ وحيد (٢٤ ديسمبر): القراءة بالتمرير التلقائي
+          IconButton(
+            key: const Key('autoScrollBtn'),
+            tooltip: s.ar ? 'القراءة بالتمرير التلقائي' : 'Auto-scroll reading',
+            icon: const Icon(Icons.slow_motion_video_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MushafAutoScrollScreen(page: _page))),
           ),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
