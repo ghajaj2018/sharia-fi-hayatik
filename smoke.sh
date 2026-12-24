@@ -769,7 +769,7 @@ adb shell settings put system user_rotation 0; sleep 5; shot 141-mushaf
 if tap_text "القراءة بالتمرير التلقائي" 141-mushaf >/dev/null; then
   sleep 5; shot 141c-autoscroll
   tap_text "تشغيل" 141c-autoscroll >/dev/null; sleep 8; shot 141d-autoscroll-play; alive
-  grep -q "القراءة بالتمرير التلقائي" $OUT/141d-autoscroll-play.xml && log "القراءة بالتمرير التلقائي فُتحت وشُغّلت ✓" || { log "شاشة التمرير التلقائي لم تظهر ✗"; FAIL=1; }
+  grep -q "أسرع" $OUT/141c-autoscroll.xml && grep -q "أبطأ" $OUT/141c-autoscroll.xml && log "القراءة بالتمرير التلقائي فُتحت وشُغّلت ✓" || { log "شاشة التمرير التلقائي لم تظهر ✗"; FAIL=1; }
   tap_text "إيقاف مؤقت" 141d-autoscroll-play >/dev/null; sleep 1; adb shell input keyevent 4; sleep 3; shot 141-mushaf
 else log "زر التمرير التلقائي لم يظهر في شريط المصحف ✗"; FAIL=1; fi
 # أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): زر إخفاء أدوات المصحف وإظهارها

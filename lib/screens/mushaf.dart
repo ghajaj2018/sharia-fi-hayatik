@@ -423,13 +423,6 @@ class _MushafScreenState extends State<MushafScreen> {
             icon: Icon(_vertical(s) ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
             onPressed: () => setState(() => s.prefs.setBool('mushaf_vertical', !_vertical(s))),
           ),
-          // طلب الشيخ وحيد (٢٤ ديسمبر): القراءة بالتمرير التلقائي
-          IconButton(
-            key: const Key('autoScrollBtn'),
-            tooltip: s.ar ? 'القراءة بالتمرير التلقائي' : 'Auto-scroll reading',
-            icon: const Icon(Icons.slow_motion_video_rounded),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MushafAutoScrollScreen(page: _page))),
-          ),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
       );
@@ -513,6 +506,15 @@ class _MushafScreenState extends State<MushafScreen> {
                 onPressed: _openTafsir,
                 icon: const Icon(Icons.menu_book_rounded),
                 label: Text(s.ar ? 'التفسير' : 'Tafsir', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              // طلب الشيخ وحيد (٢٤ ديسمبر): القراءة بالتمرير التلقائي (في الأسفل حتى يبقى اسم السورة ظاهراً في الأعلى)
+              const SizedBox(width: 6),
+              IconButton.filled(
+                key: const Key('autoScrollBtn'),
+                tooltip: s.ar ? 'القراءة بالتمرير التلقائي' : 'Auto-scroll reading',
+                style: IconButton.styleFrom(backgroundColor: const Color(Brand.gold), foregroundColor: MushafColors.blueDeep),
+                icon: const Icon(Icons.slow_motion_video_rounded),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MushafAutoScrollScreen(page: _page))),
               ),
             ]),
           ),
