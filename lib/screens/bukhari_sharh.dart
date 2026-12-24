@@ -12,7 +12,7 @@ import 'dawah_cards.dart' show DawahCardScreen;
 
 /// ألوان ملفات الشيخ نفسها: أزرق العناوين، والأحمر، وأخضر المتن.
 const _navy = Color(0xFF1B365D), _red = Color(0xFF7A1C24), _green = Color(0xFF0F3D2E), _ink = Color(0xFF1E242B);
-const _wordBlue = Color(0xFF1565C0), _heartGreen = Color(0xFF0B6E4F);
+const _wordBlue = Color(0xFF1565C0);
 
 Color _kindColor(BuildContext c, String k) {
   final x = k.endsWith('n')
@@ -524,8 +524,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     final tashkeel = s.prefs.getBool('bk_tashkeel') ?? true;
     final fs = s.prefs.getDouble('bk_fs') ?? 17.0;
     String shown(String t) => tashkeel ? t : _plainAr(t);
-    // ملاحظات الشيخ وحيد (٢٣ ديسمبر، اعتمدها المالك ٢٤ ديسمبر): «رسالة الحديث إلى القلب» بلون مميز،
-    // والكلمة المشروحة في «معاني الكلمات» بالأزرق وبخط أكبر بدل الأحمر
+    // ملاحظة الشيخ وحيد (٢٣ ديسمبر، اعتمدها المالك ٢٤ ديسمبر ٦:٢٨ ص): الكلمة المشروحة في «معاني الكلمات» بالأزرق وبخط أكبر بدل الأحمر
     TextSpan span(Object p, double size, {String tab = ''}) => TextSpan(children: [
           for (final (t, k) in bkRuns(p))
             TextSpan(
@@ -536,9 +535,7 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                 fontWeight: k.contains('b') ? FontWeight.w800 : FontWeight.w400,
                 color: tab == 'معاني الكلمات' && k.endsWith('r')
                     ? SectionColors.text(context, _wordBlue)
-                    : tab == 'رسالة للقلب' && k.isEmpty
-                        ? SectionColors.text(context, _heartGreen)
-                        : _kindColor(context, k),
+                    : _kindColor(context, k),
               ),
             ),
         ]);
@@ -730,47 +727,28 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
         for (final p in split!.$1)
           Padding(padding: const EdgeInsets.only(top: 2, bottom: 2), child: SelectableText.rich(span(p, fs), textAlign: TextAlign.justify, textDirection: TextDirection.rtl)),
         if (secs.length > 1)
-          // ملاحظة الشيخ وحيد (٢٣ ديسمبر): عناصر الشرح كلها ظاهرة مربعاتٍ، ثلاثة فوق وثلاثة تحت، يختار منها القارئ
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: LayoutBuilder(builder: (context, c) {
-              final w = (c.maxWidth - 16) / 3;
-              return Wrap(spacing: 8, runSpacing: 8, children: [
-                for (var i = 0; i < secs.length; i++)
-                  SizedBox(
-                    width: w,
-                    child: Material(
-                      color: _open == i ? const Color(0xFFB5651D) : Theme.of(context).cardColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: _open == i ? const Color(0xFFB5651D) : const Color(0xFFD9C48A), width: 1.6),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          setState(() => _open = i);
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            final c = _keys[i].currentContext;
-                            if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
-                          });
-                        },
-                        child: Container(
-                          height: 54,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            secs[i].tab,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.3, color: _open == i ? Colors.white : const Color(Brand.green)),
-                          ),
-                        ),
-                      ),
-                    ),
+          // شريط التبويبات الأفقي: يضغط القارئ اسم العنصر فيُفتح وينتقل إليه
+          SizedBox(
+            height: 46,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (var i = 0; i < secs.length; i++)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6, top: 4, bottom: 4),
+                  child: ChoiceChip(
+                    label: Text(secs[i].tab, style: TextStyle(fontWeight: FontWeight.w700, color: _open == i ? Colors.white : null)),
+                    selected: _open == i,
+                    selectedColor: const Color(0xFFB5651D),
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _open = i);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final c = _keys[i].currentContext;
+                        if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: .12);
+                      });
+                    },
                   ),
-              ]);
-            }),
+                ),
+            ]),
           ),
         // العناصر قوائم تُفتح وتُطوى (Accordion)
         Column(children: [
