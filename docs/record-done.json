@@ -1,0 +1,321 @@
+[
+ {
+  "date": [
+   12,
+   10
+  ],
+  "version": 37,
+  "ar_order": "أوامر المالك (6:38 ص) مع صورتين: «احذف الرقم تحت كلمة القرآن المصحف أو عدّله صح»، «صغّر الفراغ بين الأيقونات في القائمة لأن لون المصحف والتفاسير لم تظهر على التلفون»، «اجعل التفاسير تفتح يقرأ منها لأني حمّلتها ولم تفتح معي».",
+  "ar_done": "<b>تمّ (الإصدار ٣٧، البناء ١١٢):</b> الرقم كان صحيحاً (سورة القلم ١٧–٤٢ = صفحة ٥٦٥)، فصار «أنت في صفحة ٥٦٥ – سورة القلم». قائمة القرآن مضغوطة فتظهر كلها على الشاشة ومنها «لون المصحف» و«التفاسير». الضغط على التفسير يفتح فهرس السور، ثم السورة بآياتها وتحت كل آية تفسيرها، مع «السورة السابقة/التالية»، والدائرة تختار ما يظهر تحت «خلاصة التفسير»؛ وكذلك ترجمات المعاني. <b>الاختبار:</b> نجح (١٥٦ فحصاً، ولا أعطال)، وفُحصت صور المصحف بالعين. <b>أُصلح:</b> فحص صفحة القراءة في برنامج الاختبار كان يبحث عن «﴿» التي لا تظهر في شجرة الواجهة، فصار يفحص نص التفسير؛ وتعطّل بناء مرة بسبب خادم المكتبات (٤٢٩) فأُعيد. <b>لم يُختبر:</b> هاتف حقيقي، والقراءة دون إنترنت بعد التحميل الكامل (جُرّبت القراءة بالإنترنت)، وخادم «اسأل» على اللابتوب (كان مطفأ).",
+  "en_order": "Owner’s orders (6:38 am) with two pictures: “remove the number under ‘Quran (mushaf)’ or correct it”, “reduce the spacing in the menu because ‘Mushaf colour’ and ‘Tafsirs’ did not show on the phone”, “make the tafsirs open for reading, I downloaded them and they did not open”.",
+  "en_done": "<b>Done (release 37, build 112):</b> the number was correct (al-Qalam 17–42 = page 565), so it now reads “You are on page 565 – Surat al-Qalam”. The Quran menu is compact and fits on one screen, including “Mushaf colour” and “Tafsirs”. Tapping a tafsir opens the surah list, then the surah with each ayah followed by its tafsir, with previous/next surah buttons; the circle picks what appears under the main tafsir; translations work the same way. <b>Testing:</b> passed (156 checks, no crashes); mushaf pages checked by eye. <b>Fixed:</b> the test looked for “﴿”, which is not in the UI tree, so it now checks the tafsir text; one build hit a library-server 429 and was re-run. <b>Not tested:</b> a real phone, offline reading after a full download (reading was tested online), and the laptop “Ask” server (it was off)."
+ },
+ {
+  "date": [
+   12,
+   10
+  ],
+  "version": 38,
+  "ar_order": "أمر المالك (10:40 ص) مع صورة صفحة «المعاني»: «يجب البحث في جميع التفاسير بجميع اللغات، والأهم تفسير الشيخ وحيد».",
+  "ar_done": "<b>تمّ (الإصدار ٣٨، البناء ١١٣):</b> صفحة «البحث في كل التفاسير»: التفسير الإيماني العملي للشيخ وحيد كاملاً أولاً (دون إنترنت)، ثم التفاسير السبعة ومعاني الكلمات والترجمات التسع فيما حُمِّل، وما لم يُحمَّل من مصادر Al-Quran Cloud عبر الإنترنت، مع ذكر ما لم يُبحث فيه؛ الكلمة ملوّنة في النتائج، والضغط يفتح الآية. تُفتح من خانة بحث في «التفاسير» و«المعاني»، ومن زر في «القرآن الكريم». <b>الاختبار:</b> نجح (١٥٩ فحصاً، ولا أعطال)، و«وقل رب زدني علما» وُجدت في تفسير الشيخ (طه ١١٤)؛ وكلمة «الصبر» في ٢٩١ موضعاً من تفسيره (اختبار الشفرة). <b>وُجد بعد النشر:</b> أول بحث بطيء (أكثر من دقيقة ونصف على الهاتف الافتراضي) لأن ملفات السور الـ١١٤ تُقرأ بطريقة تفتح خيطاً لكل ملف؛ أُصلح وينتظر الإصدار ٣٩. <b>لم يُختبر:</b> هاتف حقيقي، ونتائج الترجمة الإنجليزية عبر الإنترنت (لم تكتمل قبل انتهاء وقت الفحص).",
+  "en_order": "Owner’s order (10:40 am) with a picture of the Meanings page: “search all tafsirs in all languages, above all Sheikh Waheed’s tafsir”.",
+  "en_done": "<b>Done (release 38, build 113):</b> “Search all tafsirs” page: Sheikh Waheed’s Practical Faith Tafsir in full first (offline), then the seven tafsirs, word meanings and nine translations in what is downloaded, plus online Al-Quran Cloud search for what is not, listing anything not searched; the word is highlighted and a tap opens the ayah. Opened from a search box on the Tafsirs and Meanings pages and a button on the Quran page. <b>Testing:</b> passed (159 checks, no crashes); “وقل رب زدني علما” found in the Sheikh’s tafsir (Taha 114); “الصبر” in 291 places (code test). <b>Found after release:</b> the first search is slow (over 90 s on the emulator) because each of the 114 files is read via a separate isolate; fixed, waiting for release 39. <b>Not tested:</b> a real phone, and online English results (not finished before the check timed out)."
+ },
+ {
+  "date": [
+   12,
+   10
+  ],
+  "version": 39,
+  "ar_order": "ملاحظات المالك على القائمة (11:08 ص – 12:01 م): العلامة المرجعية تعود إلى الآية نفسها؛ فتح تفسير الشيخ وحيد للقراءة من قائمة التفاسير؛ «المفضلة» و«أحزاب القرآن» في قائمة المصحف؛ قائمة عامة للتطبيق كله بزر في الركن الأيسر، والأقسام تتفرّع (الصورة المعتمدة)، دون تغيير النصف العلوي. ثم «انشر ٣٩» (1:52 م).",
+  "ar_done": "<b>تمّ (الإصدار ٣٩، البناء ١١٧):</b> العلامة و«علامة توقف سابقة» تفتحان المصحف على الآية مظلَّلة؛ «التفسير الإيماني العملي» يُقرأ: المقدمة والخاتمة وفهرس السور، والسورة بآياتها وخلاصة التفسير ورسالة الآية والتطبيق العملي؛ «المفضلة» و«أحزاب القرآن» (٦٠ حزباً، طوبقت الصفحات مع علامات الهوامش في صور المصحف، وصُحّح الحزب ١٢ إلى صفحة ١١٢)؛ القائمة العامة بزر ☰ تحت الجرس، تُفتح من اليسار بعشرة أقسام تتفرّع؛ وتسريع أول بحث في كل التفاسير. <b>الاختبار:</b> نجح من المحاولة الأولى (١٧٠ فحصاً، ولا أعطال)، وفُحصت صور المصحف بالعين. <b>أُصلح في برنامج الاختبار:</b> الضغط على زر القائمة قبل عودة الرئيسية إلى أعلاها في أول تشغيل، والضغط على «تحميل أحدث نسخة» قبل ظهوره. <b>لم يُختبر:</b> هاتف حقيقي، والعودة إلى الآية من العلامة على الشاشة (فُحصت في الشفرة)، ونتائج الترجمة الإنجليزية عبر الإنترنت.",
+  "en_order": "Owner’s notes on the menu (11:08 am – 12:01 pm): bookmarks return to the exact ayah; read Sheikh Waheed’s tafsir from the Tafsirs list; Favourites and Hizbs in the mushaf menu; an app-wide general menu from a button in the left corner with expandable sections (approved picture), upper half unchanged. Then “publish 39” (1:52 pm).",
+  "en_done": "<b>Done (release 39, build 117):</b> bookmarks and last stop open the mushaf with the ayah highlighted; the Practical Faith Tafsir can be read (introduction, conclusion, surahs with summary, message and application); Favourites and Hizbs (60, pages checked against the margin marks, hizb 12 corrected to page 112); general menu ☰ under the bell, opening from the left with ten expandable sections; faster first all-tafsir search. <b>Testing:</b> passed on the first attempt (170 checks, no crashes); mushaf pages checked by eye. <b>Fixed in the test script:</b> tapping the menu button before the home page returned to the top on first launch, and tapping “download latest” before it appeared. <b>Not tested:</b> a real phone, returning to the ayah from a bookmark on screen (checked in code), online English results."
+ },
+ {
+  "date": [
+   12,
+   11
+  ],
+  "version": 40,
+  "ar_order": "أوامر المالك: تذييل «حول البرنامج» في أسفل الرئيسية؛ ترتيب الأيقونات كلٌّ في موضعه والاختبار؛ أيقونات الأقسام الأربعة بالشكل الإسلامي (اختار الشيخ وحيد النموذج «أ»)؛ المصغّرة: العدّادان خطأ، والمواقيت مقلوبة (الفجر يساراً) على جواله. ثم «انشر ٤٠» (1:20 م).",
+  "ar_done": "<b>تمّ (الإصدار ٤٠، البناء ١٢٥):</b> التذييل نفسه في آخر الرئيسية؛ الصلاة (الأذان، المواقيت، القبلة، المساجد القريبة)، الذكر والتعلّم (الأذكار، المسبحة، تعلّم، الحج والعمرة)، أدوات (التقويم، الزكاة، اكتب سؤالك، الإعدادات)، وما فوقها كما هو؛ أيقونات الأقسام صور PNG للنموذج «أ» بالمقاس نفسه؛ المصغّرة: «بقي/مضى» نصّ من ساعة الهاتف يُحدَّث كل دقيقة، والترتيب ثابت من اليمين (الفجر أقصى اليمين) لأن جوالات شاومي تتجاهل RTL في المصغّرات، وفاصل بعد التاريخ الهجري. <b>الاختبار:</b> نجح من المحاولة الأولى (١٧١ فحصاً، ولا أعطال)، وفُحصت صور المصحف والأيقونات بالعين. <b>أُصلح:</b> الرسم المتجه للأيقونات أوقع الهاتف الافتراضي بعد ٣٥ ثانية، فصارت صوراً جاهزة؛ واختباران قديمان عُدّلا للطريقة الجديدة. <b>لم يُختبر:</b> هاتف حقيقي، وشكل المصغّرة على الشاشة (الهاتف الافتراضي لا يصوّرها).",
+  "en_order": "Owner’s orders: “About” footer at the bottom of home; icons each in its place, with a test; the four section icons in an Islamic style (Sheikh Waheed chose design A); widget counters wrong and prayer order reversed (Fajr on the left) on his phone. Then “publish 40” (1:20 pm).",
+  "en_done": "<b>Done (release 40, build 125):</b> footer on home; Prayer, Remembrance &amp; learning, Tools and My library groups, upper half unchanged; section icons as PNG of design A at the same size; widget counters are text from the phone clock refreshed each minute, order fixed right-to-left (Fajr far right) because Xiaomi launchers ignore RTL in widgets, spacing after the hijri date. <b>Testing:</b> passed on the first attempt (171 checks, no crashes); mushaf and icons checked by eye. <b>Fixed:</b> vector icons crashed the emulator after 35 s, so they became ready images; two old tests updated. <b>Not tested:</b> a real phone, and the widget on screen (the emulator cannot capture it)."
+ },
+ {
+  "date": [
+   12,
+   17
+  ],
+  "version": 50,
+  "ar_order": "<b>الإصدار ٥٠ (اختبار)</b>",
+  "ar_done": "إضافة ٢٤ قارئاً للقرآن بأمر المالك «كلهم»، منهم الشيخ عبدالله خياط والشيخ عبدالله البعيجان والشيخ عبدالولي الأركاني: ١١ مرتّلاً و٢ مجوّدين من EveryAyah، و١١ من mp3quran بملف السورة وأوقات الآيات (يتحرك مؤشر الآية ويعمل التحميل دون إنترنت). نجح الاختبار الآلي (٢٠٤ فحصاً) بعد إعادة فحصين متقلبين (صوت الأذان والصامت) نجحا في الإعادة.",
+  "en_order": "<b>v50 (test)</b>",
+  "en_done": "24 new Quran reciters (owner: «كلهم»), incl. Abdullah Khayyat, Abdullah Al-Buaijan, Abdulwali Al-Arkani: 11 murattal + 2 mujawwad (EveryAyah), 11 mp3quran with surah file + ayah timings. Automated test passed (204 checks) after re-running two flaky checks."
+ },
+ {
+  "date": [
+   12,
+   18
+  ],
+  "version": 50,
+  "ar_order": "<b>نُشر الإصدار ٥٠ (v50.187)</b>",
+  "ar_done": "بأمر المالك «انشر ٥٠»: نجح الاختبار من المحاولة الأولى (٢٠٣ فحوص دون خطأ) بعد نقل فحص القرّاء خارج قسم الأذان، وفُحصت صفحة المصحف بالعين. أُرسلت نسختا الهواتف الحديثة والقديمة.",
+  "en_order": "<b>v50.187 published</b>",
+  "en_done": "(«انشر ٥٠»): passed on first attempt (203 checks, 0 failures); Mushaf screenshot checked; both APKs sent."
+ },
+ {
+  "date": [
+   12,
+   18
+  ],
+  "version": 51,
+  "ar_order": "<b>الإصدار ٥١ (اختبار)</b>",
+  "ar_done": "علاج توقف التلاوة عند إطفاء الشاشة (أمر المالك ٤:٤٢ ص): خدمة أمامية تُبقي التلاوة تعمل، مع إشعار «تلاوة القرآن» وزر «إيقاف التلاوة». الاختبار الآلي نجح من أول محاولة (٢٠٦ فحوص)، منها: بعد إطفاء الشاشة ٤٥ ثانية بقيت التلاوة تعمل.",
+  "en_order": "<b>v51 (test)</b>",
+  "en_done": "recitation keeps playing with screen off (foreground service + «إيقاف التلاوة» notification). Test passed first attempt (206 checks), incl. 45s screen-off playback."
+ },
+ {
+  "date": [
+   12,
+   18
+  ],
+  "version": 51,
+  "ar_order": "<b>نُشر الإصدار ٥١ (v51.189)</b>",
+  "ar_done": "بأمر المالك «انشر ٥١»: التلاوة تستمر والشاشة مطفأة أو التطبيق في الخلفية. الاختبار نجح من أول محاولة (٢٠٦ فحوص دون خطأ)، وفُحصت صفحة المصحف بالعين، وأُرسلت النسختان.",
+  "en_order": "<b>v51.189 published</b>",
+  "en_done": ": background/screen-off recitation; 206 checks, 0 failures; Mushaf checked; both APKs sent."
+ },
+ {
+  "date": [
+   12,
+   19
+  ],
+  "version": 52,
+  "ar_order": "<b>الإصدار ٥٢ (اختبار)</b>",
+  "ar_done": "(١) كل دول العالم (٢٤٥ دولة) وأكثر من ٦٤ ألف مدينة ومنطقة من قاعدة GeoNames، مع البحث بالاسم، ولكل مدينة توقيتها من قاعدة التوقيتات العالمية IANA مع التوقيت الصيفي (إندونيسيا مثلاً: جاكرتا +٧ ودنباسار +٨ وجايابورا +٩). (٢) أول تشغيل في أي مكان: تخمين فوري من بلد الهاتف وتوقيته ثم طلب إذن الموقع وتحديده بـGPS. (٣) شريط مؤشر القراءة: «الآية التالية ›» يميناً و«‹ السابقة» يساراً. (٤) أسهم الدخول في القوائم تشير لليسار. (٥) إخفاء شريط أزرار أندرويد السفلي في التطبيق كله. (٦) نزع السهمين العائمين فوق «البحث الذكي». الاختبار الآلي نجح من أول محاولة (٢١٠ فحوص دون خطأ).",
+  "en_order": "<b>v52 (test)</b>",
+  "en_done": "worldwide places (245 countries, 64k+ cities, IANA time zones with DST, search); first-run auto location (device region/offset guess, then GPS); pointer bar next-right/prev-left; list chevrons fixed; Android navigation bar hidden; floating arrows removed from home. Test passed first attempt (210 checks, 0 failures)."
+ },
+ {
+  "date": [
+   12,
+   19
+  ],
+  "version": 53,
+  "ar_order": "<b>الإصدار ٥٣ (اختبار)</b>",
+  "ar_done": "تنفيذ المرحلتين الأولى والثانية من تقرير الشيخ وحيد «مراجعة تطويرية وتقييم فني لتجربة المستخدم»: شريط ثابت خلف شريط الساعة والبطارية (أخضر، وأزرق في المصحف)؛ قطع معاينة فهرس الموسوعة عند نهاية الكلمة مع علامة «مقروء»؛ «حول البرنامج» في صفحة «المزيد» وحدها؛ شاشة الحديث في موسوعة الشرح الإيماني: أدوات «التشكيل: ظاهر/مخفي» و«ت+ الخط» و«حفظ» (في المفضلة) و«مشاركة»، ودرجة الحديث في بطاقة المتن مع «نسخ المتن»، وشريط تبويبات (رسالة للقلب، معاني الكلمات، المعنى الإجمالي، الأحكام، التطبيق العملي، موعظة) وقوائم تُفتح وتُطوى، والنسخ المرن (المتن، أو عنصر من الشرح، أو المادة كاملة بالتشكيل أو بدونه). ويشمل تعديلات الإصدار ٥٢. نجح الاختبار الآلي في المحاولة الثانية (٢١٦ فحصاً)؛ وفشلت المحاولة الأولى عند تحديد الموقع بالـGPS في الهاتف الافتراضي، وفي الثانية فحص الصامت المتقلب.",
+  "en_order": "<b>v53 (test)</b>",
+  "en_done": "Sheikh Waheed UX report phases 1-2: status-bar strip; word-boundary index previews + read marks; About only on More; hadith screen with tashkeel toggle, font size, save to favourites, share, grade in matn card, section tabs + accordion, flexible copy. Includes v52. Test passed on 2nd attempt (216 checks)."
+ },
+ {
+  "date": [
+   12,
+   19
+  ],
+  "version": 53,
+  "ar_order": "<b>نُشر الإصدار ٥٣ (v53.202)</b>",
+  "ar_done": "بأمر المالك «نفذ وانشر53» (يشمل الإصدار ٥٢): نجح الاختبار من أول محاولة (٢٢٠ فحصاً دون خطأ)، وفُحصت صفحة المصحف وشريط المؤشر بالعين، وأُرسلت النسختان.",
+  "en_order": "<b>v53.202 published</b>",
+  "en_done": "(includes v52): 220 checks, 0 failures, first attempt; Mushaf checked; both APKs sent."
+ },
+ {
+  "date": [
+   12,
+   19
+  ],
+  "version": 54,
+  "ar_order": "<b>الإصدار ٥٤ (اختبار)</b>",
+  "ar_done": "«تحميل المصحف (PDF)» في قائمة المصحف: يُصنع الملف في الهاتف من صفحات مصحف المدينة كما هي (٦٠٤ صفحات، نحو ٩١ م.ب) ويُحفظ في مجلد «التنزيلات» باسم «مصحف-المدينة-النبوية.pdf»، مع زرّي «فتح الملف» و«مشاركة / حفظ في الهاتف»؛ و«حول البرنامج» أسفل الصفحة الأمامية وحدها (أمر المالك ١٩ ديسمبر ٢:٠٩ م). نجح الاختبار من أول محاولة (٢٢٥ فحصاً دون خطأ)، وتحقق الاختبار من سلامة ملف PDF وصفحاته.",
+  "en_order": "<b>v54 (test)</b>",
+  "en_done": "Download Mushaf as PDF (604 original pages, saved to Downloads, open/share); About block on home only. 225 checks, 0 failures, first attempt."
+ },
+ {
+  "date": [
+   12,
+   19
+  ],
+  "version": 54,
+  "ar_order": "<b>الإصدار ٥٤ (اختبار نهائي)</b>",
+  "ar_done": "أُضيف إليه بأوامر المالك: قسم «أدوات» (التقويم الهجري، حاسبة الزكاة، اكتب المسألة، الإعدادات) وصف «مكتبتي» (مكتبة العلم، المفضلة، تابع لاحقاً، التحميل دون إنترنت) انتقلا من الصفحة الأمامية إلى «المزيد»، مع «كتب الشيخ وحيد»، وحُذفت من «المزيد» الأيقونات المكررة في الصفحة الأمامية؛ وعنوان العنصر المفتوح في شاشة الحديث يبقى تحت شريط الساعة ظاهراً. نجح الاختبار من أول محاولة (٢٢٥ فحصاً دون خطأ).",
+  "en_order": "<b>v54 (final test)</b>",
+  "en_done": "Tools and My library moved to More (with Sheikh Waheed books), no duplicate icons; opened hadith section stays visible. 225 checks, 0 failures."
+ },
+ {
+  "date": [
+   12,
+   20
+  ],
+  "version": 54,
+  "ar_order": "<b>نُشر الإصدار ٥٤ (v54.212)</b>",
+  "ar_done": "بأمر المالك «نعم اعتمد وانشر 54»: تحميل المصحف PDF، و«حول البرنامج» أسفل الصفحة الأولى، و«المزيد» أربع أيقونات في الصف (أدوات، مكتبتي مع كتب الشيخ وحيد بجوار مكتبة العلم، الإعدادات آخراً). أُصلح قبل النشر: أيقونة وحيدة في صف كانت تأخذ عرض البطاقة كله عند اللمس، وتحليل قائمة مدن العالم صار في خيط خلفي حتى لا تتجمد الشاشة على الهواتف القديمة عند أول تشغيل. نجح الاختبار من أول محاولة (٢٢٥ فحصاً دون خطأ)، وفُحصت صفحة المصحف بالعين، وأُرسلت النسختان.",
+  "en_order": "<b>v54.212 published</b>",
+  "en_done": ": Mushaf PDF, About on home, More grid 4-per-row; fixed single-icon tap area and background parsing of world places. 225 checks, 0 failures; both APKs sent."
+ },
+ {
+  "date": [
+   12,
+   20
+  ],
+  "version": 55,
+  "ar_order": "<b>الإصدار ٥٥ (اختبار)</b>",
+  "ar_done": "بأمر المالك «اعمله شفاف لكي يظهروا»: شريط الحالة أعلى الشاشة صار شفافاً، ورموز الساعة والنت والبطارية بيضاء ثابتة فوق ظلّ خفيف، ويبقى أزرق في المصحف. نجح الاختبار التشغيلي (٢٢٥ فحصاً دون خطأ) بعد إعادة واحدة بسبب توقف المحاكي. لم يُنشر بعد.",
+  "en_order": "<b>v55 (test)</b>",
+  "en_done": "Status bar made transparent with fixed white icons over a light shade (blue in Mushaf). 225 checks, 0 failures after one emulator-crash rerun. Not published."
+ },
+ {
+  "date": [
+   12,
+   20
+  ],
+  "version": 55,
+  "ar_order": "<b>الإصدار ٥٥ (اختبار)</b>",
+  "ar_done": "قسم «بطاقات دعوية» في «المزيد» على شكل بطاقات المالك (خط «لاله زار» مؤقتاً حتى إذن خط الجزيرة)، مع ترقيم مسلم المعروف و«رواه البخاري ومسلم» وحفظ الصورة ومشاركتها؛ وشاشة «البحث عن حديث» بأوامر الشيخ وحيد: ترتيب الكتب السبعة، ونص «رواه…»، والحكم والشرح العلمي من الدرر السنية، والشرح الإيماني من موسوعة البخاري. نجح الاختبار التشغيلي (٢٣٣ فحصاً دون خطأ). لم يُنشر بعد.",
+  "en_order": "<b>v55 (test)</b>",
+  "en_done": "Dawah cards (owner style, temporary Lalezar font), Muslim Abdulbaqi numbering, Bukhari+Muslim attribution, save/share image; Hadith finder per Sheikh Waheed orders with Dorar grading and scientific sharh, Bukhari encyclopedia for imani sharh. 233 checks, 0 failures. Not published."
+ },
+ {
+  "date": [
+   12,
+   21
+  ],
+  "version": 55,
+  "ar_order": "<b>نشر الإصدار ٥٥ بأمر المالك</b>",
+  "ar_done": "شريط الحالة الشفاف؛ «البحث عن حديث» بأوامر الشيخ وحيد (ترتيب الكتب السبعة، «رواه…»، الحكم والشرح العلمي من الدرر السنية، الشرح الإيماني من موسوعة البخاري) ويُفتح أيضاً من البحث العام؛ البحث بالكلمة لا بالحروف؛ توصيات تقرير المتابعة: بطاقات معاينة المتن والدرجة والمصدر في نتائج الكتب الستة، وشريط قراءة هادئ (الخط والتشكيل، حفظ، مشاركة، المزيد)؛ البطاقات الدعوية موقوفة حتى يصل الخط المعتمد؛ تسجيل الدخول مؤجّل. وخادم اللابتوب: الشرح الإيماني وفلترة الصلة بالموضوع والبحث بكلمة الموضوع.",
+  "en_order": "<b>v55 published (owner order)</b>",
+  "en_done": "transparent status bar; Hadith finder per Sheikh Waheed (7-book order, attribution, Dorar grading and scientific sharh, imani sharh); word-boundary search; report follow-ups: hadith preview cards (matn, grade, source) and a calm reading toolbar; dawah cards paused pending the approved font; login postponed. Laptop server: imani sharh, topic relevance filter, keyword retrieval."
+ },
+ {
+  "date": [
+   12,
+   21
+  ],
+  "version": 56,
+  "ar_order": "<b>نشر الإصدار ٥٦ بأمر المالك</b>",
+  "ar_done": "بحث ذكي واحد في الصفحة الأولى (اقتراح الشيخ وحيد): يعرف نص الحديث فيخرّجه ويشرحه بأوامر الشيخ، ويجيب عن الأسئلة بالآيات والأحاديث، مع رابط للتحويل؛ البطاقات الدعوية تجربةً بخط «المراعي» العريض حتى يصل إذن خط الجزيرة؛ سطر «رواه…» يقرؤه قارئ الشاشة. الاختبار الكامل نجح.",
+  "en_order": "<b>v56 published (owner order)</b>",
+  "en_done": "one unified smart search (Sheikh Waheed suggestion) that detects hadith text vs. questions; dawah cards enabled with Almarai ExtraBold until the Al-Jazeera font permission; accessible attribution line. Full test passed."
+ },
+ {
+  "date": [
+   12,
+   21
+  ],
+  "version": 57,
+  "ar_order": "<b>الإصدار ٥٧ (اختبار)</b>",
+  "ar_done": "بفيديو ملاحظات الشيخ وحيد وأمر المالك: فلترة الصلة في البحث الذكي، فالمطابقة بالكلمة لا بالحروف، ولا يُعرض نص لا يذكر الموضوع المفهوم («فضل إكرام الجار» لا يجلب «الجارية» ولا «الجارود»)، في الآيات والأحاديث والخطوات العملية والآداب والتفسير. والبطاقات الدعوية: بحث عام في الأحاديث والآيات القرآنية، والخط الأساسي «المراعي» ومعه أربعة خطوط (بلكس، الأميري، الرقعة، لاله زار)، وخمسة براويز إسلامية يختار منها المستخدم (الأخضر والذهبي، المحراب، شريط النجوم، العثماني الأزرق، الأقواس). نجح ١٩٣ اختباراً آلياً و٢٤٢ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 57 (test)</b>",
+  "en_done": "Smart search relevance filtering per Sheikh Waheed's video: whole-word matching and only texts that mention the detected topic (e.g. \"honouring the neighbour\" no longer returns unrelated look-alike words) across verses, hadiths, practical steps, manners and tafsir. Dawah cards: general search in hadiths and Quran verses, the base Almarai font plus four free fonts, and five Islamic frames the user chooses. 193 unit tests and 242 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   22
+  ],
+  "version": 58,
+  "ar_order": "<b>الإصدار ٥٨ (اختبار)</b>",
+  "ar_done": "اقتراح الشيخ وحيد: بعد كتابة السؤال في البحث الذكي يختار المستخدم المجال (القرآن وتفسيره، الحديث وشرحه، الأخلاق والآداب، أو الكل)، فتُعرض نتائجه وحدها. والبطاقات الدعوية: ستة براويز صمّمها المالك، وتسعة خطوط عريضة حرة إضافية (مجموعها ١٤)، وستة ألوان للنص في الحديث والآية، وزرّا المشاركة والحفظ تحت البطاقة مباشرة. نجح ١٩٧ اختباراً آلياً و٢٤٦ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 58 (test)</b>",
+  "en_done": "Sheikh Waheed's suggestion: after typing a question in smart search the user picks the scope (Quran and tafsir, hadith and sharh, manners, or all) and sees only those results. Dawah cards: six frames designed by the owner, nine more free bold fonts (14 in total), six text colour schemes for hadith and verses, and share/save buttons right under the card. All unit tests and 246 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   22
+  ],
+  "version": 59,
+  "ar_order": "<b>الإصدار ٥٩ (اختبار)</b>",
+  "ar_done": "البراويز كلها ظاهرة في شبكة دون سحب، وبراويز المالك أولاً، وأُضيفت أربعة براويز إسلامية أرسلها المالك (الدائرة والقنديل، المسجد والقناديل، المصحف والمحراب، الرَّقّ والقلم) بمسافات تحفظ النص بعيداً عن القناديل والمساجد. نجح ١٩٨ اختباراً آلياً و٢٤٦ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 59 (test)</b>",
+  "en_done": "All card frames visible in a grid without scrolling, the owner's frames first, plus four Islamic frames sent by the owner with text insets that keep the text clear of lanterns and mosques. 198 unit tests and 246 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   22
+  ],
+  "version": 60,
+  "ar_order": "<b>الإصدار ٦٠ (اختبار)</b>",
+  "ar_done": "البطاقات الدعوية: البحث في الكتب الستة كلها (ومن غير الصحيحين ما صححه أو حسّنه الألباني، بحكمه)، واسم السورة يأتي بآياتها والقصيرة كاملة، والآية برسم المصحف تُوجد وتُقدَّم إن كان المكتوب آية، وبطاقة «بطاقات دعوية» في الرئيسية. وأُضيف الشيخ أحمد ديبان في قرّاء الحدر (حفص عن عاصم). نجح ٢٠٣ اختبارات آلية و٢٤٦ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 60 (test)</b>",
+  "en_done": "Dawah cards search all six books (non-Sahihayn hadiths only if graded sahih/hasan by al-Albani), surah names return their verses, Uthmani spelling matched and verses shown first for verse queries, a home-page card for dawah cards, and Sheikh Ahmad Deban added under Hadr reciters. 203 unit tests and 246 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   23
+  ],
+  "version": 61,
+  "ar_order": "<b>الإصدار ٦١ (اختبار)</b>",
+  "ar_done": "زر سرعة التلاوة لكل القرّاء (٠٫٥× إلى ٢×) في المصحف وشاشة السورة والتحفيظ، يتغير فوراً أثناء التلاوة ويُحفظ، وسكتة التحفيظ تُحسب بالسرعة المختارة. نجح ٢٠٦ اختبارات آلية و٢٤٦ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 61 (test)</b>",
+  "en_done": "Recitation speed button for all reciters (0.5× to 2×) in the Mushaf, surah screen and memorisation; applies instantly and is remembered. 206 unit tests and 246 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   23
+  ],
+  "version": 61,
+  "ar_order": "<b>الإصدار ٦١ (إضافة)</b>",
+  "ar_done": "المصحف عند تدوير الهاتف أفقياً: الصفحة تملأ عرض الشاشة بنسبتها الأصلية ويُمرَّر عليها، وتُخفى الأشرطة (اللمس يُظهرها). نجح ٢٠٧ اختبارات آلية و٢٤٧ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 61 (addition)</b>",
+  "en_done": "Mushaf in landscape: the page fills the screen width at its original ratio with vertical scrolling, and the bars hide (tap to show). 207 unit tests and 247 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   23
+  ],
+  "version": 61,
+  "ar_order": "<b>الإصدار ٦١ (إضافة)</b>",
+  "ar_done": "في الوضع الأفقي يُفعَّل «سميك» تلقائياً لتكون الحروف المكبّرة أوضح (عند العرض فقط). نجح ٢٠٨ اختبارات آلية و٢٤٧ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 61 (addition)</b>",
+  "en_done": "Landscape Mushaf automatically uses the 'bold ink' rendering for clearer enlarged text (display only). 208 unit tests and 247 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   24
+  ],
+  "version": 62,
+  "ar_order": "<b>الإصدار ٦٢ (اختبار)</b>",
+  "ar_done": "ملاحظات الشيخ وحيد على شاشة الشرح (اعتمد المالك ١ و٢ و٣): عناصر الشرح مربعات ثلاثة في الصف ظاهرة كلها، ونص «رسالة الحديث إلى القلب» بالأخضر الداكن، والكلمة المشروحة في «معاني الكلمات» بالأزرق وأكبر. نجح ٢١٠ اختبارات آلية و٢٤٨ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 62 (test)</b>",
+  "en_done": "Sheikh Waheed's notes on the sharh screen (owner approved 1–3): the sharh sections as a 3-per-row grid all visible, the 'message to the heart' text in dark green, and the explained word in 'word meanings' in larger blue. 210 unit tests and 248 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   24
+  ],
+  "version": 62,
+  "ar_order": "<b>الإصدار ٦٢ (تصحيح)</b>",
+  "ar_done": "بحسب موافقة المالك الصحيحة أُبقي البند ٣ وحده: الكلمة المشروحة في «معاني الكلمات» بالأزرق وأكبر، وأُعيد شريط العناصر ولون رسالة القلب كما كانا.",
+  "en_order": "<b>Release 62 (correction)</b>",
+  "en_done": "Per the owner's clarified approval only item 3 is kept (explained word in larger blue); the section bar and heart-message colour are restored."
+ },
+ {
+  "date": [
+   12,
+   24
+  ],
+  "version": 63,
+  "ar_order": "<b>الإصدار ٦٣ (اختبار، ويشمل ٦٢)</b>",
+  "ar_done": "عناصر الشرح ستة مربعات ظاهرة (ثلاثة فوق ثلاثة)، والكلمة المشروحة بالأزرق وأكبر، ونص الشرح أسود عريض وأكبر؛ وفي المصحف: إظهار الأدوات السفلية وإخفاؤها، والتقليب عمودي أو أفقي، والقراءة بالتمرير التلقائي (طلب الشيخ وحيد) بأزرار أسرع وأبطأ وتشغيل وإيقاف. نجح ٢١٢ اختباراً آلياً و٢٥٢ فحصاً تشغيلياً.",
+  "en_order": "<b>Release 63 (test, includes 62)</b>",
+  "en_done": "Sharh sections as six visible boxes (3 over 3), explained words in larger blue, sharh text bold black and larger; Mushaf: show/hide bottom tools, vertical or horizontal paging, and auto-scroll reading (Sheikh Waheed's request) with faster/slower/play/stop. 212 unit tests and 252 device checks passed."
+ },
+ {
+  "date": [
+   12,
+   25
+  ],
+  "version": 64,
+  "ar_order": "<b>الإصدار ٦٤ (اختبار)</b>",
+  "ar_done": "خصائص مثل تطبيق ترتيل: «سمّعني وصحّح لي» و«سجل أخطائي» و«ابحث بصوتك». زر «تمرير» عائم في المصحف يُسحب ويختفي مع الأدوات، وأزرار التمرير بأسمائها، والشريط يُسحب ويختفي وحده، والسرعة حتى ١٥. صوت القارئ ثابت عند تغيير السرعة. قائمة القرآن أيقونات رئيسية وتحتها فروعها. أيقونات أعلى الواجهة صف واحد مع زر اللغة «ع / EN»، وتظهر وتختفي بلمسة على الصورة. البطاقات الدعوية: مواضيع وأمثلة جاهزة، و«اكتب بطاقتك بنفسك»، وشاشة تصميم منظّمة بأربع أيقونات (الخط، الألوان، البرواز، النص) تظهر خيارات المفتوحة منها وحدها في سطر واحد. التنبيهات «الآن حان وقت…» وتُقال بالصوت، وتنبيه الضحى (طلب الشيخ وحيد). نجح ٢٢٣ اختباراً آلياً و٢٥٦ فحصاً تشغيلياً.",
+  "en_order": "<b>Version 64 (test)</b>",
+  "en_done": "Tarteel-like features: “Recite and correct me”, “My mistakes”, “Search by voice”. A floating draggable “Scroll” button in the Mushaf that hides with the tools; labelled auto-scroll buttons; the control bar can be dragged and hides itself; speed up to 15. Reciter pitch stays the same when speed changes. Quran menu: main icons with their sub-items. Top-left home icons in one row with an “ع / EN” language button, shown/hidden by tapping the picture. Da‘wah cards: ready topics and examples, “Write your own card”, and an organised design screen with four icons (Font, Colours, Frame, Text), each showing only its own options in one row. Alerts now say “Now it is the time of…” and are spoken aloud, plus a Duha alert (Sheikh Waheed's request). 223 automated tests and 256 device checks passed."
+ }
+]
