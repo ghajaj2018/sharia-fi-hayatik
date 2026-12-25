@@ -669,7 +669,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
                   }
                 : null,
             title: Text(Adhan.sunriseOn(p) ? 'تنبيه كل يوم عند طلوع الشمس' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('بصوت الإشعار العادي لا بالأذان: انتهاء وقت الفجر، وقرب وقت الضحى'),
+            subtitle: const Text('بصوت الإشعار العادي لا بالأذان: انتهاء وقت الفجر، ثم «الآن حان وقت صلاة الضحى» بعده بربع ساعة'),
           ),
           OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testSunrise : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الشروق الآن')),
         ]),

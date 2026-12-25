@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sharia_fi_hayatik/logic/adhan.dart';
 import 'package:sharia_fi_hayatik/logic/recite_check.dart';
 
 /// الإصدار ٦٤: خصائص ترتيل — «سمّعني وصحّح لي» و«سجل أخطائي» و«ابحث بصوتك» (أمر المالك ٢٤ ديسمبر).
@@ -82,5 +83,13 @@ void main() {
       expect(q.contains(k), isTrue, reason: k);
     }
     expect(File('lib/screens/dawah_cards.dart').readAsStringSync().contains('اختر موضوعاً'), isTrue);
+  });
+
+  test('أمر الشيخ وحيد: التنبيهات «الآن حان وقت…» وتنبيه الضحى', () {
+    expect(Adhan.duhaTitle, 'الآن حان وقت صلاة الضحى');
+    for (final t in [Adhan.sunriseTitle, Adhan.qiyamTitle, Adhan.fridayTitle, Adhan.remTitle('wird', 'الورد اليومي'), Adhan.remTitle('kahf', 'سورة الكهف')]) {
+      expect(t.startsWith('الآن حان وقت'), isTrue, reason: t);
+    }
+    expect(File('lib/logic/adhan.dart').readAsStringSync().contains("'الآن حان وقت صلاة \${prayerAr[k]}'"), isTrue);
   });
 }

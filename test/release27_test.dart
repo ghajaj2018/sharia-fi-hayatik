@@ -7,7 +7,7 @@ import 'package:sharia_fi_hayatik/logic/adhan.dart';
 /// الإصدار ٢٧: أوامر المالك (٥ ديسمبر) وأمر الشيخ وحيد (٦ ديسمبر).
 void main() {
   test('تنبيه آخر ساعة من الجمعة بدليله', () {
-    expect(Adhan.fridayTitle, 'آخر ساعة من يوم الجمعة');
+    expect(Adhan.fridayTitle, 'الآن حان وقت آخر ساعة من يوم الجمعة');
     expect(Adhan.fridayBody.contains('أبو داود (١٠٤٨)'), isTrue);
     final src = File('lib/logic/adhan.dart').readAsStringSync();
     expect(src.contains('DateTime.friday'), isTrue);

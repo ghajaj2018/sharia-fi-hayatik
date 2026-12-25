@@ -198,7 +198,8 @@ class Adhan {
   // «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)
   static const _friBase = 7400; // 7400–7406
   static bool fridayOn(SharedPreferences p) => p.getBool('fri_on') ?? true;
-  static const fridayTitle = 'آخر ساعة من يوم الجمعة';
+  // أمر الشيخ وحيد (٢٥ ديسمبر ٧:٥٤ ص): كل التنبيهات تبدأ بـ«الآن حان وقت…»
+  static const fridayTitle = 'الآن حان وقت آخر ساعة من يوم الجمعة';
   static const fridayBody = 'بقيت ساعة على أذان المغرب، وهي ساعة يُرجى فيها قبول الدعاء؛ فأكثِر من الدعاء والذكر والصلاة على النبي ﷺ. «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)';
   static const _friDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -216,7 +217,7 @@ class Adhan {
   // تنبيه بصوت الإشعار العادي لا بالأذان، لأن الشروق ليس وقت صلاة.
   static const _sunBase = 7420; // 7420–7427
   static bool sunriseOn(SharedPreferences p) => p.getBool('sunrise_on') ?? true;
-  static const sunriseTitle = 'حان وقت الشروق';
+  static const sunriseTitle = 'الآن حان وقت الشروق';
   static const sunriseBody = 'طلعت الشمس وانتهى وقت صلاة الفجر. ويبدأ وقت صلاة الضحى بعد ارتفاع الشمس قِيدَ رُمح (نحو ربع ساعة).';
   static const _sunDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -230,13 +231,28 @@ class Adhan {
     ),
   );
 
+  // ===== تنبيه الضحى (أمر الشيخ وحيد ٢٥ ديسمبر ٧:٥٤ ص: «عندما يأتي وقت الضحى يقول الان حان وقت صلاة الضحى») =====
+  // بعد الشروق بربع ساعة (ارتفاع الشمس قِيدَ رُمح كما في تنبيه الشروق)، ويعمل مع تنبيه الشروق.
+  static const _duhaBase = 7440; // 7440–7447
+  static const duhaTitle = 'الآن حان وقت صلاة الضحى';
+  static const _duhaDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'duha_v1',
+      'تنبيه الضحى',
+      channelDescription: 'تنبيه عند دخول وقت صلاة الضحى',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'الضحى',
+    ),
+  );
+
   // ===== تنبيه قيام الليل (أمر المالك ١٦ ديسمبر ١٠:٤٧ ص) =====
   // الوقت: أول الثلث الأخير من الليل (بين المغرب والفجر)، أو قبل الفجر بساعة أو بنصف ساعة.
   static const _qiyBase = 7430; // 7430–7437
   static bool qiyamOn(SharedPreferences p) => p.getBool('qiyam_on') ?? false;
   /// ٠ = أول الثلث الأخير، وغيره = دقائق قبل الفجر.
   static int qiyamMode(SharedPreferences p) => p.getInt('qiyam_mode') ?? 0;
-  static const qiyamTitle = 'قيام الليل';
+  static const qiyamTitle = 'الآن حان وقت قيام الليل';
   static const qiyamBody = 'دخل الثلث الأخير من الليل. قال رسول الله ﷺ: «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ» متفق عليه (البخاري ١١٤٥، مسلم ٧٥٨).';
   static String qiyamBodyFor(int mode) => mode == 0
       ? qiyamBody
@@ -278,6 +294,8 @@ class Adhan {
     ('mulk', 'سورة الملك', 'تذكير بقراءة سورة الملك قبل النوم.', false, 22 * 60),
     ('hifz', 'التحفيظ', 'حان وقت جلسة التحفيظ: افتح «التحفيظ» وراجع آياتك.', false, 15 * 60),
   ];
+  /// عنوان التذكير في الإشعار: «الآن حان وقت…» (أمر الشيخ وحيد ٢٥ ديسمبر)
+  static String remTitle(String k, String label) => 'الآن حان وقت ${const {'kahf': 'قراءة سورة الكهف', 'mulk': 'قراءة سورة الملك'}[k] ?? label}';
   static bool remOn(SharedPreferences p, String k) => p.getBool('rem_${k}_on') ?? false;
   static int remMinute(SharedPreferences p, String k) => p.getInt('rem_${k}_min') ?? reminders.firstWhere((r) => r.$1 == k).$5;
   static const _remDetails = NotificationDetails(
@@ -305,7 +323,7 @@ class Adhan {
         if (r.$4 && day.weekday != DateTime.friday) continue;
         final at = DateTime(day.year, day.month, day.day, m ~/ 60, m % 60);
         if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
-        await _plugin.zonedSchedule(_remBase + ri * 7 + d, r.$2, r.$3, tz.TZDateTime.from(at.toUtc(), tz.UTC), _remDetails, androidScheduleMode: mode);
+        await _plugin.zonedSchedule(_remBase + ri * 7 + d, remTitle(r.$1, r.$2), r.$3, tz.TZDateTime.from(at.toUtc(), tz.UTC), _remDetails, androidScheduleMode: mode);
       }
     }
   }
@@ -337,7 +355,7 @@ class Adhan {
     // يُلغى المرتَّب فعلاً فقط (لا ٢١٤ إلغاءً): كل إلغاء يعيد كتابة قائمة التنبيهات المحفوظة،
     // فكان الإلغاء الكامل يشغل الهاتف ثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٦)
     final pend = {for (final x in await _plugin.pendingNotificationRequests()) x.id};
-    bool mine(int id) => (id >= _base && id < _base + 100) || (id >= _preBase && id < _preBase + 100) || (id >= _friBase && id < _friBase + 7) || (id >= _sunBase && id < _sunBase + 7) || (id >= _qiyBase && id < _qiyBase + 7);
+    bool mine(int id) => (id >= _base && id < _base + 100) || (id >= _preBase && id < _preBase + 100) || (id >= _friBase && id < _friBase + 7) || (id >= _sunBase && id < _sunBase + 7) || (id >= _qiyBase && id < _qiyBase + 7) || (id >= _duhaBase && id < _duhaBase + 7);
     for (final id in pend.where(mine)) {
       await _plugin.cancel(id);
     }
@@ -373,6 +391,10 @@ class Adhan {
           await _plugin.zonedSchedule(_sunBase + d, sunriseTitle, '$sunriseBody\nحسب توقيت ${place.name}', tz.TZDateTime.from(sr, tz.UTC), _sunDetails,
               androidScheduleMode: mode);
         }
+        final du = sr.add(const Duration(minutes: 15));
+        if (du.isAfter(now.add(const Duration(seconds: 30)))) {
+          await _plugin.zonedSchedule(_duhaBase + d, duhaTitle, 'حسب توقيت ${place.name}', tz.TZDateTime.from(du, tz.UTC), _duhaDetails, androidScheduleMode: mode);
+        }
       }
       for (final k in prayers) {
         if (!prayerOn(p, k)) continue;
@@ -380,7 +402,7 @@ class Adhan {
         final id = d * 5 + prayers.indexOf(k);
         if (enabled(p) && at.isAfter(now.add(const Duration(seconds: 30)))) {
           final m = k == 'fajr' ? fajrMuezzin(p) : muezzin(p);
-          jobs.add((id, at, m, 'حان الآن موعد أذان ${prayerAr[k]}', 'حسب توقيت ${place.name} – ${m.ar}'));
+          jobs.add((id, at, m, 'الآن حان وقت صلاة ${prayerAr[k]}', 'حسب توقيت ${place.name} – ${m.ar}'));
           n++;
         }
         final before = at.subtract(Duration(minutes: pre));
