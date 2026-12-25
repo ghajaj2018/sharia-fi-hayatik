@@ -94,7 +94,6 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
   Future<void> _examples() async {
     setState(() => _busy = true);
     final out = <DawahEntry>[];
-    if (_kind != 2) out.addAll(await _hadithExamples());
     if (_kind != 1) {
       final q = await QuranRemote.bundled();
       if (q != null) {
@@ -108,6 +107,10 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
         }
       }
     }
+    // أمر المالك (٢٥ ديسمبر): الصفحة لا تبقى فارغة — الآيات الجاهزة تظهر فوراً ثم تلحقها الأحاديث
+    if (!mounted) return;
+    if (out.isNotEmpty) setState(() => (_items = List.of(out), _busy = false));
+    if (_kind != 2) out.insertAll(0, await _hadithExamples());
     if (!mounted) return;
     setState(() {
       _items = out;
@@ -178,6 +181,27 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     });
   }
 
+  void _pick(int kind, String q) {
+    setState(() {
+      _kind = kind;
+      _q.text = q;
+    });
+    _search();
+  }
+
+  Widget _topic(IconData icon, String t, VoidCallback onTap) => Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: const Color(cardGreen)),
+            const SizedBox(width: 8),
+            Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return AppPage(title: 'بطاقات دعوية', subtitle: 'حديث أو آية في بطاقة تشاركها', icon: Icons.style_rounded, children: [
@@ -204,13 +228,32 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
             },
           ),
       ]),
+      // أمر المالك (٢٥ ديسمبر ٦:٥٢ ص، والصورة المقترحة المعتمدة): تنظيم صفحة البطاقات — مواضيع جاهزة ثم أمثلة
+      const SizedBox(height: 10),
+      const SectionTitle('اختر موضوعاً'),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 2.4,
+        children: [
+          _topic(Icons.auto_stories_rounded, 'آيات مختارة', () => _pick(2, '')),
+          _topic(Icons.format_quote_rounded, 'أحاديث مختارة', () => _pick(1, '')),
+          _topic(Icons.volunteer_activism_rounded, 'أدعية وأذكار', () => _pick(0, 'الدعاء')),
+          _topic(Icons.favorite_rounded, 'أخلاق وآداب', () => _pick(0, 'حسن الخلق')),
+        ],
+      ),
       const SizedBox(height: 6),
+      SectionTitle(_q.text.trim().isEmpty ? 'أمثلة جاهزة' : 'النتائج'),
       if (_busy) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (!_busy && _err != null) Padding(padding: const EdgeInsets.all(16), child: Text(_err!, textAlign: TextAlign.center)),
       if (!_busy)
         for (final e in _items)
           Card(
             margin: const EdgeInsets.symmetric(vertical: 5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFC9A227), width: 1.4)),
             child: ListTile(
               leading: Icon(e.isAyah ? Icons.auto_stories_rounded : Icons.format_quote_rounded, color: const Color(cardGreen)),
               title: Text(e.words, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.6)),
