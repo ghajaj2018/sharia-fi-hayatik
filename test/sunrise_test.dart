@@ -7,7 +7,7 @@ import 'package:sharia_fi_hayatik/logic/prayer.dart';
 /// أمر المالك (١٦ ديسمبر ٦:٤٧ ص): «اريد التنبيه عند الشروق».
 void main() {
   test('نص تنبيه الشروق', () {
-    expect(Adhan.sunriseTitle, 'حان وقت الشروق');
+    expect(Adhan.sunriseTitle, 'الآن حان وقت الشروق');
     expect(Adhan.sunriseBody.contains('انتهى وقت صلاة الفجر'), isTrue);
   });
   test('الشروق بين الفجر والظهر في مكة', () {
