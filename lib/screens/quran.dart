@@ -10,7 +10,7 @@ import '../logic/mushaf.dart';
 import 'mushaf.dart';
 import 'recite_check.dart';
 import '../data/tafsir_videos.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'books.dart' show WaheedBook, BookReaderScreen;
 import 'downloads.dart';
 import '../data/manar.dart';
 import 'quran_search.dart';
@@ -99,11 +99,13 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         _QSub(s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
         _QSub(s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),
-      // أمر المالك (٢٥ ديسمبر ٨:٤٦ م): قسم «التجويد» — شرح الشيخ أيمن سويد الرسمي لكتابه «التجويد المصور» في قناته على يوتيوب
-      // (لوحات الكتاب نفسها لا تُوضع في التطبيق حتى يصل إذن الشيخ أو الناشر دار الغوثاني)
+      // أمر المالك (٢٥ ديسمبر ٨:٤٦ م ثم ٩:٥٢ م): قسم «التجويد» — كتاب «البداية في علم التجويد» من كتب الشيخ وحيد في التطبيق،
+      // «ضعه بدلا من التجويد المصور»
       _QGroup(Icons.graphic_eq_rounded, 0xFF8A4B0F, s.ar ? 'التجويد' : 'Tajweed', [
-        _QSub(s.ar ? 'شرح التجويد المصور – د. أيمن سويد' : 'Illustrated Tajweed lessons – Dr. Ayman Swaid',
-            () => launchUrl(Uri.parse(tajweedMusawwarPlaylist), mode: LaunchMode.externalApplication)),
+        _QSub(s.ar ? 'البداية في علم التجويد' : 'Beginning in Tajweed', () async {
+          final b = (await WaheedBook.all()).firstWhere((x) => x.id == tajweedBookId);
+          if (context.mounted) await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b)));
+        }),
       ]),
       // أمر المالك (٩ ديسمبر ١١:٣٠ ص): السور خلف أيقونة؛ وتظهر هنا فقط نتائج البحث باسم السورة
       if (nq.isNotEmpty) SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),
@@ -500,5 +502,5 @@ class _QSub {
   const _QSub(this.label, this.onTap);
 }
 
-/// قائمة «شرح كتاب التجويد المصور» في القناة الرسمية للدكتور أيمن رشدي سويد (من صفحته الرسمية linktr.ee/dr.aymanswaid)
-const tajweedMusawwarPlaylist = 'https://www.youtube.com/playlist?list=PLJi21Zen45zQ-p3e38-Wb94LhDKIZ7sac';
+/// كتاب «البداية في علم التجويد» في assets/books/waheed.json (سلسلة البدايات، بتقديم الشيخ وحيد بالي)
+const tajweedBookId = '15';
