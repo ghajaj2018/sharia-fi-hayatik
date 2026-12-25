@@ -432,7 +432,8 @@ class _MushafScreenState extends State<MushafScreen> {
       appBar: _bars ? appBar : null,
       drawerEnableOpenDragGesture: false, // السحب يقلّب الصفحات ولا يفتح القائمة
       drawer: QuranMenu(page: _page, surahName: head == null ? null : s.repo.surah(head.surah).name(s.ar), goPage: _goPage, surahIndex: _surahIndex, tafsir: _openTafsir),
-      body: Directionality(
+      body: Stack(children: [
+        Positioned.fill(child: Directionality(
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
         child: PageView.builder(
           controller: _pc,
@@ -442,10 +443,69 @@ class _MushafScreenState extends State<MushafScreen> {
           // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
           itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
         ),
-      ),
+      )),
+        // أمر المالك (٢٥ ديسمبر ٦:٣٥ ص والصورة المعتمدة): زر «تمرير» عائم مكتوب تحته اسمه، يُسحب بالإصبع،
+        // ويختفي مع الأدوات ويظهر بلمسة على الصفحة
+        Positioned(
+          left: 12 + _scrollBtn.dx,
+          bottom: 24 + _scrollBtn.dy,
+          child: IgnorePointer(
+            ignoring: !_bars,
+            child: AnimatedOpacity(
+              opacity: _bars ? 1 : 0,
+              duration: const Duration(milliseconds: 300),
+              child: GestureDetector(
+                onPanUpdate: (d) {
+                  final sz = MediaQuery.sizeOf(context);
+                  setState(() => _scrollBtn = Offset(
+                        (_scrollBtn.dx + d.delta.dx).clamp(0.0, (sz.width - 90).clamp(0.0, 4000.0)),
+                        (_scrollBtn.dy - d.delta.dy).clamp(0.0, (sz.height - 360).clamp(0.0, 4000.0)),
+                      ));
+                },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Material(
+                    color: const Color(Brand.gold),
+                    shape: const CircleBorder(side: BorderSide(color: MushafColors.blueDeep, width: 2)),
+                    elevation: 5,
+                    child: IconButton(
+                      key: const Key('autoScrollBtn'),
+                      tooltip: s.ar ? 'القراءة بالتمرير التلقائي' : 'Auto-scroll reading',
+                      iconSize: 30,
+                      color: MushafColors.blueDeep,
+                      icon: const Icon(Icons.slow_motion_video_rounded),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MushafAutoScrollScreen(page: _page))),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: const Color(0xEEFFFFFF), borderRadius: BorderRadius.circular(10)),
+                    child: Text(s.ar ? 'تمرير' : 'Scroll', style: const TextStyle(color: MushafColors.blueDeep, fontWeight: FontWeight.w800, fontSize: 13)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
       bottomNavigationBar: _bars ? _bar(s) : null,
     );
   }
+
+  Offset _scrollBtn = Offset.zero;
+
+  Widget _labeled(IconData i, String t, VoidCallback f) => InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: f,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CircleAvatar(radius: 21, backgroundColor: const Color(Brand.gold), child: Icon(i, color: MushafColors.blueDeep)),
+            const SizedBox(height: 2),
+            Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+          ]),
+        ),
+      );
 
   Widget _bar(AppState s) {
     final on = _playing != null || _continuous && Recitation.instance.player.playing;
@@ -500,22 +560,14 @@ class _MushafScreenState extends State<MushafScreen> {
                 s.setMushafMode(v.first);
               },
               )),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(Brand.gold), foregroundColor: MushafColors.blueDeep, padding: const EdgeInsets.symmetric(horizontal: 12)),
-                onPressed: _openTafsir,
-                icon: const Icon(Icons.menu_book_rounded),
-                label: Text(s.ar ? 'التفسير' : 'Tafsir', style: const TextStyle(fontWeight: FontWeight.w800)),
-              ),
-              // طلب الشيخ وحيد (٢٤ ديسمبر): القراءة بالتمرير التلقائي (في الأسفل حتى يبقى اسم السورة ظاهراً في الأعلى)
-              const SizedBox(width: 6),
-              IconButton.filled(
-                key: const Key('autoScrollBtn'),
-                tooltip: s.ar ? 'القراءة بالتمرير التلقائي' : 'Auto-scroll reading',
-                style: IconButton.styleFrom(backgroundColor: const Color(Brand.gold), foregroundColor: MushafColors.blueDeep),
-                icon: const Icon(Icons.slow_motion_video_rounded),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MushafAutoScrollScreen(page: _page))),
-              ),
+            ]),
+          ),
+          // أمر المالك (٢٥ ديسمبر، الصورة المعتمدة): الأيقونات صف منظّم، وتحت كل أيقونة اسمها
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _labeled(Icons.menu_book_rounded, s.ar ? 'التفسير' : 'Tafsir', _openTafsir),
+              Builder(builder: (c) => _labeled(Icons.menu_rounded, s.ar ? 'القائمة' : 'Menu', () => Scaffold.of(c).openDrawer())),
             ]),
           ),
           if (s.mushafMode == 'listen')

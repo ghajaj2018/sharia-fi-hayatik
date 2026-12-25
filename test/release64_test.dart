@@ -65,4 +65,22 @@ void main() {
       expect(m.contains(k), isTrue, reason: k);
     }
   });
+
+  test('أوامر المالك ٢٥ ديسمبر: زر «تمرير» عائم، أيقونات بأسمائها، السرعة ١٥، صوت القارئ ثابت، اللغة، قائمة القرآن، البطاقات', () {
+    final m = File('lib/screens/mushaf.dart').readAsStringSync();
+    for (final k in ["'تمرير'", '_scrollBtn', 'onPanUpdate', "Key('autoScrollBtn')", '_labeled(']) {
+      expect(m.contains(k), isTrue, reason: k);
+    }
+    expect(File('lib/screens/mushaf_scroll.dart').readAsStringSync().contains('.clamp(1, 15)'), isTrue);
+    expect(File('lib/logic/recitation.dart').readAsStringSync().contains('setPitch(1.0)'), isTrue);
+    final h = File('lib/screens/home.dart').readAsStringSync();
+    for (final k in ['_LangButton', "Key('heroToggle')", 'AnimatedOpacity']) {
+      expect(h.contains(k), isTrue, reason: k);
+    }
+    final q = File('lib/screens/quran.dart').readAsStringSync();
+    for (final k in ["'القراءة'", "'الاستماع'", "'الحفظ والتسميع'", "'التفسير'"]) {
+      expect(q.contains(k), isTrue, reason: k);
+    }
+    expect(File('lib/screens/dawah_cards.dart').readAsStringSync().contains('اختر موضوعاً'), isTrue);
+  });
 }

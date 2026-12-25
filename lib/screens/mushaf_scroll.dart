@@ -225,16 +225,20 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     );
   }
 
+  // أمر المالك (الصورة المعتمدة ٢٥ ديسمبر): تحت كل زر اسمه
   Widget _btn(IconData i, String tip, VoidCallback f, {bool big = false}) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Material(
-          color: big ? Colors.white : const Color(0x33FFFFFF),
-          shape: const CircleBorder(),
-          child: IconButton(
-            tooltip: tip,
-            onPressed: f,
-            icon: Icon(i, color: big ? const Color(0xFF2B6C9E) : Colors.white, size: big ? 30 : 24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Material(
+            color: big ? Colors.white : const Color(0x33FFFFFF),
+            shape: const CircleBorder(),
+            child: IconButton(
+              tooltip: tip,
+              onPressed: f,
+              icon: Icon(i, color: big ? const Color(0xFF2B6C9E) : Colors.white, size: big ? 30 : 24),
+            ),
           ),
-        ),
+          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+        ]),
       );
 }
