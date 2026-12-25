@@ -26,7 +26,7 @@ void main() {
     expect(paletteColor(cardGreen, 99), cardPalettes.last.$4);
     final scr = File('lib/screens/dawah_cards.dart').readAsStringSync();
     // أمر المالك ٢٥ ديسمبر ٧:٠١ م: الألوان صارت أيقونة «الألوان» تحت البطاقة
-    expect(scr.contains("'الألوان'") && scr.contains('cardPalettes[i].$1'), isTrue);
+    expect(scr.contains("'الألوان'") && scr.contains(r'cardPalettes[i].$1'), isTrue);
   });
 
   test('مجالات البحث الذكي كما في اقتراح الشيخ وحيد', () {
