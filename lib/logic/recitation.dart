@@ -158,6 +158,10 @@ class Recitation {
     final x = speeds.contains(v) ? v : 1.0;
     speedNotifier.value = x;
     await player.setSpeed(x);
+    // أمر المالك (٢٥ ديسمبر ٦:٥٢ ص): «اريد يكون صوت القارئ ثابت عندما يتم سرعة القراءة» — تتغير السرعة وتبقى طبقة الصوت كما هي
+    try {
+      await player.setPitch(1.0);
+    } catch (_) {}
     if (save) await (await SharedPreferences.getInstance()).setDouble(speedPref, x);
   }
   static final instance = Recitation._();
