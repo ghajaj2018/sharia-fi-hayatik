@@ -72,8 +72,9 @@ void main() {
     final h = File('lib/screens/home.dart').readAsStringSync();
     expect(h.contains('GeneralMenuButton(size:'), isTrue);
     // النصف العلوي كما هو: الجرس والبحث والملف الشخصي باقية
-    expect(h.contains("hot(.067, s.t('notif')"), isTrue);
-    expect(h.contains("hot(.141, s.t('search')"), isTrue);
+    // أمر المالك ٢٥ ديسمبر: الجرس والبحث صارا زرّين في صف واحد مع القائمة وزر اللغة
+    expect(h.contains("tip: s.t('notif')"), isTrue);
+    expect(h.contains("tip: s.t('search')"), isTrue);
   });
 
   test('القائمة العامة: زر في الركن الأيسر، والأقسام تتفرّع', () {
@@ -88,6 +89,6 @@ void main() {
     expect(g.contains('Alignment.centerLeft'), isTrue); // تُفتح من اليسار
     final home = File('lib/screens/home.dart').readAsStringSync();
     expect(home.contains('GeneralMenuButton(size:'), isTrue);
-    expect(home.contains("hot(.067, s.t('notif')"), isTrue); // الجرس والبحث كما هما
+    expect(home.contains("tip: s.t('notif')"), isTrue); // الجرس والبحث باقيان
   });
 }

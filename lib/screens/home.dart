@@ -132,6 +132,66 @@ class HomeScreen extends StatelessWidget {
 
 /// الصورة العلوية: صورة التصميم المعتمد نفسها بنسبتها (1169×428)،
 /// والجرس والبحث والملف الشخصي المرسومة فيها أزرار فعلية.
+/// زر دائري بشكل زر القائمة العامة (أخضر بإطار ذهبي).
+class _HeroButton extends StatelessWidget {
+  final double size;
+  final IconData icon;
+  final String tip;
+  final VoidCallback onTap;
+  const _HeroButton({required this.size, required this.icon, required this.tip, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tip,
+        child: Semantics(
+          button: true,
+          label: tip,
+          excludeSemantics: true,
+          child: Material(
+            color: const Color(0xFF123B26),
+            shape: const CircleBorder(side: BorderSide(color: Color(0xFFC9A227), width: 1.6)),
+            elevation: 3,
+            child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: size, height: size, child: Icon(icon, color: Colors.white, size: size * .6))),
+          ),
+        ),
+      );
+}
+
+/// زر تغيير اللغة «ع / EN» (أمر المالك ٢٥ ديسمبر ٦:٥٢ ص).
+class _LangButton extends StatelessWidget {
+  final double size;
+  const _LangButton({required this.size});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final tip = s.ar ? 'English' : 'العربية';
+    return Tooltip(
+      message: tip,
+      child: Semantics(
+        button: true,
+        label: 'تغيير اللغة ع / EN',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(side: BorderSide(color: Color(0xFFC9A227), width: 1.6)),
+          elevation: 3,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: s.toggleLang,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('ع', style: TextStyle(fontSize: size * .3, height: 1, fontWeight: s.ar ? FontWeight.w900 : FontWeight.w400, color: const Color(0xFF0E5A32))),
+                Text('EN', style: TextStyle(fontSize: size * .24, height: 1.1, fontWeight: s.ar ? FontWeight.w400 : FontWeight.w900, color: const Color(0xFF0E5A32))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Hero extends StatelessWidget {
   final double width;
   const _Hero({required this.width});
@@ -160,7 +220,7 @@ class _Hero extends StatelessWidget {
       height: h + top,
       child: Stack(children: [
         Positioned.fill(child: ColoredBox(color: const Color(0xFFF3E9D6))),
-        Positioned(top: top, left: 0, right: 0, height: h, child: Image.asset('assets/art/hero.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}')),
+        Positioned(top: top, left: 0, right: 0, height: h, child: Image.asset('assets/art/hero_clean.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}')),
         Positioned(
           left: 0,
           right: 0,
@@ -172,11 +232,22 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ),
-        hot(.067, s.t('notif'), const NotifScreen()),
-        hot(.141, s.t('search'), const SearchScreen()),
         hot(.944, s.t('more'), const MoreScreen()),
-        // القائمة العامة (أمر المالك ١٠ ديسمبر ١١:٥٨ ص): زر صغير في الركن الأيسر تحت الجرس، وبقية الصورة كما هي
-        Positioned(left: width * .067 - d * .55, top: top + h * .24 + d * .72, width: d * 1.1, height: d * 1.1, child: GeneralMenuButton(size: d * 1.1)),
+        // أمر المالك (٢٥ ديسمبر ٦:٥٧–٦:٥٨ ص): أيقونات الركن الأيسر صف واحد بمقاس واحد:
+        // القائمة، ثم البحث، ثم التنبيهات، ثم زر اللغة «ع / EN». وبقية الواجهة كما هي.
+        Positioned(
+          left: width * .03,
+          top: top + h * .24 - (d * 1.25).clamp(34.0, 44.0) / 2,
+          child: Row(textDirection: TextDirection.ltr, children: [
+            for (final w in [
+              _LangButton(size: (d * 1.25).clamp(34.0, 44.0)),
+              _HeroButton(size: (d * 1.25).clamp(34.0, 44.0), icon: Icons.notifications_none_rounded, tip: s.t('notif'), onTap: () => go(context, const NotifScreen())),
+              _HeroButton(size: (d * 1.25).clamp(34.0, 44.0), icon: Icons.search_rounded, tip: s.t('search'), onTap: () => go(context, const SearchScreen())),
+              GeneralMenuButton(size: (d * 1.25).clamp(34.0, 44.0)),
+            ])
+              Padding(padding: const EdgeInsets.only(right: 6), child: w),
+          ]),
+        ),
         // بالإنجليزية يُغطّى العنوان العربي المرسوم بإطار بنفس الشكل
         if (!s.ar)
           Positioned(
