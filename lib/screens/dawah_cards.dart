@@ -17,6 +17,9 @@ import '../logic/native.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 
+/// تنبيه بطاقتك: لا يُنسب إلى الوحي ما ليس منه
+const ownCardHint = 'إن كتبت آية أو حديثاً فانقله كما هو واذكر مصدره.';
+
 /// أمثلة البداية: الأحاديث الأربعة في بطاقات المالك (مسلم ٢٧٣١، مسلم ٢٦٩٨، البخاري ٥٠٠٩، مسلم ١١٥٣).
 const dawahExamples = [('muslim', '6926'), ('muslim', '6852'), ('bukhari', '5009'), ('muslim', '2713')];
 
@@ -204,6 +207,47 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
         ),
       );
 
+  Future<void> _writeOwn() async {
+    final t = TextEditingController(), src = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('اكتب بطاقتك'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: t,
+              autofocus: true,
+              minLines: 4,
+              maxLines: 8,
+              maxLength: 300,
+              decoration: InputDecoration(hintText: 'اكتب هنا نص البطاقة', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+            TextField(
+              controller: src,
+              maxLength: 60,
+              decoration: InputDecoration(hintText: 'اسمك أو المصدر (اختياري)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+            const Text(ownCardHint, style: TextStyle(fontSize: 13, color: Color(0xFF8A4B0F))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('التالي: صمّم البطاقة')),
+        ],
+      ),
+    );
+    final words = t.text.trim(), source = src.text.trim();
+    t.dispose();
+    src.dispose();
+    if (ok != true || !mounted) return;
+    if (words.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب نص البطاقة أولاً')));
+      return;
+    }
+    go(context, DawahCardScreen(words: words, source: source, own: true));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppPage(title: 'بطاقات دعوية', subtitle: 'حديث أو آية في بطاقة تشاركها', icon: Icons.style_rounded, children: [
@@ -216,6 +260,29 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: IconButton(icon: const Icon(Icons.arrow_back_rounded), tooltip: 'بحث', onPressed: _search),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+      // أمر المالك (٢٥ ديسمبر ٦:٥٦ م): «اذا المستخدم يريد ان يكتب بنفسه بطاقة دعوية»
+      const SizedBox(height: 8),
+      Material(
+        color: const Color(0xFFC9A84A),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _writeOwn,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Icon(Icons.edit_note_rounded, size: 30, color: Color(0xFF1B2A1B)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('اكتب بطاقتك بنفسك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Color(0xFF1B2A1B))),
+                  Text('نصيحة، دعاء، أو كلمة طيبة… ثم اختر الخط والبرواز', style: TextStyle(fontSize: 13, color: Color(0xFF1B2A1B))),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
       const SizedBox(height: 8),
@@ -276,7 +343,10 @@ class DawahCardScreen extends StatefulWidget {
 
   /// بطاقة آية: مطلعها «قال الله تعالى:»، ونصها من المصحف كما هو
   final bool ayah;
-  const DawahCardScreen({super.key, this.h, this.words, this.source, this.ayah = false});
+
+  /// بطاقة يكتبها المستخدم بنفسه (أمر المالك ٢٥ ديسمبر ٦:٥٦ م): بلا مطلع، ونصها ومصدرها منه
+  final bool own;
+  const DawahCardScreen({super.key, this.h, this.words, this.source, this.ayah = false, this.own = false});
   @override
   State<DawahCardScreen> createState() => _DawahCardScreenState();
 }
@@ -288,6 +358,138 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
 
   /// الخط والبرواز اللذان اختارهما المستخدم (يُحفظان لما بعد)
   int _font = 0, _frame = cardDefaultFrame, _palette = 0;
+
+  /// أمر المالك (٢٥ ديسمبر ٧:٠١ م والصورة المعتمدة ٧:٠٤ م): أربع أيقونات تحت البطاقة، وخيارات المفتوحة منها وحدها في سطر واحد
+  /// ٠ الخط، ١ الألوان، ٢ البرواز، ٣ النص (لبطاقتك)، و-١ لا شيء مفتوح
+  late int _tool = widget.own ? 3 : 0;
+  late final _ownText = TextEditingController(text: widget.own ? widget.words ?? '' : '');
+  late final _ownSrc = TextEditingController(text: widget.own ? widget.source ?? '' : '');
+
+  @override
+  void dispose() {
+    _ownText.dispose();
+    _ownSrc.dispose();
+    super.dispose();
+  }
+
+  Widget _toolBtn(int i, IconData ic, String t) {
+    final on = _tool == i;
+    const g = Color(cardGreen);
+    return Semantics(
+      button: true,
+      selected: on,
+      label: t,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() => _tool = on ? -1 : i),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: on ? g : Colors.white,
+                border: Border.all(color: on ? const Color(0xFFC9A84A) : g, width: 2),
+              ),
+              child: Icon(ic, color: on ? Colors.white : g),
+            ),
+            const SizedBox(height: 3),
+            Text(t, style: const TextStyle(fontWeight: FontWeight.w800, color: g)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _strip(double h, List<Widget> items) => SizedBox(
+        height: h,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 6),
+          itemBuilder: (_, i) => Center(child: items[i]),
+        ),
+      );
+
+  Widget _panel() {
+    switch (_tool) {
+      case 0:
+        return _strip(52, [
+          for (var i = 0; i < cardFonts.length; i++)
+            ChoiceChip(
+              label: Text(cardFonts[i].$2, style: TextStyle(fontFamily: cardFonts[i].$1, fontSize: 17)),
+              selected: _font == i,
+              onSelected: (_) => _pick(font: i),
+            ),
+        ]);
+      case 1:
+        return _strip(52, [
+          for (var i = 0; i < cardPalettes.length; i++)
+            ChoiceChip(
+              avatar: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final c in [cardPalettes[i].$3, cardPalettes[i].$4]) Container(width: 9, height: 18, color: Color(c)),
+              ]),
+              label: Text(cardPalettes[i].$1),
+              selected: _palette == i,
+              onSelected: (_) => _pick(palette: i),
+            ),
+        ]);
+      case 2:
+        return _strip(108, [
+          for (final i in cardFrameOrder)
+            Semantics(
+              button: true,
+              selected: _frame == i,
+              label: 'برواز ${cardFrames[i]}',
+              child: InkWell(
+                onTap: () => _pick(frame: i),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 84,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _frame == i ? const Color(0xFFC9A84A) : Colors.black12, width: _frame == i ? 3 : 1),
+                  ),
+                  child: Column(children: [
+                    SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: cardFrameAsset(i) != null
+                          ? Image.asset(cardFrameAsset(i)!, fit: BoxFit.fill)
+                          : CustomPaint(foregroundPainter: IslamicFramePainter(i), child: Container(color: frameBackground(i))),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(cardFrames[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                  ]),
+                ),
+              ),
+            ),
+        ]);
+      case 3:
+        return Column(children: [
+          TextField(
+            controller: _ownText,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 300,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: 'نص بطاقتك', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+          ),
+          TextField(
+            controller: _ownSrc,
+            maxLength: 60,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: 'اسمك أو المصدر (اختياري)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+          ),
+          Text(ownCardHint, style: const TextStyle(fontSize: 13, color: Color(0xFF8A4B0F))),
+        ]);
+    }
+    return const SizedBox.shrink();
+  }
 
   Future<void> _pick({int? font, int? frame, int? palette}) async {
     setState(() {
@@ -330,7 +532,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
     final f = File('${dir.path}/dawah_card.png');
     await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
     final h = widget.h;
-    final name = h == null ? '${widget.ayah ? 'بطاقة-آية' : 'بطاقة-حديث'}-${DateTime.now().millisecondsSinceEpoch}.png' : 'بطاقة-${h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(h.book, h.number)}.png';
+    final name = h == null ? '${widget.own ? 'بطاقتي' : widget.ayah ? 'بطاقة-آية' : 'بطاقة-حديث'}-${DateTime.now().millisecondsSinceEpoch}.png' : 'بطاقة-${h.book == 'bukhari' ? 'البخاري' : 'مسلم'}-${displayNumber(h.book, h.number)}.png';
     return NativeBridge.imageSave(f.path, name);
   }
 
@@ -357,8 +559,9 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
   @override
   Widget build(BuildContext context) {
     final h = widget.h;
-    final pw = widget.words ?? (prophetWords(h!.matn) ?? h.matn);
-    final src = widget.source ?? sourceLine(h!, _twin);
+    final own = widget.own;
+    final pw = own ? (_ownText.text.trim().isEmpty ? '…' : _ownText.text.trim()) : widget.words ?? (prophetWords(h!.matn) ?? h.matn);
+    final src = own ? _ownSrc.text.trim() : widget.source ?? sourceLine(h!, _twin);
     return AppPage(title: 'بطاقة دعوية', icon: Icons.style_rounded, children: [
       if (!_ready)
         const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
@@ -368,12 +571,24 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
           child: DawahCard(
             words: pw,
             source: src,
-            header: widget.ayah ? cardAyahHeader : cardHadithHeader,
+            header: own ? '' : widget.ayah ? cardAyahHeader : cardHadithHeader,
             ayah: widget.ayah,
             font: cardFonts[_font].$1,
             frame: _frame,
             palette: _palette,
           ),
+        ),
+      const SizedBox(height: 10),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        _toolBtn(0, Icons.text_fields_rounded, 'الخط'),
+        _toolBtn(1, Icons.palette_rounded, 'الألوان'),
+        _toolBtn(2, Icons.crop_square_rounded, 'البرواز'),
+        if (own) _toolBtn(3, Icons.edit_rounded, 'النص'),
+      ]),
+      if (_tool >= 0)
+        Card(
+          margin: const EdgeInsets.only(top: 6),
+          child: Padding(padding: const EdgeInsets.all(8), child: _panel()),
         ),
       const SizedBox(height: 14),
       Row(children: [
@@ -394,75 +609,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
         ),
       ]),
       const SizedBox(height: 8),
-      const SizedBox(height: 4),
-      // اختيار الخط (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
-      const Text('الخط:', style: TextStyle(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 4),
-      Wrap(spacing: 6, runSpacing: 4, children: [
-        for (var i = 0; i < cardFonts.length; i++)
-          ChoiceChip(
-            label: Text(cardFonts[i].$2, style: TextStyle(fontFamily: cardFonts[i].$1, fontSize: 17)),
-            selected: _font == i,
-            onSelected: (_) => _pick(font: i),
-          ),
-      ]),
-      const SizedBox(height: 10),
-      // اختيار ألوان النص (أمر المالك ٢٢ ديسمبر ٩:٣٧)
-      const Text('ألوان النص:', style: TextStyle(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 4),
-      Wrap(spacing: 6, runSpacing: 4, children: [
-        for (var i = 0; i < cardPalettes.length; i++)
-          ChoiceChip(
-            avatar: Row(mainAxisSize: MainAxisSize.min, children: [
-              for (final c in [cardPalettes[i].$3, cardPalettes[i].$4]) Container(width: 9, height: 18, color: Color(c)),
-            ]),
-            label: Text(cardPalettes[i].$1),
-            selected: _palette == i,
-            onSelected: (_) => _pick(palette: i),
-          ),
-      ]),
-      const SizedBox(height: 10),
-      // اختيار البرواز الإسلامي (أمر المالك ٢١ ديسمبر ٢٢:٠٠)
-      const Text('البرواز:', style: TextStyle(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 4),
-      // كل البراويز ظاهرة دون سحب، وبراويز المالك أولاً (أمر المالك ٢٢ ديسمبر ٢:٢٩ م: «اين البراويز لم تظهر في التطبيق»)
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final i in cardFrameOrder)
-            Semantics(
-              button: true,
-              selected: _frame == i,
-              label: 'برواز ${cardFrames[i]}',
-              child: InkWell(
-                onTap: () => _pick(frame: i),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: 84,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _frame == i ? const Color(0xFFC9A84A) : Colors.black12, width: _frame == i ? 3 : 1),
-                  ),
-                  child: Column(children: [
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: cardFrameAsset(i) != null
-                          ? Image.asset(cardFrameAsset(i)!, fit: BoxFit.fill)
-                          : CustomPaint(foregroundPainter: IslamicFramePainter(i), child: Container(color: frameBackground(i))),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(cardFrames[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                  ]),
-                ),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      Text(widget.ayah ? 'النص من المصحف الشريف كما هو.' : 'النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
+      Text(own ? 'بطاقتك بنصّك أنت.' : widget.ayah ? 'النص من المصحف الشريف كما هو.' : 'النص منقول من ${h?.bookAr ?? src} كما هو.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
     ]);
   }
 }
@@ -511,6 +658,7 @@ class DawahCard extends StatelessWidget {
               ? EdgeInsets.fromLTRB(pad, pad, pad, frame == 0 ? 8 * u : pad - 6 * u)
               : EdgeInsets.fromLTRB(ins!.$1 * u, ins.$2 * u, ins.$3 * u, ins.$4 * u),
           child: Column(children: [
+            if (header.isNotEmpty)
             Container(
               width: boxW * (img == null ? .92 : .8),
               padding: EdgeInsets.symmetric(vertical: 4 * u),
@@ -535,11 +683,12 @@ class DawahCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (source.isNotEmpty)
             Container(
               padding: EdgeInsets.only(bottom: 2 * u),
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(width: 1.5))),
               child: Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl, children: [
-                Icon(Icons.menu_book_rounded, size: 18 * u, color: const Color(cardGreen)),
+                Icon(header.isEmpty ? Icons.edit_rounded : Icons.menu_book_rounded, size: 18 * u, color: const Color(cardGreen)),
                 SizedBox(width: 6 * u),
                 Text(source, style: text.copyWith(fontSize: 17 * u, height: 1.2)),
               ]),

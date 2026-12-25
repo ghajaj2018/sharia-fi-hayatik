@@ -575,10 +575,23 @@ grep -q "رواه البخاري ٢٨٤٠ ومسلم ١١٥٣" $OUT/49b-card.xml
 tap_text "حفظ في الهاتف" 49b-card >/dev/null; sleep 4; shot 49c-card-saved
 adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "بطاقة-مسلم-1153" && log "حُفظت صورة البطاقة في معرض الهاتف ✓" || log "حفظ صورة البطاقة لم يُتحقق منه (تنبيه)"
 # الإصدار ٥٧ (أمر المالك ٢١ ديسمبر ٢٢:٠٠): خطوط وبراويز إسلامية يختار منها المستخدم، وبحث عام في الأحاديث والآيات
-adb shell input swipe 540 1600 540 500 400; sleep 2; shot 49e-card-frames
-grep -q "البرواز" $OUT/49e-card-frames.xml && grep -q "الأخضر والذهبي" $OUT/49e-card-frames.xml && grep -q "الأميري" $OUT/49e-card-frames.xml && log "البطاقة: اختيار الخط والبرواز الإسلامي ✓" || { log "اختيار الخط والبرواز لم يظهر ✗"; FAIL=1; }
-tap_text "العثماني الأزرق" 49e-card-frames >/dev/null; sleep 2; tap_text "الرقعة" 49e-card-frames >/dev/null; sleep 2; shot 49f-card-ottoman; alive
+# أمر المالك (٢٥ ديسمبر ٧:٠١ م والصورة المعتمدة): تحت البطاقة أيقونات الخط والألوان والبرواز، وخيارات المفتوحة منها وحدها في سطر واحد
+adb shell input swipe 540 1600 540 900 400; sleep 2; shot 49e-card-tools
+grep -q "الأميري" $OUT/49e-card-tools.xml && log "البطاقة: «الخط» مفتوح وخطوطه في سطر واحد ✓" || { log "خطوط البطاقة لم تظهر ✗"; FAIL=1; }
+tap_text "الرقعة" 49e-card-tools >/dev/null; sleep 2
+tap_text "البرواز" 49e-card-tools >/dev/null; sleep 2; shot 49e-card-frames
+grep -q "برواز " $OUT/49e-card-frames.xml && ! grep -q "الأميري" $OUT/49e-card-frames.xml && log "البطاقة: «البرواز» يُظهر البراويز وحدها ويُخفي الخطوط ✓" || { log "البراويز لم تظهر وحدها ✗"; FAIL=1; }
+# نسحب سطر البراويز حتى «العثماني الأزرق»
+Y=$(grep -o 'content-desc="برواز [^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' $OUT/49e-card-frames.xml | head -1 | sed 's/.*\]\[[0-9]*,\([0-9]*\)\]"$/\1/'); Y=$(( ${Y:-1500} - 60 ))
+for i in 1 2 3 4 5 6 7 8; do grep -q "العثماني الأزرق" $OUT/49e-card-frames.xml && break; adb shell input swipe 200 $Y 900 $Y 300; sleep 1; shot 49e-card-frames; done
+tap_text "برواز العثماني الأزرق" 49e-card-frames >/dev/null || tap_text "العثماني الأزرق" 49e-card-frames >/dev/null; sleep 2; shot 49f-card-ottoman; alive
+grep -q "العثماني الأزرق" $OUT/49e-card-frames.xml && log "سطر البراويز يُسحب حتى «العثماني الأزرق» ✓" || { log "سحب سطر البراويز لم يعمل ✗"; FAIL=1; }
 adb shell input keyevent 4; sleep 2; shot 49g-cards
+# أمر المالك (٢٥ ديسمبر ٦:٥٦ م): «اكتب بطاقتك بنفسك»
+for k in 1 2 3; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; shot 49g-cards
+tap_text "اكتب بطاقتك بنفسك" 49g-cards >/dev/null; sleep 3; shot 49j-own-card
+grep -q "التالي: صمّم البطاقة" $OUT/49j-own-card.xml && log "«اكتب بطاقتك بنفسك» يفتح نافذة الكتابة ✓" || { log "نافذة «اكتب بطاقتك» لم تُفتح ✗"; FAIL=1; }
+tap_text "إلغاء" 49j-own-card >/dev/null || adb shell input keyevent 4; sleep 2; shot 49g-cards
 tap_text "الآيات القرآنية" 49g-cards >/dev/null; sleep 5; shot 49h-cards-ayat
 for i in 1 2 3 4; do grep -q "سورة الحجرات" $OUT/49h-cards-ayat.xml && break; sleep 3; shot 49h-cards-ayat; done
 grep -q "سورة الحجرات" $OUT/49h-cards-ayat.xml && log "بطاقات الآيات: «سورة الحجرات: ١٠» ✓" || { log "بطاقات الآيات لم تظهر ✗"; FAIL=1; }

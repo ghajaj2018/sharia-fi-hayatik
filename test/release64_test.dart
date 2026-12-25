@@ -102,4 +102,12 @@ void main() {
     expect(k.contains('TextToSpeech'), isTrue);
     expect(File('lib/screens/adhan_adhkar.dart').readAsStringSync().contains('التنبيهات بالصوت'), isTrue);
   });
+
+  test('بطاقتك بنفسك، وشاشة تصميم البطاقة المنظّمة (أوامر المالك ٢٥ ديسمبر ٦:٥٦ م و٧:٠١ م)', () {
+    final d = File('lib/screens/dawah_cards.dart').readAsStringSync();
+    for (final k in ['اكتب بطاقتك بنفسك', 'own: true', "_toolBtn(0, Icons.text_fields_rounded, 'الخط')", "'البرواز'", "'الألوان'", "'النص'", 'scrollDirection: Axis.horizontal', 'if (header.isNotEmpty)', 'if (source.isNotEmpty)']) {
+      expect(d.contains(k), isTrue, reason: k);
+    }
+    expect(d.contains("const Text('الخط:'"), isFalse, reason: 'لا قوائم طويلة متراكمة');
+  });
 }
