@@ -11,7 +11,7 @@ import '../logic/mushaf.dart' show mushafPages;
 import '../util/arabic.dart' show digits;
 import 'mushaf_image.dart';
 
-/// سرعة القراءة من ١ إلى ١٠، وكل درجة تساوي هذا القدر من النقاط في الثانية.
+/// سرعة القراءة من ١ إلى ١٥ (أمر المالك ٢٥ ديسمبر: «اريد زيادة السرعة الى 15»)، وكل درجة تساوي هذا القدر من النقاط في الثانية.
 const autoScrollStep = 3.0;
 
 class MushafAutoScrollScreen extends StatefulWidget {
@@ -37,7 +37,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     super.didChangeDependencies();
     if (_st == null) {
       _st = AppScope.of(context);
-      _speed = (_s.prefs.getInt('autoScrollSpeed') ?? 4).clamp(1, 10);
+      _speed = (_s.prefs.getInt('autoScrollSpeed') ?? 4).clamp(1, 15);
     }
   }
 
@@ -111,7 +111,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
   }
 
   void _setSpeed(int v) {
-    final x = v.clamp(1, 10);
+    final x = v.clamp(1, 15);
     _s.prefs.setInt('autoScrollSpeed', x);
     _showBar();
     setState(() {
