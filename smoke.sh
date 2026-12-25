@@ -563,8 +563,11 @@ grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إ
 # ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
 # أمر المالك (٢١ ديسمبر ٦:٤٩ ص): البطاقات تجربةً بخط «المراعي» حتى يصل إذن خط الجزيرة
 more "بطاقات دعوية" 49-cards
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
-grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
+# أمر المالك (٢٥ ديسمبر): فوق الأمثلة صارت «اختر موضوعاً»، فالمثال الثالث قد يكون تحت الشاشة: نمرّر قليلاً ونبحث فيه
+cp $OUT/49-cards.xml $OUT/49-cards-top.xml
+grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml || { adb shell input swipe 540 1700 540 1000 400; sleep 2; shot 49-cards; }
+cat $OUT/49-cards-top.xml $OUT/49-cards.xml | grep -q "صحيح مسلم ٢٧٣١" && cat $OUT/49-cards-top.xml $OUT/49-cards.xml | grep -q "صحيح البخاري ٥٠٠٩" && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
 need "صحيح مسلم ١١٥٣" 49-cards; sleep 6; shot 49b-card; alive
 for i in 1 2 3 4 5 6; do grep -q "مشاركة البطاقة" $OUT/49b-card.xml && grep -q "رواه البخاري" $OUT/49b-card.xml && break; sleep 4; shot 49b-card; done
 grep -q "مشاركة البطاقة" $OUT/49b-card.xml && log "البطاقة تُفتح وفيها «مشاركة البطاقة» ✓" || { log "البطاقة لم تُفتح ✗"; FAIL=1; }
