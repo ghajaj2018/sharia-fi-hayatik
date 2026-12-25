@@ -110,4 +110,11 @@ void main() {
     }
     expect(d.contains("const Text('الخط:'"), isFalse, reason: 'لا قوائم طويلة متراكمة');
   });
+
+  test('قسم «التجويد»: شرح الشيخ أيمن سويد الرسمي (أمر المالك ٢٥ ديسمبر ٨:٤٦ م)', () {
+    final q = File('lib/screens/quran.dart').readAsStringSync();
+    expect(q.contains("'التجويد'"), isTrue);
+    expect(q.contains('شرح التجويد المصور – د. أيمن سويد'), isTrue);
+    expect(q.contains('list=PLJi21Zen45zQ-p3e38-Wb94LhDKIZ7sac'), isTrue);
+  });
 }
