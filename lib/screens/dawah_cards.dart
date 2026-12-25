@@ -94,6 +94,8 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
   Future<void> _examples() async {
     setState(() => _busy = true);
     final out = <DawahEntry>[];
+    // الأحاديث تُحمَّل مع الآيات في الوقت نفسه فلا تتأخر
+    final hadithF = _kind != 2 ? _hadithExamples() : Future.value(const <DawahEntry>[]);
     if (_kind != 1) {
       final q = await QuranRemote.bundled();
       if (q != null) {
@@ -110,7 +112,7 @@ class _DawahCardsScreenState extends State<DawahCardsScreen> {
     // أمر المالك (٢٥ ديسمبر): الصفحة لا تبقى فارغة — الآيات الجاهزة تظهر فوراً ثم تلحقها الأحاديث
     if (!mounted) return;
     if (out.isNotEmpty) setState(() => (_items = List.of(out), _busy = false));
-    if (_kind != 2) out.insertAll(0, await _hadithExamples());
+    if (_kind != 2) out.insertAll(0, await hadithF);
     if (!mounted) return;
     setState(() {
       _items = out;

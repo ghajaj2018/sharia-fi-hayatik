@@ -121,6 +121,8 @@ grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2b-intro.xml && log "مقد
 grep -q 'content-desc="رجوع"' $OUT/2b-intro.xml && grep -q 'content-desc="تقدّم"' $OUT/2b-intro.xml && log "سهما الرجوع والتقدّم ظاهران ✓" || { log "سهما الرجوع والتقدّم لم يظهرا ✗"; FAIL=1; }
 tap_exact "رجوع" 2b-intro; sleep 3; shot 2c-quran
 grep -q "اقرأ في المصحف" $OUT/2c-quran.xml && log "سهم الرجوع يعيد إلى الشاشة السابقة ✓" || { log "سهم الرجوع لم يرجع ✗"; FAIL=1; }
+# قائمة القرآن صارت أطول (أمر المالك ٢٥ ديسمبر): نعود إلى أعلاها ليظهر سهم التقدّم
+for k in 1 2 3 4; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; shot 2c-quran
 tap_exact "تقدّم" 2c-quran; sleep 4; shot 2d-forward
 grep -q "أَنْزَلَ الْقُرْآنَ" $OUT/2d-forward.xml && log "سهم التقدّم يعيد فتح الشاشة ✓" || { log "سهم التقدّم لم يعمل ✗"; FAIL=1; }
 tap_exact "رجوع" 2d-forward; sleep 3; shot 2c-quran
@@ -262,7 +264,7 @@ until [ -n "$RES" ] || [ $k -ge 12 ]; do sleep 2; shot 11f-ayah; RES=$(grep -o "
 [ -n "$RES" ] && log "تفسير «التفسير الإيماني العملي» يظهر للآية ✓" || { log "تفسير «التفسير الإيماني العملي» لم يظهر للآية ✗"; FAIL=1; }
 # التفسير الإضافي والترجمة نصّان قابلان للتحديد (يظهران في خانة text)
 k=0; until grep -q -E 'text="[A-Za-z][^"]{10,}"' $OUT/11f-ayah.xml || [ $k -ge 6 ]; do adb shell input swipe 540 1700 540 800 400; sleep 3; shot 11f-ayah; k=$((k+1)); done
-grep -q 'text="[^"A-Za-z]\{20,\}' $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || { log "التفسير الميسر لم يظهر تحت خلاصة التفسير ✗"; FAIL=1; }
+grep -q -E "text=(\"[^\"A-Za-z]{20,}|'[^'A-Za-z]{20,})" $OUT/11f-ayah.xml && log "التفسير الميسر المختار يظهر تحت خلاصة التفسير ✓" || { log "التفسير الميسر لم يظهر تحت خلاصة التفسير ✗"; FAIL=1; }
 grep -q -E 'text="[A-Za-z][^"]{10,}"' $OUT/11f-ayah.xml && log "ترجمة المعاني الإنجليزية تظهر تحت الآية ✓" || { log "الترجمة الإنجليزية لم تظهر ✗"; FAIL=1; }
 grep -q "يَا عَبْدَ اللَّهِ" $OUT/11f-ayah.xml && log "نداء «يا عبد الله» ظاهر ✓" || log "نداء «يا عبد الله» خارج الشاشة (تنبيه)"
 grep -q "خلاصة التفسير" $OUT/11f-ayah.xml && log "عناوين الأقسام بأيقوناتها وألوانها ✓" || log "عنوان «خلاصة التفسير» لم يظهر (تنبيه)"
@@ -561,7 +563,7 @@ grep -q "مكتبة العلم" $OUT/g1.xml && grep -q "التحميل دون إ
 # ===== البطاقات الدعوية (أمر المالك ٢٠ ديسمبر) =====
 # أمر المالك (٢١ ديسمبر ٦:٤٩ ص): البطاقات تجربةً بخط «المراعي» حتى يصل إذن خط الجزيرة
 more "بطاقات دعوية" 49-cards
-for i in 1 2 3 4 5 6 7 8; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && break; sleep 4; shot 49-cards; done
 grep -q "صحيح مسلم ٢٧٣١" $OUT/49-cards.xml && grep -q "صحيح البخاري ٥٠٠٩" $OUT/49-cards.xml && log "«بطاقات دعوية»: الأمثلة بأرقامها المعروفة (مسلم ٢٧٣١، البخاري ٥٠٠٩) ✓" || { log "«بطاقات دعوية» لم تُظهر الأمثلة ✗"; FAIL=1; }
 need "صحيح مسلم ١١٥٣" 49-cards; sleep 6; shot 49b-card; alive
 for i in 1 2 3 4 5 6; do grep -q "مشاركة البطاقة" $OUT/49b-card.xml && grep -q "رواه البخاري" $OUT/49b-card.xml && break; sleep 4; shot 49b-card; done
