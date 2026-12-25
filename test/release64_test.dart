@@ -92,4 +92,14 @@ void main() {
     }
     expect(File('lib/logic/adhan.dart').readAsStringSync().contains("'الآن حان وقت صلاة \${prayerAr[k]}'"), isTrue);
   });
+
+  test('طلب الشيخ وحيد: التنبيهات تُقال بالصوت «الآن حان وقت…»', () {
+    final a = File('lib/logic/adhan.dart').readAsStringSync();
+    for (final k in ['sayOn', '_speakAt(du, duhaTitle)', '_speakAt(sr, sunriseTitle)', "'say': title"]) {
+      expect(a.contains(k), isTrue, reason: k);
+    }
+    final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
+    expect(k.contains('TextToSpeech'), isTrue);
+    expect(File('lib/screens/adhan_adhkar.dart').readAsStringSync().contains('التنبيهات بالصوت'), isTrue);
+  });
 }

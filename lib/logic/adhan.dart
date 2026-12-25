@@ -103,12 +103,23 @@ class Adhan {
   /// الإشعار المستمر: الصلاة القادمة في شريط الإشعارات دائماً.
   static bool ongoingOn(SharedPreferences p) => p.getBool('next_on') ?? false;
 
+  // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): «عندما يأتي وقت الضحى بالصوت يقول الان حان وقت صلاة الضحى وهكذا كل التنبيهات»
+  // كل تنبيه يُقال بصوت الهاتف (محرك الكلام بالعربية)، ويمكن إيقافه من إعدادات التنبيهات.
+  static bool sayOn(SharedPreferences p) => p.getBool('say_on') ?? true;
+  static bool _say = true;
+  static final List<Map<String, Object>> _spoken = [];
+  static void _speakAt(DateTime at, String title) {
+    if (!_say) return;
+    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': title, 'title': title, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+  }
+
   static bool _inSilent = true, _vib = false;
   static int _level = 100;
   static void loadOpts(SharedPreferences p) {
     _inSilent = inSilent(p);
     _vib = vibrate(p);
     _level = level(p);
+    _say = sayOn(p);
   }
 
   /// لكل مؤذن قناة (صوت القناة لا يتغيّر بعد إنشائها)، ولكل خيار من الصامت والاهتزاز قناة أيضاً.
@@ -324,6 +335,7 @@ class Adhan {
         final at = DateTime(day.year, day.month, day.day, m ~/ 60, m % 60);
         if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
         await _plugin.zonedSchedule(_remBase + ri * 7 + d, remTitle(r.$1, r.$2), r.$3, tz.TZDateTime.from(at.toUtc(), tz.UTC), _remDetails, androidScheduleMode: mode);
+        _speakAt(at.toUtc(), remTitle(r.$1, r.$2));
       }
     }
   }
@@ -364,6 +376,7 @@ class Adhan {
     final now = DateTime.now().toUtc();
     final pre = preMinutes(p);
     final jobs = <(int, DateTime, Muezzin, String, String)>[];
+    _spoken.clear();
     var n = 0;
     for (var d = 0; d < 7; d++) {
       final day = DateTime.now().add(Duration(days: d));
@@ -373,6 +386,7 @@ class Adhan {
         final at = mg.subtract(const Duration(hours: 1));
         if (at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_friBase + d, fridayTitle, fridayBody, tz.TZDateTime.from(at, tz.UTC), _friDetails, androidScheduleMode: mode);
+          _speakAt(at, fridayTitle);
         }
       }
       if (qiyamOn(p)) {
@@ -383,6 +397,7 @@ class Adhan {
         final at = qiyamAt(mg, fj, qiyamMode(p));
         if (at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_qiyBase + d, qiyamTitle, qiyamBodyFor(qiyamMode(p)), tz.TZDateTime.from(at, tz.UTC), _qiyDetails, androidScheduleMode: mode);
+          _speakAt(at, qiyamTitle);
         }
       }
       if (sunriseOn(p)) {
@@ -390,10 +405,12 @@ class Adhan {
         if (sr.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_sunBase + d, sunriseTitle, '$sunriseBody\nحسب توقيت ${place.name}', tz.TZDateTime.from(sr, tz.UTC), _sunDetails,
               androidScheduleMode: mode);
+          _speakAt(sr, sunriseTitle);
         }
         final du = sr.add(const Duration(minutes: 15));
         if (du.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_duhaBase + d, duhaTitle, 'حسب توقيت ${place.name}', tz.TZDateTime.from(du, tz.UTC), _duhaDetails, androidScheduleMode: mode);
+          _speakAt(du, duhaTitle);
         }
       }
       for (final k in prayers) {
@@ -415,17 +432,20 @@ class Adhan {
             _preDetails,
             androidScheduleMode: mode,
           );
+          _speakAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}');
         }
       }
     }
     // الأذان بمشغّل أندرويد (زر الصوت يرفعه ولا يوقفه)، وإن تعذّر فإشعار بصوت الأذان كما كان
-    final native = await NativeBridge.adhanSchedule([for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2)]);
+    await _scheduleReminders(p, mode);
+    // الأذان والتنبيهات المنطوقة مرتّبة بالوقت، فالأقرب أولاً
+    final all = [for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2), ..._spoken]..sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
+    final native = await NativeBridge.adhanSchedule(all);
     if (native == null) {
       for (final j in jobs) {
         await _plugin.zonedSchedule(_base + j.$1, j.$4, j.$5, tz.TZDateTime.from(j.$2, tz.UTC), _details(j.$3), androidScheduleMode: mode);
       }
     }
-    await _scheduleReminders(p, mode);
     await _scheduleNext(p, place, mode);
     await NativeBridge.scheduleSilent(p, place);
     await NativeBridge.updateWidget(place);
@@ -477,6 +497,7 @@ class Adhan {
         'sound': m.sound,
         'title': title,
         'body': body,
+        if (_say && title.startsWith('الآن حان')) 'say': title,
         'alarm': _inSilent,
         'vib': _vib,
         'level': _level,

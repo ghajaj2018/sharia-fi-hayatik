@@ -30,7 +30,7 @@ object AdhanPlayer {
     const val PLAY = "org.waqf.sharia_fi_hayatik.ADHAN_PLAY"
     const val STOP = "org.waqf.sharia_fi_hayatik.ADHAN_STOP"
     private const val PREFS = "waqf_adhan"
-    private const val MAX = 40
+    private const val MAX = 120
     const val CH = "adhan_play_v1"
 
     private fun pi(c: Context, i: Int, extras: JSONObject?): PendingIntent {
@@ -77,7 +77,7 @@ object AdhanPlayer {
         val arr = try { JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("jobs", "[]")) } catch (e: Exception) { JSONArray() }
         val now = System.currentTimeMillis()
         var n = 0
-        for (i in 0 until arr.length()) if (arr.getJSONObject(i).optLong("at", 0) > now) n++
+        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); if (o.optLong("at", 0) > now && o.optString("sound", "").isNotEmpty()) n++ } // الأذانات وحدها، لا التنبيهات المنطوقة
         return n
     }
 
@@ -160,6 +160,10 @@ class AdhanService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val j = try { JSONObject(i?.getStringExtra("job") ?: "{}") } catch (e: Exception) { JSONObject() }
+        // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيه يُقال بالصوت «الآن حان وقت…». تنبيه الكلام وحده (بلا أذان)
+        // له إشعاره من التطبيق، فيُزال إشعار هذه الخدمة بعد الكلام.
+        val say = j.optString("say", "")
+        quiet = j.optBoolean("quiet", false)
         val n = AdhanPlayer.notification(this, j, true)
         if (Build.VERSION.SDK_INT >= 29) startForeground(8393, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(8393, n)
         release()
@@ -169,16 +173,69 @@ class AdhanService : Service() {
         // «الأذان يتبع الصامت»: إن كان الهاتف صامتاً أو على الاهتزاز فلا صوت
         val mute = !alarm && a.ringerMode != AudioManager.RINGER_MODE_NORMAL
         if (j.optBoolean("vib", false)) vibrate()
-        val res = resources.getIdentifier(j.optString("sound", "adhan_makkah"), "raw", packageName)
-        if (mute || res == 0) {
+        val snd = j.optString("sound", "")
+        val res = if (snd.isEmpty()) 0 else resources.getIdentifier(snd, "raw", packageName)
+        if (mute || (res == 0 && say.isEmpty())) {
             finish()
             return START_NOT_STICKY
         }
+        val attrs = AudioAttributes.Builder()
+            .setUsage(if (alarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
+            .setContentType(if (res == 0) AudioAttributes.CONTENT_TYPE_SPEECH else AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        // مستوى صوت الأذان من التطبيق (أمر المالك ١٧ ديسمبر ٧:٣٩ ص: «الصوت منخفض جداً»):
+        // يُرفع صوت المنبّه (أو الإشعارات) إلى المستوى المختار أثناء الأذان، ثم يعود كما كان
+        val level = j.optInt("level", 100)
+        if (level > 0) {
+            try {
+                stream = if (alarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
+                oldVol = a.getStreamVolume(stream)
+                val max = a.getStreamMaxVolume(stream)
+                a.setStreamVolume(stream, maxOf(1, Math.round(max * level / 100f)), 0)
+            } catch (e: Exception) {
+                stream = -1
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { a.requestAudioFocus(android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()) } catch (e: Exception) {}
+        }
+        if (say.isNotEmpty()) speak(say, attrs) { if (res != 0) play(res, attrs) else finish() } else play(res, attrs)
+        return START_NOT_STICKY
+    }
+
+    private var quiet = false
+    private var tts: android.speech.tts.TextToSpeech? = null
+
+    /** يقول [text] بالعربية بمحرك الكلام في الهاتف، ثم ينفّذ [then] (ولو تعذّر الكلام). */
+    private fun speak(text: String, attrs: AudioAttributes, then: () -> Unit) {
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        var done = false
+        val fin = { h.post { if (!done) { done = true; then() } } }
         try {
-            val attrs = AudioAttributes.Builder()
-                .setUsage(if (alarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
+            tts = android.speech.tts.TextToSpeech(this) { st ->
+                val t = tts
+                if (st != android.speech.tts.TextToSpeech.SUCCESS || t == null) { fin(); return@TextToSpeech }
+                val r = t.setLanguage(java.util.Locale("ar"))
+                if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) { fin(); return@TextToSpeech }
+                t.setAudioAttributes(attrs)
+                t.setSpeechRate(0.9f)
+                t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { fin() }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) { fin() }
+                })
+                t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "say")
+            }
+        } catch (e: Exception) {
+            fin()
+        }
+        // إن لم يُكمل محرك الكلام خلال ٢٠ ثانية نكمل
+        h.postDelayed({ fin() }, 20000)
+    }
+
+    private fun play(res: Int, attrs: AudioAttributes) {
+        try {
             val fd = resources.openRawResourceFd(res)
             val p = MediaPlayer()
             p.setAudioAttributes(attrs)
@@ -187,28 +244,11 @@ class AdhanService : Service() {
             p.setOnCompletionListener { finish() }
             p.setOnErrorListener { _, _, _ -> finish(); true }
             p.prepare()
-            // مستوى صوت الأذان من التطبيق (أمر المالك ١٧ ديسمبر ٧:٣٩ ص: «الصوت منخفض جداً»):
-            // يُرفع صوت المنبّه (أو الإشعارات) إلى المستوى المختار أثناء الأذان، ثم يعود كما كان
-            val level = j.optInt("level", 100)
-            if (level > 0) {
-                try {
-                    stream = if (alarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
-                    oldVol = a.getStreamVolume(stream)
-                    val max = a.getStreamMaxVolume(stream)
-                    a.setStreamVolume(stream, maxOf(1, Math.round(max * level / 100f)), 0)
-                } catch (e: Exception) {
-                    stream = -1
-                }
-            }
-            if (Build.VERSION.SDK_INT >= 26) {
-                a.requestAudioFocus(android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build())
-            }
             p.start()
             mp = p
         } catch (e: Exception) {
             finish()
         }
-        return START_NOT_STICKY
     }
 
     private fun vibrate() {
@@ -223,7 +263,7 @@ class AdhanService : Service() {
     /** انتهى الأذان: يبقى الإشعار (بلا زر الإيقاف) ويتوقف المشغّل. */
     private fun finish() {
         release()
-        if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_DETACH) else @Suppress("DEPRECATION") stopForeground(false)
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(if (quiet) Service.STOP_FOREGROUND_REMOVE else Service.STOP_FOREGROUND_DETACH) else @Suppress("DEPRECATION") stopForeground(quiet)
         stopSelf()
     }
 
@@ -234,6 +274,8 @@ class AdhanService : Service() {
         }
         mp?.release()
         mp = null
+        try { tts?.stop(); tts?.shutdown() } catch (e: Exception) {}
+        tts = null
         // يعود صوت الهاتف كما كان قبل الأذان
         if (stream >= 0 && oldVol >= 0) {
             try {

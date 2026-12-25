@@ -227,6 +227,20 @@ class _AdhanScreenState extends State<AdhanScreen> {
             title: const Text('اهتزاز مع الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('يهتزّ الهاتف عند رفع الأذان'),
           ),
+          // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيهات تُقال بالصوت
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.sayOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('say_on', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('التنبيهات بالصوت', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يقول الهاتف: «الآن حان وقت صلاة الضحى» وهكذا في كل التنبيهات'),
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.ongoingOn(p),
