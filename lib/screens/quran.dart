@@ -76,26 +76,27 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
           ),
         ),
       if (ayahSearch) AyahSearchResults(query: q),
-      FeatureGrid(columns: 2, items: [
-        Feature(Icons.format_list_numbered_rtl_rounded, 0xFF0E5A32, s.ar ? 'سور القرآن الكريم' : 'Surahs', () => go(context, const SurahListScreen()),
-            sub: s.ar ? '١١٤ سورة' : '114 surahs'),
-        Feature(Icons.auto_stories_rounded, 0xFF123E73, s.t('openMushaf'),
-            () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage))),
-            sub: '${s.t('page')} ${digits(s.lastPage, s.ar)}'),
-        Feature(Icons.download_for_offline_rounded, 0xFF2E7D32, s.ar ? 'تحميل التلاوات' : 'Download recitations', () => go(context, const DownloadsScreen()),
-            sub: s.ar ? 'للاستماع دون إنترنت' : 'Listen offline'),
+      // أمر المالك (٢٥ ديسمبر ٦:٥٢ ص، والصورة المقترحة المعتمدة ٦:٥٨ ص): «تضع كل الايقونات الرئيسية وتحت منها الفرعية في قائمة القرٱن»
+      _QGroup(Icons.auto_stories_rounded, 0xFF123E73, s.ar ? 'القراءة' : 'Reading', [
+        _QSub(s.t('openMushaf'), () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage)))),
+        _QSub(s.ar ? 'سور القرآن الكريم' : 'Surahs', () => go(context, const SurahListScreen())),
         // أمر المالك (٩ ديسمبر): العلامات المرجعية ثم التحفيظ
-        Feature(Icons.bookmark_rounded, 0xFFB8860B, s.ar ? 'العلامات المرجعية' : 'Bookmarks', () => go(context, const BookmarksScreen()),
-            sub: s.bookmarks.isEmpty ? (s.ar ? 'من قائمة الآية في المصحف' : 'From the ayah menu') : (s.ar ? '${digits(s.bookmarks.length, true)} علامة' : '${s.bookmarks.length}')),
-        Feature(Icons.repeat_rounded, 0xFF6A1B9A, s.ar ? 'التحفيظ' : 'Memorize', () => go(context, const MemorizeScreen()),
-            sub: s.ar ? 'تكرار واستماع واختبار' : 'Repeat, listen, quiz'),
-        // خصائص ترتيل (أمر المالك ٢٤ ديسمبر ٢٠٢٦): التسميع والتصحيح، والبحث بالصوت
-        Feature(Icons.record_voice_over_rounded, 0xFFC62828, s.ar ? 'سمّعني وصحّح لي' : 'Recite & correct', () => go(context, const ReciteCheckScreen()),
-            sub: s.ar ? 'اقرأ من حفظك ويصحح التطبيق' : 'Recite from memory'),
-        Feature(Icons.keyboard_voice_rounded, 0xFF1565C0, s.ar ? 'ابحث بصوتك' : 'Voice search', () => go(context, const VoiceSearchScreen()),
-            sub: s.ar ? 'اقرأ آية فيجدها' : 'Recite to find an ayah'),
-        Feature(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
-        Feature(Icons.flag_rounded, 0xFF8A4B0F, s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
+        _QSub(s.ar ? 'العلامات المرجعية' : 'Bookmarks', () => go(context, const BookmarksScreen())),
+      ]),
+      _QGroup(Icons.headphones_rounded, 0xFF2E7D32, s.ar ? 'الاستماع' : 'Listening', [
+        _QSub(s.ar ? 'استمع في المصحف' : 'Listen in the Mushaf', () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => MushafScreen(page: s.lastPage)))),
+        _QSub(s.ar ? 'تحميل التلاوات' : 'Download recitations', () => go(context, const DownloadsScreen())),
+      ]),
+      // خصائص ترتيل (أمر المالك ٢٤ ديسمبر ٢٠٢٦): التسميع والتصحيح، والبحث بالصوت
+      _QGroup(Icons.record_voice_over_rounded, 0xFFC62828, s.ar ? 'الحفظ والتسميع' : 'Memorize & recite', [
+        _QSub(s.ar ? 'التحفيظ' : 'Memorize', () => go(context, const MemorizeScreen())),
+        _QSub(s.ar ? 'سمّعني وصحّح لي' : 'Recite & correct', () => go(context, const ReciteCheckScreen())),
+        _QSub(s.ar ? 'سجل أخطائي' : 'My mistakes', () => go(context, const ReciteMistakesScreen())),
+        _QSub(s.ar ? 'ابحث بصوتك' : 'Voice search', () => go(context, const VoiceSearchScreen())),
+      ]),
+      _QGroup(Icons.menu_book_rounded, 0xFF0E5A32, s.ar ? 'التفسير' : 'Tafsir', [
+        _QSub(s.ar ? 'مقدمة «التفسير الإيماني العملي»' : 'Tafsir introduction', () => go(context, const ManarDocScreen(n: 0))),
+        _QSub(s.ar ? 'خاتمة التفسير' : 'Tafsir conclusion', () => go(context, const ManarDocScreen(n: 114))),
       ]),
       // أمر المالك (٩ ديسمبر ١١:٣٠ ص): السور خلف أيقونة؛ وتظهر هنا فقط نتائج البحث باسم السورة
       if (nq.isNotEmpty) SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),
@@ -453,4 +454,41 @@ class SurahListScreen extends StatelessWidget {
         ),
     ]);
   }
+}
+
+
+/// أيقونة رئيسية وتحتها فروعها ظاهرة (أمر المالك ٢٥ ديسمبر).
+class _QGroup extends StatelessWidget {
+  final IconData icon;
+  final int color;
+  final String title;
+  final List<_QSub> subs;
+  const _QGroup(this.icon, this.color, this.title, this.subs);
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              CircleAvatar(radius: 20, backgroundColor: Color(color), child: Icon(icon, color: Colors.white, size: 22)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(color)))),
+            ]),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 50),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final x in subs) ActionChip(label: Text(x.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)), onPressed: x.onTap),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _QSub {
+  final String label;
+  final VoidCallback onTap;
+  const _QSub(this.label, this.onTap);
 }
