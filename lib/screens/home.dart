@@ -192,11 +192,19 @@ class _LangButton extends StatelessWidget {
   }
 }
 
-class _Hero extends StatelessWidget {
+class _Hero extends StatefulWidget {
   final double width;
   const _Hero({required this.width});
   @override
+  State<_Hero> createState() => _HeroState();
+}
+
+// أمر المالك (٢٥ ديسمبر ٧:٠٠ ص): «اريد هذه الايقونات تظهر وتختفي» — لمسة على صورة الواجهة تُخفي أيقونات الركن الأيسر، ولمسة أخرى تُظهرها.
+class _HeroState extends State<_Hero> {
+  bool _icons = true;
+  @override
   Widget build(BuildContext context) {
+    final width = widget.width;
     final s = AppScope.of(context);
     final top = MediaQuery.paddingOf(context).top;
     final h = width * 428 / 1169;
@@ -220,7 +228,18 @@ class _Hero extends StatelessWidget {
       height: h + top,
       child: Stack(children: [
         Positioned.fill(child: ColoredBox(color: const Color(0xFFF3E9D6))),
-        Positioned(top: top, left: 0, right: 0, height: h, child: Image.asset('assets/art/hero_clean.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}')),
+        Positioned(
+          top: top,
+          left: 0,
+          right: 0,
+          height: h,
+          child: GestureDetector(
+            key: const Key('heroToggle'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _icons = !_icons),
+            child: Image.asset('assets/art/hero_clean.jpg', fit: BoxFit.cover, semanticLabel: '${s.t('appW')} ${AppConfig.nameAr}'),
+          ),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -238,7 +257,12 @@ class _Hero extends StatelessWidget {
         Positioned(
           left: width * .03,
           top: top + h * .24 - (d * 1.25).clamp(34.0, 44.0) / 2,
-          child: Row(textDirection: TextDirection.ltr, children: [
+          child: IgnorePointer(
+            ignoring: !_icons,
+            child: AnimatedOpacity(
+            opacity: _icons ? 1 : 0,
+            duration: const Duration(milliseconds: 300),
+            child: Row(textDirection: TextDirection.ltr, children: [
             for (final w in [
               _LangButton(size: (d * 1.25).clamp(34.0, 44.0)),
               _HeroButton(size: (d * 1.25).clamp(34.0, 44.0), icon: Icons.notifications_none_rounded, tip: s.t('notif'), onTap: () => go(context, const NotifScreen())),
@@ -247,6 +271,8 @@ class _Hero extends StatelessWidget {
             ])
               Padding(padding: const EdgeInsets.only(right: 6), child: w),
           ]),
+          ),
+          ),
         ),
         // بالإنجليزية يُغطّى العنوان العربي المرسوم بإطار بنفس الشكل
         if (!s.ar)
