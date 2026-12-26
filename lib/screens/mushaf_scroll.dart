@@ -7,9 +7,10 @@ import 'package:flutter/scheduler.dart';
 import '../logic/ayah_boxes.dart';
 import '../logic/native.dart';
 import '../state.dart';
-import '../logic/mushaf.dart' show mushafPages;
+import '../logic/mushaf.dart' show mushafPages, PageAyah;
 import '../util/arabic.dart' show digits;
 import 'mushaf_image.dart';
+import '../data/quran_remote.dart';
 
 /// سرعة القراءة من ١ إلى ١٥ (أمر المالك ٢٥ ديسمبر: «اريد زيادة السرعة الى 15»)، وكل درجة تساوي هذا القدر من النقاط في الثانية.
 const autoScrollStep = 3.0;
@@ -38,12 +39,69 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     if (_st == null) {
       _st = AppScope.of(context);
       _speed = (_s.prefs.getInt('autoScrollSpeed') ?? 4).clamp(1, 15);
+      _pointer = _s.prefs.getBool('scrollPointer') ?? true;
+      _lineY = (_s.prefs.getDouble('scrollPointerY') ?? .33).clamp(.12, .85);
+    }
+  }
+
+  // أمر المالك (٢٦ ديسمبر ٨:٠٧ ص و٨:٢٨ ص بالصورة المعتمدة): «اريد مع التمرير مؤشر قراءة الآيات»
+  // شريط ذهبي شفاف ثابت (يُسحب لأعلى وأسفل)، وفوقه اسم السورة ورقم الآية التي تحته، ويُخفى ويُظهر من زر «المؤشر».
+  double _lineY = .33; // موضع الشريط من ارتفاع الشاشة
+  bool _pointer = true;
+  String? _cur;
+  double _viewH = 600, _w = 400;
+  final _remote = QuranRemote();
+  final Map<int, List<PageAyah>> _ay = {};
+  final Set<int> _ayLoading = {};
+
+  void _updatePointer() {
+    final b = _boxes;
+    if (b == null || !_sc.hasClients || !_pointer) return;
+    var y = _sc.offset + _lineY * _viewH, top = 0.0;
+    for (var p = 1; p <= mushafPages; p++) {
+      final bx = b[p];
+      final h = _h(bx, _w);
+      if (y < top + h) {
+        if (bx == null) return;
+        final py = bx.toPage(Offset(.5, (y - top) / h)).dy;
+        int? k;
+        var best = -1.0;
+        for (var i = 0; i < bx.markers.length; i++) {
+          for (final r in bx.rectsFor(i)) {
+            if (py >= r.top && py <= r.bottom && r.right > best) {
+              best = r.right;
+              k = i;
+            }
+          }
+        }
+        if (k == null) return;
+        final list = _ay[p];
+        if (list == null) {
+          if (_ayLoading.add(p)) {
+            _remote.page(p).then((l) {
+              _ayLoading.remove(p);
+              if (l != null && mounted) {
+                _ay[p] = l;
+                _updatePointer();
+              }
+            });
+          }
+          return;
+        }
+        if (list.length != bx.markers.length || k >= list.length) return;
+        final a = list[k];
+        final t = '${_s.repo.surah(a.surah).name(true)} · الآية ${digits(a.ayah, true)}';
+        if (t != _cur) setState(() => _cur = t);
+        return;
+      }
+      top += h;
     }
   }
 
   @override
   void initState() {
     super.initState();
+    _sc.addListener(_updatePointer);
     AyahBoxes.load().then((b) {
       if (mounted) setState(() => _boxes = b);
     });
@@ -54,6 +112,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
   void dispose() {
     _hideT?.cancel();
     _ticker.dispose();
+    _sc.removeListener(_updatePointer);
     _sc.dispose();
     NativeBridge.keepScreenOn(_st?.keepScreenOn ?? true);
     super.dispose();
@@ -136,6 +195,8 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(builder: (context, c) {
               final w = c.maxWidth;
+              _w = w;
+              _viewH = c.maxHeight;
               if (!_jumped) {
                 _jumped = true;
                 var y = 0.0;
@@ -144,6 +205,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                 }
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (_sc.hasClients) _sc.jumpTo(y.clamp(0, _sc.position.maxScrollExtent));
+                  _updatePointer();
                 });
               }
               return Stack(children: [
@@ -169,6 +231,55 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                     );
                   },
                 ),
+                if (_pointer) ...[
+                  Positioned(
+                    top: _lineY * c.maxHeight - 23,
+                    left: 0,
+                    right: 0,
+                    height: 46,
+                    child: GestureDetector(
+                      // اسحب الشريط لأعلى أو أسفل ليناسب عين القارئ
+                      onVerticalDragUpdate: (d) {
+                        setState(() => _lineY = (_lineY + d.delta.dy / c.maxHeight).clamp(.12, .85));
+                        _updatePointer();
+                      },
+                      onVerticalDragEnd: (_) => _s.prefs.setDouble('scrollPointerY', _lineY),
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned.fill(
+                          child: Semantics(
+                            label: 'مؤشر قراءة الآيات',
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                color: Color(0x61FFD54A),
+                                border: Border.symmetric(horizontal: BorderSide(color: Color(0xFFE0A800), width: 3)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Positioned(right: 0, top: 9, child: Icon(Icons.arrow_left_rounded, size: 34, color: Color(0xFFE0A800))),
+                      ]),
+                    ),
+                  ),
+                  if (_cur != null)
+                    Positioned(
+                      top: _lineY * c.maxHeight - 60,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0E5A32),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFFC9A84A), width: 2),
+                            ),
+                            child: Text(_cur!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
                 if (_flash != null)
                   Positioned(
                     bottom: 96,
@@ -212,6 +323,12 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                         _btn(Icons.stop_rounded, 'إيقاف', _stop),
                         _btn(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, _playing ? 'إيقاف مؤقت' : 'تشغيل', () => _playing ? _pause() : _play(), big: true),
                         _btn(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
+                        _btn(_pointer ? Icons.horizontal_rule_rounded : Icons.straighten_rounded, _pointer ? 'إخفاء المؤشر' : 'إظهار المؤشر', () {
+                          setState(() => _pointer = !_pointer);
+                          _s.prefs.setBool('scrollPointer', _pointer);
+                          if (_pointer) WidgetsBinding.instance.addPostFrameCallback((_) => _updatePointer());
+                          _showBar();
+                        }),
                       ]),
                     ),
                     ),

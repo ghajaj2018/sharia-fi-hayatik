@@ -20,4 +20,11 @@ void main() {
     expect(File('lib/screens/books.dart').readAsStringSync().contains('WaheedChannelsButton()'), isTrue);
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('WaheedChannelsScreen()'), isTrue);
   });
+
+  test('مؤشر قراءة الآيات مع التمرير (أمر المالك ٢٦ ديسمبر ٨:٢٨ ص)', () {
+    final m = File('lib/screens/mushaf_scroll.dart').readAsStringSync();
+    for (final k in ['_updatePointer', 'مؤشر قراءة الآيات', 'scrollPointerY', 'إخفاء المؤشر', 'onVerticalDragUpdate', "' · الآية '".replaceAll("'", '')]) {
+      expect(m.contains(k), isTrue, reason: k);
+    }
+  });
 }

@@ -809,6 +809,8 @@ if tap_text "القراءة بالتمرير التلقائي" 141-mushaf >/dev/
   sleep 5; shot 141c-autoscroll
   tap_text "تشغيل" 141c-autoscroll >/dev/null; sleep 8; shot 141d-autoscroll-play; alive
   grep -q "أسرع" $OUT/141c-autoscroll.xml && grep -q "أبطأ" $OUT/141c-autoscroll.xml && log "القراءة بالتمرير التلقائي فُتحت وشُغّلت ✓" || { log "شاشة التمرير التلقائي لم تظهر ✗"; FAIL=1; }
+  # أمر المالك (٢٦ ديسمبر ٨:٢٨ ص): مؤشر قراءة الآيات مع التمرير، وفوقه اسم السورة ورقم الآية
+  grep -q "مؤشر قراءة الآيات" $OUT/141c-autoscroll.xml && grep -q "· الآية" $OUT/141c-autoscroll.xml && log "مؤشر قراءة الآيات واسم السورة ورقم الآية ✓" || { log "مؤشر قراءة الآيات لم يظهر ✗"; FAIL=1; }
   tap_text "إيقاف مؤقت" 141d-autoscroll-play >/dev/null; sleep 1; adb shell input keyevent 4; sleep 3; shot 141-mushaf
 else log "زر التمرير التلقائي لم يظهر في شريط المصحف ✗"; FAIL=1; fi
 # أمر المالك (٢٤ ديسمبر ٨:٤٧ ص): زر إخفاء أدوات المصحف وإظهارها
