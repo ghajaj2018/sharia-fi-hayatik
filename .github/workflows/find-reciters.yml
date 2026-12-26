@@ -1,0 +1,32 @@
+# البحث عن قرّاء جدد لهم أوقات آيات في mp3quran (أمر المالك ٢٦ ديسمبر ٩:٣٤ م)
+name: find-reciters
+on:
+  push:
+    paths: [tools/find_reciters.txt, .github/workflows/find-reciters.yml]
+  workflow_dispatch:
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -s "https://mp3quran.net/api/v3/ayat_timing/reads" > reads.json
+          curl -s "https://mp3quran.net/api/v3/reciters?language=ar" > rec.json
+          python3 - <<'PY'
+          import json
+          reads=json.load(open('reads.json')); rec=json.load(open('rec.json'))['reciters']
+          names=[l.strip() for l in open('tools/find_reciters.txt',encoding='utf-8') if l.strip()]
+          print('READS', len(reads))
+          for n in names:
+              print('==', n)
+              for r in reads:
+                  if any(w in json.dumps(r,ensure_ascii=False) for w in n.split('|')):
+                      print('  TIMING', json.dumps(r,ensure_ascii=False))
+              for r in rec:
+                  if any(w in r['name'] for w in n.split('|')):
+                      for m in r['moshaf']:
+                          print('  MOSHAF', r['id'], r['name'], '|', m['id'], m['name'], m['surah_total'], m['server'])
+          PY
+          for f in Abdul_Hadi_Kanakeri Muhammad_Zaki_Daghestani Badr_AlTurki Abdul_Wadood_Haneef Waleed_Shamsan; do
+            echo "EVERYAYAH $f $(curl -s -o /dev/null -w '%{http_code}' -I https://everyayah.com/data/$f/001001.mp3)"
+          done
