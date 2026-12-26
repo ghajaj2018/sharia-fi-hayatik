@@ -114,7 +114,7 @@ void main() {
   test('قسم «التجويد»: كتاب «البداية في علم التجويد» بدل التجويد المصور (أمر المالك ٢٥ ديسمبر ٩:٥٢ م)', () {
     final q = File('lib/screens/quran.dart').readAsStringSync();
     expect(q.contains("'التجويد'"), isTrue);
-    expect(q.contains("'البداية في علم التجويد'"), isTrue);
+    expect(q.contains('البداية في علم التجويد'), isTrue);
     expect(q.contains('أيمن سويد'), isFalse);
     final books = File('assets/books/waheed.json').readAsStringSync();
     expect(books.contains('البداية في علم التجويد'), isTrue);

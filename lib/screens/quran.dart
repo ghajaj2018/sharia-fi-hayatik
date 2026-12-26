@@ -10,7 +10,7 @@ import '../logic/mushaf.dart';
 import 'mushaf.dart';
 import 'recite_check.dart';
 import '../data/tafsir_videos.dart';
-import 'books.dart' show WaheedBook, BookReaderScreen;
+import 'tajweed_boards.dart';
 import 'downloads.dart';
 import '../data/manar.dart';
 import 'quran_search.dart';
@@ -102,10 +102,8 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
       // أمر المالك (٢٥ ديسمبر ٨:٤٦ م ثم ٩:٥٢ م): قسم «التجويد» — كتاب «البداية في علم التجويد» من كتب الشيخ وحيد في التطبيق،
       // «ضعه بدلا من التجويد المصور»
       _QGroup(Icons.graphic_eq_rounded, 0xFF8A4B0F, s.ar ? 'التجويد' : 'Tajweed', [
-        _QSub(s.ar ? 'البداية في علم التجويد' : 'Beginning in Tajweed', () async {
-          final b = (await WaheedBook.all()).firstWhere((x) => x.id == tajweedBookId);
-          if (context.mounted) await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b)));
-        }),
+        // أمر المالك (٢٦ ديسمبر ٧:٠٨ ص): الكتاب مصوَّراً بلوحات ملوّنة، ومعه الكتاب كما هو
+        _QSub(s.ar ? 'البداية في علم التجويد (مصوَّر)' : 'Beginning in Tajweed (illustrated)', () => go(context, const TajweedBoardsScreen())),
       ]),
       // أمر المالك (٩ ديسمبر ١١:٣٠ ص): السور خلف أيقونة؛ وتظهر هنا فقط نتائج البحث باسم السورة
       if (nq.isNotEmpty) SectionTitle(s.ar ? 'سور القرآن الكريم' : 'Surahs'),

@@ -785,6 +785,16 @@ if need "سمّعني وصحّح لي" 140-quran; then
   grep -q "ابدأ التسميع" $OUT/140b-recite.xml && grep -q "إخفاء الآيات" $OUT/140b-recite.xml && log "«سمّعني وصحّح لي» فُتحت ✓" || { log "«سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; }
   adb shell input keyevent 4; sleep 3; for k in 1 2 3; do adb shell input swipe 540 700 540 1700 300; sleep 1; done; shot 140-quran
 else log "أيقونة «سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; fi
+# أمر المالك (٢٦ ديسمبر): «البداية في علم التجويد» مصوَّراً في قسم «التجويد» آخر قائمة القرآن
+if need "البداية في علم التجويد (مصوَّر)" 140-quran; then
+  sleep 3; shot 140c-tajweed
+  grep -q "مخارج الحروف" $OUT/140c-tajweed.xml && grep -q "الوقف والابتداء" $OUT/140c-tajweed.xml && log "«البداية في علم التجويد» مصوَّراً: الأبواب الاثنا عشر ✓" || { log "أبواب التجويد المصوَّر لم تظهر ✗"; FAIL=1; }
+  tap_text "النون الساكنة والتنوين" 140c-tajweed >/dev/null; sleep 4; shot 140d-tajweed-board
+  grep -q "اللوحة 2" $OUT/140d-tajweed-board.xml && grep -q "مشاركة اللوحة" $OUT/140d-tajweed-board.xml && log "لوحة الباب الثالث تُفتح ولها لوحتان ✓" || { log "لوحة الباب الثالث لم تُفتح ✗"; FAIL=1; }
+  tap_text "اللوحة 2" 140d-tajweed-board >/dev/null; sleep 3; shot 140e-tajweed-board2; alive
+  adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 3
+  for k in 1 2 3 4 5; do adb shell input swipe 540 700 540 1900 300; sleep 1; done; shot 140-quran
+else log "«البداية في علم التجويد (مصوَّر)» لم يظهر ✗"; FAIL=1; fi
 need "اقرأ في المصحف" 140-quran; sleep 8; shot 141-mushaf
 # أمر المالك (٢٣ ديسمبر): المصحف أفقياً — صورة للتحقق بالعين، ثم العودة إلى الوضع الرأسي
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 141b-mushaf-landscape; alive
