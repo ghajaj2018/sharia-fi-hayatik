@@ -494,6 +494,8 @@
 - (٦:٥١ ص) «اريد مثل الذي عمل شات جي بي تي بالضبظ» (شكل صورتيه نفسه، مع تصحيح الأخطاء على نص الكتاب).
 - (٦:٥٦ ص) على اللوحتين المصحّحتين: «تمام هذا ما اريد في كل كتاب البداية في التجويد يكون مصور بهذا الشكل». (لوحات بشكل صور شات جي بي تي، ونص الكتاب حرفاً حرفاً، تُعرض على المالك ثم تُوضع في قسم التجويد.)
 - (٧:٠٨ ص) على لوحات «البداية في علم التجويد»: «ممتاز وجميل». وأرسل مواقع الشيخ وحيد الرسمية: فيسبوك https://www.facebook.com/Wahidbaly ، تويتر https://twitter.com/wahidbaly ، انستجرام https://www.instagram.com/wahidbaly ، اليوتيوب https://www.youtube.com/c/wahidbaly ، تليجرام https://t.me/wahidbaly ، الاسك https://ask.fm/waheedbaly ، ساوند كلاود https://m.soundcloud.com/wahidbaly ، جوجل بلس https://plus.google.com/101452236810123161731 ، البث المباشر https://mixlr.com/wahidbaly
+- (٧:١٠ ص) «ممتاز وجميل موافق على اللوحات وضعها في قسم التجويد».
+- (٧:١٠ ص) روابط الشيخ وحيد الرسمية (أرسلها الشيخ): فيسبوك https://www.facebook.com/Wahidbaly ، تويتر https://twitter.com/wahidbaly ، انستجرام https://www.instagram.com/wahidbaly ، اليوتيوب https://www.youtube.com/c/wahidbaly ، تليجرام https://t.me/wahidbaly ، الاسك https://ask.fm/waheedbaly ، ساوند كلاود https://m.soundcloud.com/wahidbaly ، جوجل بلس https://plus.google.com/101452236810123161731 ، البث المباشر https://mixlr.com/wahidbaly . (أيقونة قنوات الشيخ: صورة مقترحة أولاً.)
 
 ---
 ## ملخّص التسليم للمحادثة الجديدة (١٠ ديسمبر ٢٠٢٦ صباحاً)
