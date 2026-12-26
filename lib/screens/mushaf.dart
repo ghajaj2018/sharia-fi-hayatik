@@ -498,11 +498,11 @@ class _MushafScreenState extends State<MushafScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: f,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          // أمر المالك (٢٧ ديسمبر ١:٤٤ ص بالصورة المعتمدة): لوحة أصغر، والأيقونتان صغيرتان على جانبي «أقرأ بنفسي / أستمع لقارئ»
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            CircleAvatar(radius: 21, backgroundColor: const Color(Brand.gold), child: Icon(i, color: MushafColors.blueDeep)),
-            const SizedBox(height: 2),
-            Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+            CircleAvatar(radius: 15, backgroundColor: const Color(Brand.gold), child: Icon(i, size: 18, color: MushafColors.blueDeep)),
+            Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 10.5, height: 1.2)),
           ]),
         ),
       );
@@ -513,12 +513,16 @@ class _MushafScreenState extends State<MushafScreen> {
       color: MushafColors.blueDeep,
       child: SafeArea(
         top: false,
-        child: !_tools(s)
+        // الإظهار والإخفاء بحركة ناعمة (زر «إخفاء الأدوات»، ولمس الصفحة يُخفي الشريطين ويُظهرهما)
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          alignment: Alignment.bottomCenter,
+          child: !_tools(s)
             ? _toolsHandle(s, false)
             : Column(mainAxisSize: MainAxisSize.min, children: [
           _toolsHandle(s, true),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
             // أمر المالك (١٨ ديسمبر ٥:٣٣ م): «التالي على اليمين والسابق في اليسار»، والسهم يشير إلى جهته.
             // الصف مرسوم من اليسار لليمين في اللغتين حتى لا تنقلب الأسهم مع العربية.
             child: Directionality(
@@ -541,18 +545,24 @@ class _MushafScreenState extends State<MushafScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 0),
             child: Row(children: [
+              _labeled(Icons.menu_book_rounded, s.ar ? 'التفسير' : 'Tafsir', _openTafsir),
+              const SizedBox(width: 6),
               Expanded(child: SegmentedButton<String>(
+              showSelectedIcon: false,
               style: SegmentedButton.styleFrom(
+                visualDensity: const VisualDensity(vertical: -3),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 foregroundColor: Colors.white,
                 selectedForegroundColor: MushafColors.blueDeep,
                 selectedBackgroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white70),
               ),
               segments: [
-                ButtonSegment(value: 'read', icon: const Icon(Icons.chrome_reader_mode_outlined), label: Text(s.t('mRead'))),
-                ButtonSegment(value: 'listen', icon: const Icon(Icons.headphones), label: Text(s.t('mListen'))),
+                ButtonSegment(value: 'read', label: Text(s.t('mRead'))),
+                ButtonSegment(value: 'listen', label: Text(s.t('mListen'))),
               ],
               selected: {s.mushafMode},
               onSelectionChanged: (v) {
@@ -560,21 +570,16 @@ class _MushafScreenState extends State<MushafScreen> {
                 s.setMushafMode(v.first);
               },
               )),
-            ]),
-          ),
-          // أمر المالك (٢٥ ديسمبر، الصورة المعتمدة): الأيقونات صف منظّم، وتحت كل أيقونة اسمها
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              _labeled(Icons.menu_book_rounded, s.ar ? 'التفسير' : 'Tafsir', _openTafsir),
+              const SizedBox(width: 6),
               Builder(builder: (c) => _labeled(Icons.menu_rounded, s.ar ? 'القائمة' : 'Menu', () => Scaffold.of(c).openDrawer())),
             ]),
           ),
           if (s.mushafMode == 'listen')
           Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
           child: Row(children: [
             IconButton.filled(
+              visualDensity: VisualDensity.compact,
               tooltip: s.t(on || _audioLoading ? 'stop' : 'listenPage'),
               style: IconButton.styleFrom(backgroundColor: Colors.white),
               onPressed: () => on || _audioLoading ? _stop() : _playFrom(_page, _selected),
@@ -605,6 +610,7 @@ class _MushafScreenState extends State<MushafScreen> {
           ]),
           ),
         ]),
+        ),
       ),
     );
   }

@@ -29,4 +29,11 @@ void main() {
     final d = File('lib/logic/downloads.dart').readAsStringSync();
     expect(d.contains('if (r.hasSurah(s))'), isTrue);
   });
+
+  test('لوحة أدوات المصحف المصغّرة (أمر المالك ٢٧ ديسمبر ١:٤٤ ص)', () {
+    final m = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect(m.contains('radius: 15, backgroundColor: const Color(Brand.gold)'), isTrue);
+    expect(m.contains('AnimatedSize('), isTrue);
+    expect(m.contains('الأيقونات صف منظّم'), isFalse);
+  });
 }
