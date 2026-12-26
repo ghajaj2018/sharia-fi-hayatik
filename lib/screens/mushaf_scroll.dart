@@ -264,7 +264,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                   ),
                   if (_cur != null)
                     Positioned(
-                      top: _lineY * c.maxHeight - 60,
+                      top: 8, // أعلى الشاشة حتى لا يغطي الآية المظلَّلة
                       left: 0,
                       right: 0,
                       child: IgnorePointer(
