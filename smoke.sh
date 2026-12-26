@@ -789,7 +789,11 @@ gshot; need "القرآن الكريم" g0; sleep 3; shot 140-quran
 # خصائص ترتيل (أمر المالك ٢٤ ديسمبر): «سمّعني وصحّح لي»
 if need "سمّعني وصحّح لي" 140-quran; then
   sleep 5; shot 140b-recite
-  grep -q "ابدأ التسميع" $OUT/140b-recite.xml && grep -q "إخفاء الآيات" $OUT/140b-recite.xml && log "«سمّعني وصحّح لي» فُتحت ✓" || { log "«سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; }
+  grep -q "إخفاء الآيات" $OUT/140b-recite.xml && log "«سمّعني وصحّح لي» فُتحت ✓" || { log "«سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; }
+  # أمر المالك (٢٦ ديسمبر ٩:٣٤ م): القارئ الذي يصحّح عند الخطأ
+  grep -q "القارئ الذي يصحّح لك" $OUT/140b-recite.xml && grep -q "عند الخطأ: يتوقف ويُسمِعني الآية صحيحة" $OUT/140b-recite.xml && log "اختيار القارئ الذي يصحّح والتصحيح بالصوت ✓" || { log "اختيار القارئ الذي يصحّح لم يظهر ✗"; FAIL=1; }
+  grep -q "ابدأ التسميع" $OUT/140b-recite.xml || { adb shell input swipe 540 1700 540 900 400; sleep 2; shot 140b2-recite; }
+  grep -q "ابدأ التسميع" $OUT/140b-recite.xml $OUT/140b2-recite.xml 2>/dev/null && log "زر الميكروفون «ابدأ التسميع» ✓" || { log "زر الميكروفون لم يظهر ✗"; FAIL=1; }
   adb shell input keyevent 4; sleep 3; for k in 1 2 3; do adb shell input swipe 540 700 540 1700 300; sleep 1; done; shot 140-quran
 else log "أيقونة «سمّعني وصحّح لي» لم تظهر ✗"; FAIL=1; fi
 # أمر المالك (٢٦ ديسمبر): «البداية في علم التجويد» مصوَّراً في قسم «التجويد» آخر قائمة القرآن

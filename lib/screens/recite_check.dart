@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/quran_remote.dart';
 import '../logic/native.dart';
 import '../logic/recite_check.dart';
+import '../logic/recitation.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
@@ -18,6 +19,8 @@ String speechStateText(String st) => switch (st) {
       'nonet' => 'التصحيح يحتاج اتصالاً بالإنترنت. اتصل ثم اضغط الميكروفون.',
       'noperm' => 'اسمح للتطبيق باستعمال الميكروفون ثم أعد المحاولة.',
       'nosvc' => 'هاتفك ليس فيه خدمة التعرّف على الكلام من جوجل.',
+      'fix' => 'استمع إلى الصواب…',
+      'fixdone' => 'اضغط الميكروفون وأكمل من حيث توقفت',
       _ => 'اضغط الميكروفون وابدأ القراءة',
     };
 
@@ -35,16 +38,29 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
   String _state = '';
   ReciteChecker? _ck;
   int? _peek; // الآية المكشوفة مؤقتاً
+  // أمر المالك (٢٦ ديسمبر ٩:٣٤ م): «واضف الى سمعني وصحح لي عند الخطأ يصحح له يختار احد القراء مثل محمود خليل الحصري او اي قارئ»
+  String _fixBy = 'husary'; // القارئ الذي يُسمِع الصواب
+  bool _voiceFix = true; // يتوقف عند الخطأ ويُسمِع الآية صحيحة
+  int _seen = 0; // عدد الأخطاء التي صُحّحت بالصوت
+  int? _fixAyah; // الآية التي يُسمَع صوابها الآن
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pickSurah(_surah));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final p = AppScope.of(context).prefs;
+      setState(() {
+        _fixBy = p.getString('recite_fix_by') ?? 'husary';
+        _voiceFix = p.getBool('recite_voice_fix') ?? true;
+      });
+      _pickSurah(_surah);
+    });
   }
 
   @override
   void dispose() {
     if (_listening) NativeBridge.speechStop();
+    if (_fixAyah != null) Recitation.instance.stop();
     super.dispose();
   }
 
@@ -70,6 +86,8 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
       _ck = ReciteChecker(reciteWords(ayat));
       _finished = false;
       _peek = null;
+      _seen = 0;
+      _fixAyah = null;
     });
   }
 
@@ -81,9 +99,20 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
       return;
     }
     if (_finished || _ck!.done) await _load();
+    if (_fixAyah != null) {
+      await Recitation.instance.stop();
+      _fixAyah = null;
+    }
+    _ck!.newSession();
     final ok = await NativeBridge.speechStart((t, fin) {
-      if (!mounted || _ck == null) return;
+      if (!mounted || _ck == null || _fixAyah != null) return; // بعد التوقف للتصحيح لا يُعتدّ بما يصل متأخراً
       setState(() => _ck!.hear(t, fin));
+      final m = _ck!.mistakes;
+      if (_voiceFix && m.length > _seen) {
+        _seen = m.length;
+        _fixNow(m.last.ayah);
+        return;
+      }
       if (_ck!.done) _stop();
     }, (st) {
       if (!mounted) return;
@@ -112,6 +141,26 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
       _finished = true;
       _state = '';
     });
+  }
+
+  /// يوقف الاستماع ويُسمِع الآية التي وقع فيها الخطأ بصوت القارئ المختار، ثم يُكمل القارئ من حيث توقف
+  Future<void> _fixNow(int ayah) async {
+    await NativeBridge.speechStop();
+    if (!mounted) return;
+    setState(() {
+      _listening = false;
+      _fixAyah = ayah;
+      _state = 'fix';
+    });
+    await Recitation.instance.playRefs(reciterById(_fixBy), [(_surah, ayah)], onDone: () {
+      if (mounted) setState(() => _state = 'fixdone');
+    });
+  }
+
+  /// زر «استمع للصواب» بجانب كل خطأ في النتيجة
+  Future<void> _hearRight(int ayah) async {
+    setState(() => _fixAyah = ayah);
+    await Recitation.instance.playRefs(reciterById(_fixBy), [(_surah, ayah)]);
   }
 
   void _peekNext() {
@@ -197,7 +246,54 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
         const Spacer(),
         FilterChip(label: const Text('إخفاء الآيات'), selected: _hidden, onSelected: (v) => setState(() => _hidden = v)),
       ]),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(
+          child: DropdownButtonFormField<String>(
+            key: const Key('reciteFixBy'),
+            initialValue: _fixBy,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'القارئ الذي يصحّح لك', border: OutlineInputBorder(), isDense: true),
+            items: [
+              for (final it in reciterMenu(true))
+                DropdownMenuItem(value: it.$1, enabled: !it.$3, child: Text(it.$2, style: it.$3 ? const TextStyle(fontWeight: FontWeight.w800, color: _green) : null)),
+            ],
+            onChanged: _listening
+                ? null
+                : (v) {
+                    if (v == null) return;
+                    setState(() => _fixBy = v);
+                    s.prefs.setString('recite_fix_by', v);
+                  },
+          ),
+        ),
+      ]),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: const Text('عند الخطأ: يتوقف ويُسمِعني الآية صحيحة', style: TextStyle(fontWeight: FontWeight.w700)),
+        value: _voiceFix,
+        onChanged: (v) {
+          setState(() => _voiceFix = v);
+          s.prefs.setBool('recite_voice_fix', v);
+        },
+      ),
+      if (_fixAyah != null && !_finished)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(12), border: Border.all(color: _red)),
+          child: Row(children: [
+            const Icon(Icons.volume_up_rounded, color: _red),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('أخطأت في الآية ${digits(_fixAyah!, true)}: استمع إليها صحيحة بصوت ${reciterById(_fixBy).ar}، ثم اضغط الميكروفون وأكمل.',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            IconButton(tooltip: 'أعد الاستماع', icon: const Icon(Icons.replay_rounded), onPressed: () => _fixNow(_fixAyah!)),
+          ]),
+        ),
+      const SizedBox(height: 4),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: const Color(0xFFFFFDF3), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD9C48A))),
@@ -234,7 +330,10 @@ class _ReciteCheckScreenState extends State<ReciteCheckScreen> {
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: ck.mistakes.isEmpty ? _green : _red)),
               Text('قرأت ${digits(ck.correct, true)} كلمة صحيحة من ${digits(ck.words.length, true)}.'),
               for (final w in ck.mistakes)
-                Text(w.state == WordState.missing ? '• الآية ${digits(w.ayah, true)}: سقطت «${w.shown}»' : '• الآية ${digits(w.ayah, true)}: «${w.shown}» قرأتها «${w.heard}»'),
+                Row(children: [
+                  Expanded(child: Text(w.state == WordState.missing ? '• الآية ${digits(w.ayah, true)}: سقطت «${w.shown}»' : '• الآية ${digits(w.ayah, true)}: «${w.shown}» قرأتها «${w.heard}»')),
+                  IconButton(tooltip: 'استمع للصواب', icon: const Icon(Icons.volume_up_rounded, color: _green), onPressed: () => _hearRight(w.ayah)),
+                ]),
             ]),
           ),
         ),

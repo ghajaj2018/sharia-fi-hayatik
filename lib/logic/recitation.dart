@@ -71,6 +71,10 @@ const reciters = <Reciter>[
   Reciter.timed('arkani', 'عبدالولي الأركاني', 'Abdulwali al-Arkani', 72, 'https://cdn.mp3quran.net/audio/abdulwali-arkani/r1/'),
   Reciter.timed('jalil', 'خالد الجليل', 'Khalid al-Jalil', 20, 'https://cdn.mp3quran.net/audio/khalid-jalil/r1/'),
   Reciter.timed('baleela', 'بندر بليلة', 'Bandar Baleela', 217, 'https://cdn.mp3quran.net/audio/bandar-baleela/r1/'),
+  // أمر المالك (٢٦ ديسمبر ٩:٣٤ م): «اضافة القراء … محمد زكي الداغستاني وبدر التركي وعبدالودود حنيف …» — لهم أوقات آيات كاملة (١١٤ سورة) في mp3quran
+  Reciter.timed('daghistani', 'محمد زكي داغستاني', 'Zaki Daghistani', 33, 'https://cdn.mp3quran.net/audio/zaki-daghistani/r1/'),
+  Reciter.timed('badr_turki', 'بدر التركي', 'Badr al-Turki', 254, 'https://cdn.mp3quran.net/audio/badr-turki/r1/'),
+  Reciter.timed('haneef', 'عبدالودود حنيف', 'Abdulwadood Haneef', 71, 'https://cdn.mp3quran.net/audio/abdulwadood-haneef/r1/'),
   Reciter.timed('abkar', 'إدريس أبكر', 'Idrees Abkar', 12, 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/'),
   Reciter.timed('kalbani', 'عادل الكلباني', 'Adel al-Kalbani', 160, 'https://cdn.mp3quran.net/audio/adel-kalbani/r1/'),
   Reciter.timed('luhaidan', 'محمد اللحيدان', 'Muhammad al-Luhaidan', 107, 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'),

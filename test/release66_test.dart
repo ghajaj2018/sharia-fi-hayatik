@@ -9,4 +9,15 @@ void main() {
     expect(File('assets/tajweed/00_1.jpg').existsSync(), isTrue);
     expect(File('assets/tajweed/00_2.jpg').existsSync(), isTrue);
   });
+
+  test('القرّاء الجدد والتصحيح بصوت القارئ (أمر المالك ٢٦ ديسمبر ٩:٣٤ م)', () {
+    final r = File('lib/logic/recitation.dart').readAsStringSync();
+    for (final k in ["'daghistani'", "'badr_turki'", "'haneef'", 'zaki-daghistani/r1/', 'badr-turki/r1/', 'abdulwadood-haneef/r1/']) {
+      expect(r.contains(k), isTrue, reason: k);
+    }
+    final s = File('lib/screens/recite_check.dart').readAsStringSync();
+    for (final k in ['القارئ الذي يصحّح لك', 'عند الخطأ: يتوقف ويُسمِعني الآية صحيحة', '_fixNow', 'استمع للصواب', "'recite_fix_by'", 'newSession()']) {
+      expect(s.contains(k), isTrue, reason: k);
+    }
+  });
 }

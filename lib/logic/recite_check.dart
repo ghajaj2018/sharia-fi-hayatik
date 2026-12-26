@@ -82,6 +82,9 @@ class ReciteChecker {
   int get correct => words.where((w) => w.state == WordState.correct).length;
   List<ReciteWord> get mistakes => [for (final w in words) if (w.state == WordState.wrong || w.state == WordState.missing) w];
 
+  /// بعد توقف الاستماع للتصحيح بالصوت يبدأ الاستماع من جديد بجملة جديدة
+  void newSession() => _used = 0;
+
   /// [text] ما سُمع في الجملة الجارية؛ [fin] انتهت الجملة. في النتيجة الجزئية تُترك آخر كلمة لأنها قد تتغير.
   void hear(String text, bool fin) {
     final hs = reciteNorm(text).split(' ').where((x) => x.isNotEmpty).toList();
