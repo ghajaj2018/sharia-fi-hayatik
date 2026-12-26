@@ -18,6 +18,7 @@ import 'home.dart' show display, BooksBanner, homeHead, homeGrid;
 import 'quran.dart';
 import 'search.dart';
 import 'settings.dart';
+import 'waheed_channels.dart';
 import 'sunnah.dart';
 import 'adhan_adhkar.dart';
 import 'tasbih.dart';
@@ -95,6 +96,8 @@ class MoreScreen extends StatelessWidget {
         // «البحث عن حديث» انتقل إلى الصفحة الأولى تحت الموسوعة (أمر المالك ٢١ ديسمبر)
         // البطاقات الدعوية مغلقة حتى يصل الخط المعتمد (أمر المالك ٢١ ديسمبر)
         if (cardsEnabled) (Icons.style_rounded, 0xFF11751A, s.ar ? 'بطاقات دعوية' : 'Dawah cards', () => open(const DawahCardsScreen())),
+        // أمر المالك (٢٦ ديسمبر ٧:٥٦ ص): قنوات الشيخ وحيد الرسمية
+        (Icons.podcasts_rounded, 0xFFC9A84A, s.ar ? 'قنوات الشيخ وحيد' : 'Sheikh Waheed channels', () => open(const WaheedChannelsScreen())),
       ]),
       const SizedBox(height: 14),
       homeHead(s.ar ? 'مكتبتي' : 'My library'),

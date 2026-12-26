@@ -5,6 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config.dart';
 import '../logic/downloads.dart';
+import 'waheed_channels.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
 
@@ -117,6 +118,8 @@ class _WaheedBooksScreenState extends State<WaheedBooksScreen> {
       icon: Icons.menu_book_rounded,
       subtitle: '${digits(_books.length, true)} كتاباً · اضغط الكتاب لقراءته، ويُحمَّل مرة واحدة ثم يُقرأ دون إنترنت',
       children: [
+        // أمر المالك (٢٦ ديسمبر ٧:٥٦ ص): زر «قنوات الشيخ» الرسمية
+        const WaheedChannelsButton(),
         SectionTitle('سلسلة البدايات في طلب العلم (${digits(_books.where((b) => b.series != null).length, true)} كتاباً)'),
         _grid([..._books.where((b) => b.series != null)]..sort((a, b) => a.series!.compareTo(b.series!))),
         SectionTitle('كتب أخرى للشيخ'),

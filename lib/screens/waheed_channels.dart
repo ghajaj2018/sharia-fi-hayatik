@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../widgets.dart';
+
+/// قنوات الشيخ وحيد بالي الرسمية — أرسلها الشيخ بنفسه (أمر المالك ٢٦ ديسمبر ٧:١٠ ص، والموافقة على الصورة ٧:٥٦ ص).
+/// «جوجل بلس» لم يُضف لأن جوجل أغلقته نهائياً سنة ٢٠١٩.
+const waheedChannels = <(String, String, IconData, int)>[
+  ('يوتيوب', 'https://www.youtube.com/c/wahidbaly', Icons.smart_display_rounded, 0xFFD32F2F),
+  ('فيسبوك', 'https://www.facebook.com/Wahidbaly', Icons.facebook_rounded, 0xFF1565C0),
+  ('تليجرام', 'https://t.me/wahidbaly', Icons.send_rounded, 0xFF0288D1),
+  ('تويتر (إكس)', 'https://twitter.com/wahidbaly', Icons.alternate_email_rounded, 0xFF111111),
+  ('انستجرام', 'https://www.instagram.com/wahidbaly', Icons.camera_alt_rounded, 0xFFC2185B),
+  ('ساوند كلاود', 'https://m.soundcloud.com/wahidbaly', Icons.cloud_rounded, 0xFFEF6C00),
+  ('البث المباشر', 'https://mixlr.com/wahidbaly', Icons.podcasts_rounded, 0xFF2E7D32),
+  ('اسأل الشيخ (ask.fm)', 'https://ask.fm/waheedbaly', Icons.help_rounded, 0xFF00897B),
+];
+
+class WaheedChannelsScreen extends StatelessWidget {
+  const WaheedChannelsScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return AppPage(
+      title: 'قنوات الشيخ وحيد بالي الرسمية',
+      subtitle: 'أرسلها الشيخ بنفسه · تُفتح في تطبيقها',
+      icon: Icons.podcasts_rounded,
+      children: [
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.55,
+          children: [
+            for (final c in waheedChannels)
+              Material(
+                color: Color(c.$4),
+                borderRadius: BorderRadius.circular(16),
+                elevation: 2,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(c.$3, color: Colors.white, size: 34),
+                      const SizedBox(height: 4),
+                      Text(c.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                      ExcludeSemantics(
+                        child: Text(c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), ''),
+                            textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// زر ذهبي «قنوات الشيخ» (في أعلى صفحة كتب الشيخ)
+class WaheedChannelsButton extends StatelessWidget {
+  const WaheedChannelsButton({super.key});
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC9A84A), foregroundColor: const Color(0xFF1B2A1B)),
+          onPressed: () => go(context, const WaheedChannelsScreen()),
+          icon: const Icon(Icons.podcasts_rounded),
+          label: const Text('قنوات الشيخ', style: TextStyle(fontWeight: FontWeight.w900)),
+        ),
+      );
+}

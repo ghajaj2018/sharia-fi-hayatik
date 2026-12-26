@@ -525,6 +525,11 @@ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.inten
 need "المكتبة" 50-home; sleep 3; shot 50b-library
 need "سلسلة البدايات" 50b-library; sleep 4; alive; shot 51-books
 grep -q "البداية في العقيدة" $OUT/51-books.xml && log "قائمة كتب الشيخ وحيد بالي بأغلفتها ✓" || { log "قائمة الكتب لم تظهر ✗"; FAIL=1; }
+# أمر المالك (٢٦ ديسمبر ٧:٥٦ ص): زر «قنوات الشيخ» يفتح قنواته الرسمية
+grep -q "قنوات الشيخ" $OUT/51-books.xml && log "زر «قنوات الشيخ» في صفحة كتب الشيخ ✓" || { log "زر «قنوات الشيخ» لم يظهر ✗"; FAIL=1; }
+tap_text "قنوات الشيخ" 51-books >/dev/null; sleep 3; alive; shot 51c-channels
+grep -q "يوتيوب" $OUT/51c-channels.xml && grep -q "البث المباشر" $OUT/51c-channels.xml && log "صفحة قنوات الشيخ وحيد الرسمية ✓" || { log "صفحة قنوات الشيخ لم تُفتح ✗"; FAIL=1; }
+adb shell input keyevent 4; sleep 2; shot 51-books
 need "صحيح الأذكار" 51-books; k=0; RES=""
 until [ -n "$RES" ] || [ $k -ge 30 ]; do sleep 2; shot 52-book; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/52-book.xml | head -1); k=$((k+1)); done
 [ -n "$RES" ] && log "كتاب «صحيح الأذكار» (مضمّن في التطبيق) فُتح بعد $((k*2)) ثانية تقريباً دون تحميل: $RES ✓" || { log "الكتاب لم يُفتح ✗"; FAIL=1; }
