@@ -5,6 +5,7 @@ void main() {
   test('قنوات الشيخ وحيد الرسمية (أمر المالك ٢٦ ديسمبر ٧:٥٦ ص)', () {
     final c = File('lib/screens/waheed_channels.dart').readAsStringSync();
     for (final u in [
+      'https://wahedbaly.com/',
       'https://www.youtube.com/c/wahidbaly',
       'https://www.facebook.com/Wahidbaly',
       'https://t.me/wahidbaly',

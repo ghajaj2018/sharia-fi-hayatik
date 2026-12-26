@@ -5,6 +5,8 @@ import '../widgets.dart';
 /// قنوات الشيخ وحيد بالي الرسمية — أرسلها الشيخ بنفسه (أمر المالك ٢٦ ديسمبر ٧:١٠ ص، والموافقة على الصورة ٧:٥٦ ص).
 /// «جوجل بلس» لم يُضف لأن جوجل أغلقته نهائياً سنة ٢٠١٩.
 const waheedChannels = <(String, String, IconData, int)>[
+  // أمر المالك (٢٦ ديسمبر ١٠:٢٧ ص): «https://wahedbaly.com/ موقع الشيخ وحيد على Google»
+  ('الموقع الرسمي', 'https://wahedbaly.com/', Icons.language_rounded, 0xFF0E5A32),
   ('يوتيوب', 'https://www.youtube.com/c/wahidbaly', Icons.smart_display_rounded, 0xFFD32F2F),
   ('فيسبوك', 'https://www.facebook.com/Wahidbaly', Icons.facebook_rounded, 0xFF1565C0),
   ('تليجرام', 'https://t.me/wahidbaly', Icons.send_rounded, 0xFF0288D1),
