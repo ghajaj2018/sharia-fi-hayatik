@@ -328,5 +328,16 @@
   "ar_done": "قسم «التجويد» في قائمة القرآن، وفيه كتاب «البداية في علم التجويد» من كتب الشيخ وحيد في التطبيق (بدل التجويد المصور حتى يصل إذن ناشره). وسجل التوثيق صار مرتّباً يوماً بيوم: أوامر المالك بنصّها ثم ما نُفّذ، مع فهرس الإصدارات.",
   "en_order": "Tajweed section",
   "en_done": "A “Tajweed” section in the Quran menu with the book “Al-Bidaya fi ‘Ilm at-Tajweed” from Sheikh Waheed’s books already in the app (instead of the Illustrated Tajweed until its publisher gives permission). The documentation record is now organised day by day: the owner’s orders word for word, then what was done, with a version index."
+ },
+ {
+  "date": [
+   12,
+   26
+  ],
+  "version": 65,
+  "ar_order": "أوامر المالك ٢٦ ديسمبر: لوحات «البداية في علم التجويد» المصوّرة في قسم التجويد، وقنوات الشيخ وحيد الرسمية، و«اريد مع التمرير مؤشر قراءة الآيات»، و«اجعل الشريط شفاف من اجل ان القارئ يرى الآية».",
+  "ar_done": "<b>في الاختبار (الإصدار ٦٥):</b> ١٥ لوحة مصوّرة لأبواب «البداية في علم التجويد» في قائمة القرآن ← التجويد. زر «قنوات الشيخ» (يوتيوب، فيسبوك، تيليجرام، تويتر، إنستغرام، ساوند كلاود، البث المباشر، آسك) في صفحة كتب الشيخ وفي «المزيد». مؤشر قراءة الآيات في التمرير التلقائي: شريط ذهبي شفاف يُسحب لأعلى وأسفل، وفوقه اسم السورة ورقم الآية، ويُخفى ويُظهر من زر «المؤشر».",
+  "en_order": "Owner orders 26 Dec: illustrated Tajweed boards, Sheikh Waheed's official channels, an ayah reading pointer with auto-scroll, made transparent.",
+  "en_done": "<b>In testing (v65):</b> 15 Tajweed boards; «Sheikh's channels» button; draggable transparent ayah pointer showing surah and ayah number, with a show/hide button."
  }
 ]
