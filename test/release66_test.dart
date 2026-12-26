@@ -4,8 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('لوحتا خلاصة الكتاب في صفحة التجويد المصوَّر (أمر المالك ٢٦ ديسمبر ٥:٠٥ م)', () {
     final s = File('lib/screens/tajweed_boards.dart').readAsStringSync();
-    expect(s.contains("['00_1', '00_2']"), isTrue);
-    expect(s.contains('خلاصة الكتاب مصوَّرة (لوحتان)'), isTrue);
+    expect(s.contains("['g02', '00_1', '00_2']"), isTrue);
+    expect(s.contains('خلاصة الكتاب مصوَّرة (٣ لوحات)'), isTrue);
+    // لوحات جيمني أول كل باب (أمر المالك ٢٧ ديسمبر ٢:٢٥ ص)
+    for (final g in ['g03', 'g04', 'g05', 'g06', 'g07', 'g08', 'g09', 'g10', 'g11', 'g12']) {
+      expect(File('assets/tajweed/$g.jpg').existsSync(), isTrue, reason: g);
+      expect(s.contains("'$g'"), isTrue, reason: g);
+    }
     expect(File('assets/tajweed/00_1.jpg').existsSync(), isTrue);
     expect(File('assets/tajweed/00_2.jpg').existsSync(), isTrue);
   });
