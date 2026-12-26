@@ -404,15 +404,7 @@ class _DawahCardScreenState extends State<DawahCardScreen> {
     );
   }
 
-  Widget _strip(double h, List<Widget> items) => SizedBox(
-        height: h,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 6),
-          itemBuilder: (_, i) => Center(child: items[i]),
-        ),
-      );
+  Widget _strip(double h, List<Widget> items) => ArrowStrip(key: ValueKey(_tool), height: h, items: items);
 
   Widget _panel() {
     switch (_tool) {
@@ -718,5 +710,101 @@ class DawahCard extends StatelessWidget {
       size -= 1;
     }
     return lo;
+  }
+}
+
+
+/// شريط اختيارات أفقي بسهمين يميناً ويساراً (أمر المالك ٢٦ ديسمبر ١١:٠٥ ص بصورة محرر البطاقة:
+/// «اريد ان تضع سهم الى اليمين وسهم الى اليسار لكي يعلم المستخدم بأن فيه خطوط او الوان او براويز غير ظاهر فيسحبها لتظهر امامه»).
+/// السهم يبهت إذا لم يبقَ شيء في جهته، ولمسه يحرّك الشريط، والسحب بالإصبع يعمل كما هو.
+class ArrowStrip extends StatefulWidget {
+  final double height;
+  final List<Widget> items;
+  const ArrowStrip({super.key, required this.height, required this.items});
+  @override
+  State<ArrowStrip> createState() => _ArrowStripState();
+}
+
+class _ArrowStripState extends State<ArrowStrip> {
+  final _sc = ScrollController();
+  bool _start = false, _end = false; // هل بقي شيء مخفي في البداية / النهاية
+
+  void _check() {
+    if (!_sc.hasClients || !mounted) return;
+    final p = _sc.position;
+    final s = p.pixels > p.minScrollExtent + 2, e = p.pixels < p.maxScrollExtent - 2;
+    if (s != _start || e != _end) setState(() {
+      _start = s;
+      _end = e;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sc.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  void _go(bool forward) {
+    if (!_sc.hasClients) return;
+    final p = _sc.position;
+    final d = p.viewportDimension * .7;
+    _sc.animateTo((p.pixels + (forward ? d : -d)).clamp(p.minScrollExtent, p.maxScrollExtent),
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  }
+
+  Widget _arrow(IconData icon, bool on, bool forward, String label) => Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: on ? () => _go(forward) : null,
+          child: AnimatedOpacity(
+            opacity: on ? 1 : .25,
+            duration: const Duration(milliseconds: 200),
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: const BoxDecoration(color: Color(0xFF14721C), shape: BoxShape.circle),
+              child: Icon(icon, color: Colors.white, size: 24),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    // الواجهة من اليمين لليسار: بداية الشريط في اليمين، فالسهم الأيمن يرجع والأيسر يتقدّم
+    return SizedBox(
+      height: widget.height,
+      child: Row(children: [
+        _arrow(Icons.chevron_right_rounded, _start, false, 'السابق'),
+        const SizedBox(width: 4),
+        Expanded(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _check();
+              return false;
+            },
+            child: ListView.separated(
+              controller: _sc,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (_, i) => Center(child: widget.items[i]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        _arrow(Icons.chevron_left_rounded, _end, true, 'التالي'),
+      ]),
+    );
   }
 }

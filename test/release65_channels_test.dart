@@ -28,4 +28,10 @@ void main() {
       expect(m.contains(k), isTrue, reason: k);
     }
   });
+  test('سهمان على طرفي شريط الخطوط والألوان والبراويز (أمر المالك ٢٦ ديسمبر ١١:٠٥ ص)', () {
+    final m = File('lib/screens/dawah_cards.dart').readAsStringSync();
+    for (final k in ['class ArrowStrip', 'chevron_right_rounded', 'chevron_left_rounded', "'التالي'", "'السابق'", 'ArrowStrip(key: ValueKey(_tool)']) {
+      expect(m.contains(k), isTrue, reason: k);
+    }
+  });
 }

@@ -586,6 +586,8 @@ grep -q "الأميري" $OUT/49e-card-tools.xml && log "البطاقة: «ال�
 tap_text "الرقعة" 49e-card-tools >/dev/null; sleep 2
 tap_text "البرواز" 49e-card-tools >/dev/null; sleep 2; shot 49e-card-frames
 grep -q "برواز " $OUT/49e-card-frames.xml && ! grep -q "الأميري" $OUT/49e-card-frames.xml && log "البطاقة: «البرواز» يُظهر البراويز وحدها ويُخفي الخطوط ✓" || { log "البراويز لم تظهر وحدها ✗"; FAIL=1; }
+# أمر المالك (٢٦ ديسمبر ١١:٠٥ ص): سهمان على طرفي الشريط ليعلم المستخدم أن فيه المزيد
+grep -q "التالي" $OUT/49e-card-frames.xml && grep -q "السابق" $OUT/49e-card-frames.xml && log "سهما «السابق» و«التالي» على طرفي شريط البراويز ✓" || { log "سهما الشريط لم يظهرا ✗"; FAIL=1; }
 # نسحب سطر البراويز حتى «العثماني الأزرق»
 Y=$(grep -o 'content-desc="برواز [^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' $OUT/49e-card-frames.xml | head -1 | sed 's/.*\]\[[0-9]*,\([0-9]*\)\]"$/\1/'); Y=$(( ${Y:-1500} - 60 ))
 for i in 1 2 3 4 5 6 7 8; do grep -q "العثماني الأزرق" $OUT/49e-card-frames.xml && break; adb shell input swipe 200 $Y 900 $Y 300; sleep 1; shot 49e-card-frames; done
