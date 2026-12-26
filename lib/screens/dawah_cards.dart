@@ -785,7 +785,8 @@ class _ArrowStripState extends State<ArrowStrip> {
     return SizedBox(
       height: widget.height,
       child: Row(children: [
-        _arrow(Icons.chevron_right_rounded, _start, false, 'السابق'),
+        // في الواجهة العربية يقلب فلاتر هذه الأيقونات تلقائياً، فـchevron_left يظهر متجهاً لليمين
+        _arrow(Icons.chevron_left_rounded, _start, false, 'السابق'),
         const SizedBox(width: 4),
         Expanded(
           child: NotificationListener<ScrollMetricsNotification>(
@@ -803,7 +804,7 @@ class _ArrowStripState extends State<ArrowStrip> {
           ),
         ),
         const SizedBox(width: 4),
-        _arrow(Icons.chevron_left_rounded, _end, true, 'التالي'),
+        _arrow(Icons.chevron_right_rounded, _end, true, 'التالي'),
       ]),
     );
   }
