@@ -35,6 +35,9 @@ const tajweedChapters = [
   TajweedChapter(12, 'الوقف والابتداء', 0xFF455A64, ['12_1']),
 ];
 
+/// أمر المالك (٢٦ ديسمبر ٥:٠٥ م): لوحتا الخلاصة اللتان صنعهما بشات جي بي تي، بعد تصحيح نصهما على الكتاب
+const tajweedSummary = TajweedChapter(0, 'خلاصة الكتاب مصوَّرة', 0xFFB8862E, ['00_1', '00_2']);
+
 const _ord = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'];
 
 /// صفحة الكتاب المصوَّر: اثنا عشر باباً، ثم «الكتاب كما هو»
@@ -48,6 +51,14 @@ class TajweedBoardsScreen extends StatelessWidget {
         padding: EdgeInsets.only(bottom: 8),
         child: Text('مصوَّراً · إعداد زكريا بن يحيى بن زكريا · بتقديم الشيخ وحيد بالي', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black54)),
       ),
+      FilledButton.icon(
+        key: const Key('tajweedSummary'),
+        style: FilledButton.styleFrom(backgroundColor: Color(tajweedSummary.color), minimumSize: const Size.fromHeight(52)),
+        icon: const Icon(Icons.auto_awesome_mosaic_rounded),
+        label: const Text('خلاصة الكتاب مصوَّرة (لوحتان)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TajweedBoardScreen(ch: tajweedSummary))),
+      ),
+      const SizedBox(height: 10),
       LayoutBuilder(builder: (c, box) {
         final w = (box.maxWidth - 16) / 3;
         return Wrap(spacing: 8, runSpacing: 8, children: [
@@ -133,7 +144,7 @@ class _TajweedBoardScreenState extends State<TajweedBoardScreen> {
       appBar: AppBar(
         backgroundColor: Color(ch.color),
         foregroundColor: Colors.white,
-        title: Text('الباب ${_ord[ch.n]}: ${ch.title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        title: Text(ch.n == 0 ? ch.title : 'الباب ${_ord[ch.n]}: ${ch.title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         actions: [
           IconButton(tooltip: 'حفظ اللوحة', icon: const Icon(Icons.download_rounded), onPressed: _busy ? null : () => _act(false)),
           IconButton(tooltip: 'مشاركة اللوحة', icon: const Icon(Icons.share_rounded), onPressed: _busy ? null : () => _act(true)),

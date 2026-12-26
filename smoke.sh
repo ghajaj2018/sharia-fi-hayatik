@@ -796,6 +796,7 @@ else log "أيقونة «سمّعني وصحّح لي» لم تظهر ✗"; FAIL
 if need "البداية في علم التجويد (مصوَّر)" 140-quran; then
   sleep 3; shot 140c-tajweed
   grep -q "مخارج الحروف" $OUT/140c-tajweed.xml && grep -q "الوقف والابتداء" $OUT/140c-tajweed.xml && log "«البداية في علم التجويد» مصوَّراً: الأبواب الاثنا عشر ✓" || { log "أبواب التجويد المصوَّر لم تظهر ✗"; FAIL=1; }
+  grep -q "خلاصة الكتاب مصوَّرة" $OUT/140c-tajweed.xml && log "زر «خلاصة الكتاب مصوَّرة (لوحتان)» ✓" || { log "زر خلاصة الكتاب لم يظهر ✗"; FAIL=1; }
   tap_text "النون الساكنة والتنوين" 140c-tajweed >/dev/null; sleep 4; shot 140d-tajweed-board
   grep -q "اللوحة 2" $OUT/140d-tajweed-board.xml && grep -q "مشاركة اللوحة" $OUT/140d-tajweed-board.xml && log "لوحة الباب الثالث تُفتح ولها لوحتان ✓" || { log "لوحة الباب الثالث لم تُفتح ✗"; FAIL=1; }
   tap_text "اللوحة 2" 140d-tajweed-board >/dev/null; sleep 3; shot 140e-tajweed-board2; alive
