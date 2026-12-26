@@ -20,4 +20,13 @@ void main() {
       expect(s.contains(k), isTrue, reason: k);
     }
   });
+
+  test('الوليد الشمسان: ٧١ سورة، والباقي بصوت الحصري (أمر المالك ٢٦ ديسمبر ١٠:٢٦ م)', () {
+    final r = File('lib/logic/recitation.dart').readAsStringSync();
+    expect(r.contains("'shamsan'"), isTrue);
+    expect(r.contains('waleed-shamsan/r1/'), isTrue);
+    expect(r.contains('reciterFor(r, x.\$1)'), isTrue);
+    final d = File('lib/logic/downloads.dart').readAsStringSync();
+    expect(d.contains('if (r.hasSurah(s))'), isTrue);
+  });
 }

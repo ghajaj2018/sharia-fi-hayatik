@@ -23,9 +23,12 @@ class Reciter {
   /// [read] رقم القارئ في ayat_timing، و[server] مجلد سوره (ينتهي بـ /).
   final int? read;
   final String? server;
-  const Reciter(this.id, this.ar, this.en, this.folder, [this.style = RecStyle.murattal]) : read = null, server = null;
-  const Reciter.timed(this.id, this.ar, this.en, this.read, String this.server, [this.style = RecStyle.murattal]) : folder = 'mp3quran_$read';
+  /// السور المتاحة إن لم يكمل القارئ المصحف (null = كامل)
+  final List<int>? only;
+  const Reciter(this.id, this.ar, this.en, this.folder, [this.style = RecStyle.murattal]) : read = null, server = null, only = null;
+  const Reciter.timed(this.id, this.ar, this.en, this.read, String this.server, [this.style = RecStyle.murattal, this.only]) : folder = 'mp3quran_$read';
   bool get timed => read != null;
+  bool hasSurah(int s) => only == null || only!.contains(s);
 }
 
 /// كل قارئ هنا تأكدنا (tools/reciter_candidates.txt وفحص check-reciters) أن له تسجيلاً كاملاً آيةً آيةً.
@@ -75,6 +78,8 @@ const reciters = <Reciter>[
   Reciter.timed('daghistani', 'محمد زكي داغستاني', 'Zaki Daghistani', 33, 'https://cdn.mp3quran.net/audio/zaki-daghistani/r1/'),
   Reciter.timed('badr_turki', 'بدر التركي', 'Badr al-Turki', 254, 'https://cdn.mp3quran.net/audio/badr-turki/r1/'),
   Reciter.timed('haneef', 'عبدالودود حنيف', 'Abdulwadood Haneef', 71, 'https://cdn.mp3quran.net/audio/abdulwadood-haneef/r1/'),
+  // أمر المالك (٢٦ ديسمبر ١٠:٢٦ م): «نزل وليد شمسان حتى لو ما اكمل القران كله» — له أوقات آيات لـ٧١ سورة، وبقية السور بصوت الحصري
+  Reciter.timed('shamsan', 'الوليد الشمسان (٧١ سورة)', 'Al-Waleed ash-Shamsan (71 surahs)', 10910, 'https://cdn.mp3quran.net/audio/waleed-shamsan/r1/', RecStyle.murattal, shamsanSurahs),
   Reciter.timed('abkar', 'إدريس أبكر', 'Idrees Abkar', 12, 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/'),
   Reciter.timed('kalbani', 'عادل الكلباني', 'Adel al-Kalbani', 160, 'https://cdn.mp3quran.net/audio/adel-kalbani/r1/'),
   Reciter.timed('luhaidan', 'محمد اللحيدان', 'Muhammad al-Luhaidan', 107, 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'),
@@ -97,6 +102,12 @@ const reciters = <Reciter>[
   // الحدر: الشيخ د. أحمد ديبان (أمر المالك ٢٢ ديسمبر ٩:٢٢ م)، رواية حفص عن عاصم، وأوقات آياته في mp3quran (رقم ٢٦٥، ١١٤ سورة)
   Reciter.timed('deban', 'أحمد ديبان', 'Ahmad Deban', 265, 'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/', RecStyle.hadr),
 ];
+
+/// سور الوليد الشمسان التي لها أوقات آيات في mp3quran (ayat_timing/soar?read=10910)
+const shamsanSurahs = [1, 8, 17, 19, 20, 24, 25, 26, 29, 30, 31, 32, 33, 35, 36, 37, 41, 42, 43, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 67, 68, 70, 75, 76, 81, 82, 85, 86, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+
+/// السورة التي ليست عند القارئ تُتلى بصوت الحصري
+Reciter reciterFor(Reciter r, int surah) => r.hasSurah(surah) ? r : reciterById('husary');
 
 /// عناصر قائمة اختيار القارئ مجمّعة حسب نوع التلاوة (عنوان النوع غير قابل للاختيار).
 List<(String?, String, bool)> reciterMenu(bool ar) => [
@@ -193,7 +204,7 @@ class Recitation {
     _title = r.ar;
     await player.stop();
     // الآيات المحمّلة تُشغَّل من الجهاز دون إنترنت
-    final srcs = [for (final x in refs) await ayahAudioSource(r, x.$1, x.$2)];
+    final srcs = [for (final x in refs) await ayahAudioSource(reciterFor(r, x.$1), x.$1, x.$2)];
     await player.setAudioSource(ConcatenatingAudioSource(children: srcs));
     await player.play();
   }
@@ -214,7 +225,7 @@ class Recitation {
     _onDone = null;
     _title = r.ar;
     await player.stop();
-    final d = await player.setAudioSource(await ayahAudioSource(r, s, a));
+    final d = await player.setAudioSource(await ayahAudioSource(reciterFor(r, s), s, a));
     final started = DateTime.now();
     unawaited(player.play());
     final st = await player.processingStateStream.firstWhere((x) => x == ProcessingState.completed || x == ProcessingState.idle);

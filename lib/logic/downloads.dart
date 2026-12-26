@@ -137,10 +137,14 @@ class Downloads extends ChangeNotifier {
         ]
       : [for (var a = 1; a <= ayahs; a++) (ayahAudio(r, s, a).toString(), '${reciterDir(r)}/${ayahFile(s, a)}')];
 
-  Future<bool> surah(Reciter r, int s, int ayahs, String name) => _run('rec:${r.id}:$s', 'سورة $name – ${r.ar}', _surahFiles(r, s, ayahs));
+  Future<bool> surah(Reciter r, int s, int ayahs, String name) {
+    final q = reciterFor(r, s);
+    return _run('rec:${q.id}:$s', 'سورة $name – ${q.ar}', _surahFiles(q, s, ayahs));
+  }
 
   Future<bool> wholeQuran(Reciter r, List<int> ayahCounts) => _run('rec:${r.id}:all', 'المصحف كاملاً – ${r.ar}', [
-        for (var s = 1; s <= 114; s++) ..._surahFiles(r, s, ayahCounts[s - 1]),
+        for (var s = 1; s <= 114; s++)
+          if (r.hasSurah(s)) ..._surahFiles(r, s, ayahCounts[s - 1]),
       ]);
 
   Future<bool> adhkar(List<String> urls) => _run('adhkar', 'صوت الأذكار والأدعية', [for (final u in urls) (u, adhkarRel(u))]);
