@@ -24,7 +24,7 @@ void main() {
 
   test('مؤشر قراءة الآيات مع التمرير (أمر المالك ٢٦ ديسمبر ٨:٢٨ ص)', () {
     final m = File('lib/screens/mushaf_scroll.dart').readAsStringSync();
-    for (final k in ['_updatePointer', 'مؤشر قراءة الآيات', 'scrollPointerY', 'إخفاء المؤشر', 'onVerticalDragUpdate', "' · الآية '".replaceAll("'", '')]) {
+    for (final k in ['_updatePointer', 'مؤشر قراءة الآيات', 'scrollPointerY', 'إخفاء المؤشر', 'onVerticalDragUpdate', 'highlight: _pointer && p == _hp ? _hk : null', "' · الآية '".replaceAll("'", '')]) {
       expect(m.contains(k), isTrue, reason: k);
     }
   });

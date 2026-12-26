@@ -49,6 +49,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
   double _lineY = .33; // موضع الشريط من ارتفاع الشاشة
   bool _pointer = true;
   String? _cur;
+  int? _hp, _hk; // الصفحة وترتيب الآية المظلَّلة فيها
   double _viewH = 600, _w = 400;
   final _remote = QuranRemote();
   final Map<int, List<PageAyah>> _ay = {};
@@ -75,6 +76,10 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
           }
         }
         if (k == null) return;
+        if (p != _hp || k != _hk) setState(() {
+          _hp = p;
+          _hk = k;
+        });
         final list = _ay[p];
         if (list == null) {
           if (_ayLoading.add(p)) {
@@ -222,7 +227,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           : MushafImagePage(
                               page: p,
                               boxes: bx,
-                              highlight: null,
+                              highlight: _pointer && p == _hp ? _hk : null,
                               onTapAyah: (_) => _tapPage(),
                               onTapEmpty: _tapPage,
                               fallback: const SizedBox(),
@@ -248,13 +253,9 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                         Positioned.fill(
                           child: Semantics(
                             label: 'مؤشر قراءة الآيات',
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                // أمر المالك (٢٦ ديسمبر ٨:٣٤ ص): «اجعل الشريط شفاف من أجل أن يقرأ القارئ الآية»
-                                color: Color(0x14FFD54A),
-                                border: Border.symmetric(horizontal: BorderSide(color: Color(0x99E0A800), width: 1.5)),
-                              ),
-                            ),
+                            // أمر المالك (٢٦ ديسمبر ١٠:٤٨ ص بصورة): «اريد نفس المؤشر هذا في التمرير»
+                            // فلا شريط فوق الكتابة: الآية نفسها تُظلَّل كمؤشر القراءة في المصحف، ويبقى السهم الجانبي لتحريك موضع القراءة.
+                            child: const SizedBox.expand(),
                           ),
                         ),
                         const Positioned(right: 0, top: 9, child: Icon(Icons.arrow_left_rounded, size: 34, color: Color(0xFFE0A800))),
