@@ -7,11 +7,13 @@ on:
 jobs:
   find:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -s "https://mp3quran.net/api/v3/ayat_timing/reads" > reads.json
-          curl -s "https://mp3quran.net/api/v3/reciters?language=ar" > rec.json
+          curl -s --max-time 60 "https://mp3quran.net/api/v3/ayat_timing/reads" > reads.json
+          curl -s --max-time 60 "https://mp3quran.net/api/v3/reciters?language=ar" > rec.json
+          ls -la reads.json rec.json; head -c 300 reads.json; echo
           python3 - <<'PY'
           import json
           reads=json.load(open('reads.json')); rec=json.load(open('rec.json'))['reciters']
@@ -28,5 +30,5 @@ jobs:
                           print('  MOSHAF', r['id'], r['name'], '|', m['id'], m['name'], m['surah_total'], m['server'])
           PY
           for f in Abdul_Hadi_Kanakeri Muhammad_Zaki_Daghestani Badr_AlTurki Abdul_Wadood_Haneef Waleed_Shamsan; do
-            echo "EVERYAYAH $f $(curl -s -o /dev/null -w '%{http_code}' -I https://everyayah.com/data/$f/001001.mp3)"
+            echo "EVERYAYAH $f $(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -I https://everyayah.com/data/$f/001001.mp3)"
           done
