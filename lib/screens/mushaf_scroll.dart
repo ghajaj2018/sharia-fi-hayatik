@@ -250,8 +250,9 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                             label: 'مؤشر قراءة الآيات',
                             child: Container(
                               decoration: const BoxDecoration(
-                                color: Color(0x61FFD54A),
-                                border: Border.symmetric(horizontal: BorderSide(color: Color(0xFFE0A800), width: 3)),
+                                // أمر المالك (٢٦ ديسمبر ٨:٣٤ ص): «اجعل الشريط شفاف من أجل أن يقرأ القارئ الآية»
+                                color: Color(0x14FFD54A),
+                                border: Border.symmetric(horizontal: BorderSide(color: Color(0x99E0A800), width: 1.5)),
                               ),
                             ),
                           ),
