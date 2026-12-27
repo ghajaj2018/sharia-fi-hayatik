@@ -42,6 +42,26 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "adhanCount" -> result.success(AdhanPlayer.count(this))
+                    // صوت التنبيهات المنطوقة (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م: «اريد في التنبيهات صوت رجل»)
+                    "ttsVoices" -> withTts { t ->
+                        if (t == null) result.success(listOf(mapOf("saved" to AdhanVoice.saved(this))))
+                        else result.success(AdhanVoice.arabic(t).map { mapOf("name" to it.name, "male" to AdhanVoice.isMale(it), "net" to it.isNetworkConnectionRequired) } + listOf(mapOf("saved" to AdhanVoice.saved(this))))
+                        false
+                    }
+                    "ttsSetVoice" -> { AdhanVoice.save(this, call.argument<String>("name") ?: ""); result.success(true) }
+                    "ttsTry" -> {
+                        val name = call.argument<String>("name") ?: ""
+                        val text = call.argument<String>("text") ?: "الآن حان وقت صلاة الظهر"
+                        withTts { t ->
+                            if (t == null) { result.success(false); false } else {
+                                AdhanVoice.apply(this, t, name)
+                                t.setSpeechRate(0.9f)
+                                t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "try")
+                                result.success(true)
+                                true
+                            }
+                        }
+                    }
                     "adhanStop" -> { AdhanPlayer.stop(this); result.success(true) }
                     "ringerMode" -> result.success(SilentReceiver.ringerMode(this))
                     "widgetData" -> {
@@ -80,6 +100,22 @@ class MainActivity : FlutterActivity() {
                 }
             } catch (e: Exception) {
                 result.error("native", e.message, null)
+            }
+        }
+    }
+
+    private var tryTts: android.speech.tts.TextToSpeech? = null
+
+    /** يجهّز محرك الكلام بالعربية ثم ينفّذ [f] (بـ null إن تعذّر)؛ إن أعادت false يُغلق المحرك. */
+    private fun withTts(f: (android.speech.tts.TextToSpeech?) -> Boolean) {
+        try { tryTts?.stop(); tryTts?.shutdown() } catch (e: Exception) {}
+        var t: android.speech.tts.TextToSpeech? = null
+        t = android.speech.tts.TextToSpeech(this) { st ->
+            runOnUiThread {
+                val e = t
+                if (st != android.speech.tts.TextToSpeech.SUCCESS || e == null) { f(null); return@runOnUiThread }
+                e.setLanguage(java.util.Locale("ar"))
+                if (!f(e)) { try { e.shutdown() } catch (x: Exception) {} } else tryTts = e
             }
         }
     }

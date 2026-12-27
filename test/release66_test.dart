@@ -45,4 +45,18 @@ void main() {
     expect(a > 0 && b > a, isTrue);
     expect(h.contains('WaheedChannelsScreen()'), isTrue);
   });
+
+  test('صوت رجل في التنبيهات المنطوقة (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م)', () {
+    final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
+    expect(k.contains('object AdhanVoice'), isTrue);
+    expect(k.contains('AdhanVoice.apply(this, t)'), isTrue);
+    expect(k.contains('setPitch('), isTrue);
+    final m = File('android_extra/kotlin/MainActivity.kt').readAsStringSync();
+    for (final c in ['"ttsVoices"', '"ttsSetVoice"', '"ttsTry"']) {
+      expect(m.contains(c), isTrue, reason: c);
+    }
+    final a = File('lib/screens/adhan_adhkar.dart').readAsStringSync();
+    expect(a.contains('صوت التنبيهات'), isTrue);
+    expect(a.contains('class _VoicePicker'), isTrue);
+  });
 }

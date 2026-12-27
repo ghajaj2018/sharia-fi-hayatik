@@ -218,6 +218,8 @@ class AdhanService : Service() {
                 val r = t.setLanguage(java.util.Locale("ar"))
                 if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) { fin(); return@TextToSpeech }
                 t.setAudioAttributes(attrs)
+                // أمر المالك (٢٧ ديسمبر ١٢:٠٢ م): «اريد في التنبيهات صوت رجل»
+                AdhanVoice.apply(this, t)
                 t.setSpeechRate(0.9f)
                 t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                     override fun onStart(id: String?) {}
@@ -290,5 +292,38 @@ class AdhanService : Service() {
     override fun onDestroy() {
         release()
         super.onDestroy()
+    }
+}
+
+
+/** اختيار صوت التنبيهات المنطوقة (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م: «اريد في التنبيهات صوت رجل»).
+ *  محرك الكلام لا يذكر جنس الصوت، فنختار صوتاً رجالياً بأسمائه المعروفة، ويستطيع المستخدم أن يختار بنفسه بعد التجربة. */
+object AdhanVoice {
+    private const val PREFS = "waqf_adhan"
+    // أصوات رجالية معروفة لمحرك جوجل وسامسونج بالعربية
+    private val maleHints = listOf("-ard-", "-are-", "ar-xa-x-ard", "ar-xa-x-are", "#male", "_male", "-male", "male")
+
+    fun saved(c: android.content.Context): String = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("voice", "") ?: ""
+    fun save(c: android.content.Context, name: String) = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putString("voice", name).apply()
+
+    fun arabic(t: android.speech.tts.TextToSpeech): List<android.speech.tts.Voice> = try {
+        (t.voices ?: emptySet()).filter { it.locale.language == "ar" && !it.features.contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
+    } catch (e: Exception) { emptyList() }
+
+    fun isMale(v: android.speech.tts.Voice): Boolean {
+        val n = v.name.lowercase()
+        return !n.contains("female") && maleHints.any { n.contains(it) }
+    }
+
+    /** الصوت المحفوظ، وإلا أول صوت رجالي معروف */
+    fun apply(c: android.content.Context, t: android.speech.tts.TextToSpeech, name: String = saved(c)) {
+        try {
+            val l = arabic(t)
+            val v = (if (name.isNotEmpty()) l.firstOrNull { it.name == name } else null) ?: l.firstOrNull { isMale(it) && !it.isNetworkConnectionRequired } ?: l.firstOrNull { isMale(it) }
+            if (v != null) t.voice = v
+            // إن لم يوجد في الهاتف صوت رجالي معروف ولم يختر المستخدم صوتاً: نخفض طبقة الصوت ليقرب من صوت الرجل
+            t.setPitch(if (v == null || (name.isEmpty() && !isMale(v))) 0.75f else 1.0f)
+        } catch (e: Exception) {}
     }
 }

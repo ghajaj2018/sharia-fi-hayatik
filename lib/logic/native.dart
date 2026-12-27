@@ -119,6 +119,10 @@ class NativeBridge {
   static Future<bool?> adhanNow(Map<String, Object> job, {int seconds = 0}) => _call<bool>('adhanNow', {'job': jsonEncode(job), 'seconds': seconds});
   static Future<bool?> adhanStop() => _call<bool>('adhanStop');
   static Future<int?> adhanCount() => _call<int>('adhanCount');
+  // صوت التنبيهات المنطوقة (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م: «اريد في التنبيهات صوت رجل»)
+  static Future<List<dynamic>?> ttsVoices() => _call<List<dynamic>>('ttsVoices');
+  static Future<bool?> ttsSetVoice(String name) => _call<bool>('ttsSetVoice', {'name': name});
+  static Future<bool?> ttsTry(String name, String text) => _call<bool>('ttsTry', {'name': name, 'text': text});
 
   // ===== مصغّرة مواقيت الصلاة =====
   /// بيانات ٧ أيام بنصوص جاهزة (أرقام عربية)، كما في بطاقة الرئيسية.

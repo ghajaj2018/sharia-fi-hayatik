@@ -241,6 +241,17 @@ class _AdhanScreenState extends State<AdhanScreen> {
             title: const Text('التنبيهات بالصوت', style: TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('يقول الهاتف: «الآن حان وقت صلاة الضحى» وهكذا في كل التنبيهات'),
           ),
+          // أمر المالك (٢٧ ديسمبر ١٢:٠٢ م): «اريد في التنبيهات صوت رجل لما يضع صوت انثى»
+          if (Adhan.sayOn(p))
+            ListTile(
+              key: const Key('ttsVoicePick'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF0E5A32)),
+              title: const Text('صوت التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('صوت رجل أصلاً، وتستطيع أن تجرّب الأصوات وتختار'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const _VoicePicker()),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.ongoingOn(p),
@@ -809,5 +820,83 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
         ]),
       ),
     ]);
+  }
+}
+
+
+/// اختيار صوت التنبيهات المنطوقة من أصوات العربية في الهاتف (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م).
+class _VoicePicker extends StatefulWidget {
+  const _VoicePicker();
+  @override
+  State<_VoicePicker> createState() => _VoicePickerState();
+}
+
+class _VoicePickerState extends State<_VoicePicker> {
+  List<Map> _v = [];
+  String _saved = '';
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    NativeBridge.ttsVoices().then((l) {
+      if (!mounted) return;
+      final all = [for (final x in l ?? const []) Map.from(x as Map)];
+      setState(() {
+        _saved = (all.where((m) => m.containsKey('saved')).firstOrNull?['saved'] as String?) ?? '';
+        _v = all.where((m) => m.containsKey('name')).toList()..sort((a, b) => (b['male'] == true ? 1 : 0) - (a['male'] == true ? 1 : 0));
+        _loading = false;
+      });
+    });
+  }
+
+  String _label(int i) {
+    final m = _v[i];
+    final males = _v.where((x) => x['male'] == true).toList();
+    final n = m['male'] == true ? males.indexOf(m) + 1 : i - males.length + 1;
+    return '${m['male'] == true ? 'صوت رجل' : 'صوت آخر'} ${digits(n, true)}${m['net'] == true ? ' (يحتاج الإنترنت)' : ''}';
+  }
+
+  Future<void> _pick(String name) async {
+    await NativeBridge.ttsSetVoice(name);
+    setState(() => _saved = name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const sample = 'الآن حان وقت صلاة الظهر';
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('صوت التنبيهات', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 4),
+          const Text('اضغط ▶ لتسمع الصوت، ثم اختره', textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          if (_loading) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+          if (!_loading && _v.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('لا توجد في هاتفك أصوات عربية مثبّتة. ثبّت «خدمات الكلام من Google» (Speech Services by Google) واختر العربية، ثم ارجع هنا. وإلى أن تثبّتها يُخفَض الصوت الحالي ليقرب من صوت الرجل.', textAlign: TextAlign.center),
+            ),
+          Flexible(
+            child: ListView(shrinkWrap: true, children: [
+              for (var i = 0; i < _v.length; i++)
+                RadioListTile<String>(
+                  value: _v[i]['name'] as String,
+                  groupValue: _saved.isEmpty ? null : _saved,
+                  onChanged: (v) => _pick(v!),
+                  title: Text(_label(i), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  secondary: IconButton(
+                    tooltip: 'جرّب الصوت',
+                    icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0E5A32), size: 32),
+                    onPressed: () => NativeBridge.ttsTry(_v[i]['name'] as String, sample),
+                  ),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
