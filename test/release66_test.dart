@@ -2,17 +2,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('لوحتا خلاصة الكتاب في صفحة التجويد المصوَّر (أمر المالك ٢٦ ديسمبر ٥:٠٥ م)', () {
+  test('مصورات التجويد: لوحات الملف المعتمد فقط، بلا جيمني ولا زر خلاصة (أمر المالك ٢٧ ديسمبر ٣:٠٤ ص)', () {
     final s = File('lib/screens/tajweed_boards.dart').readAsStringSync();
-    expect(s.contains("['g02', '00_1', '00_2']"), isTrue);
-    expect(s.contains('خلاصة الكتاب مصوَّرة (٣ لوحات)'), isTrue);
-    // لوحات جيمني أول كل باب (أمر المالك ٢٧ ديسمبر ٢:٢٥ ص)
-    for (final g in ['g03', 'g04', 'g05', 'g06', 'g07', 'g08', 'g09', 'g10', 'g11', 'g12']) {
-      expect(File('assets/tajweed/$g.jpg').existsSync(), isTrue, reason: g);
-      expect(s.contains("'$g'"), isTrue, reason: g);
+    expect(RegExp(r"'g\d\d'").hasMatch(s), isFalse);
+    expect(s.contains("Key('tajweedSummary')"), isFalse);
+    for (final b in ['01_1', '02_1', '03_1', '03_2', '04_1', '05_1', '06_1', '07_1', '07_2', '08_1', '09_1', '10_1', '10_2', '11_1', '12_1']) {
+      expect(s.contains("'$b'"), isTrue, reason: b);
+      expect(File('assets/tajweed/$b.jpg').existsSync(), isTrue, reason: b);
     }
-    expect(File('assets/tajweed/00_1.jpg').existsSync(), isTrue);
-    expect(File('assets/tajweed/00_2.jpg').existsSync(), isTrue);
   });
 
   test('القرّاء الجدد والتصحيح بصوت القارئ (أمر المالك ٢٦ ديسمبر ٩:٣٤ م)', () {

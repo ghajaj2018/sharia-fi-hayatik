@@ -21,24 +21,24 @@ class TajweedChapter {
 }
 
 const tajweedChapters = [
-  TajweedChapter(1, 'مقدمة في علم التجويد', 0xFF0E5A32, ['01_1', 'g03']),
-  TajweedChapter(2, 'الاستعاذة والبسملة', 0xFF1565C0, ['02_1', 'g03']),
-  TajweedChapter(3, 'النون الساكنة والتنوين', 0xFFC62828, ['03_1', '03_2', 'g03']),
-  TajweedChapter(4, 'الميم الساكنة', 0xFF6A1B9A, ['04_1', 'g04']),
-  TajweedChapter(5, 'الميم والنون المشددتان', 0xFFEF6C00, ['05_1', 'g04']),
-  TajweedChapter(6, 'اللامات السواكن', 0xFF00838F, ['06_1', 'g04']),
-  TajweedChapter(7, 'مخارج الحروف', 0xFF8A4B0F, ['07_1', '07_2', 'g05', 'g06']),
-  TajweedChapter(8, 'صفات الحروف', 0xFF2E7D32, ['08_1', 'g07', 'g10']),
-  TajweedChapter(9, 'علاقات الحروف', 0xFFAD1457, ['09_1', 'g08', 'g10']),
-  TajweedChapter(10, 'التفخيم والترقيق', 0xFF283593, ['10_1', '10_2', 'g09', 'g10']),
-  TajweedChapter(11, 'المد والقصر', 0xFFBF360C, ['11_1', 'g11']),
-  TajweedChapter(12, 'الوقف والابتداء', 0xFF455A64, ['12_1', 'g12']),
+  TajweedChapter(1, 'مقدمة في علم التجويد', 0xFF0E5A32, ['01_1']),
+  TajweedChapter(2, 'الاستعاذة والبسملة', 0xFF1565C0, ['02_1']),
+  TajweedChapter(3, 'النون الساكنة والتنوين', 0xFFC62828, ['03_1', '03_2']),
+  TajweedChapter(4, 'الميم الساكنة', 0xFF6A1B9A, ['04_1']),
+  TajweedChapter(5, 'الميم والنون المشددتان', 0xFFEF6C00, ['05_1']),
+  TajweedChapter(6, 'اللامات السواكن', 0xFF00838F, ['06_1']),
+  TajweedChapter(7, 'مخارج الحروف', 0xFF8A4B0F, ['07_1', '07_2']),
+  TajweedChapter(8, 'صفات الحروف', 0xFF2E7D32, ['08_1']),
+  TajweedChapter(9, 'علاقات الحروف', 0xFFAD1457, ['09_1']),
+  TajweedChapter(10, 'التفخيم والترقيق', 0xFF283593, ['10_1', '10_2']),
+  TajweedChapter(11, 'المد والقصر', 0xFFBF360C, ['11_1']),
+  TajweedChapter(12, 'الوقف والابتداء', 0xFF455A64, ['12_1']),
 ];
 
 /// أمر المالك (٢٦ ديسمبر ٥:٠٥ م): لوحتا الخلاصة اللتان صنعهما بشات جي بي تي، بعد تصحيح نصهما على الكتاب
 // أمر المالك (٢٧ ديسمبر ٢:٢٥ ص): «يمكنك ارفاق الملف او انت تقارن بينهم وترى الافضل فيهم واعطني النتيجة النهائية انا عملته على جيمني»
 // أمر المالك (٢٧ ديسمبر ٢:٥٧ ص): «الشيخ وحيد يريد ما عملته انت بخط كبير وواضح» — لوحاتنا المفصّلة بنص الكتاب أولاً في كل باب، ثم ملخّص جيمني
-const tajweedSummary = TajweedChapter(0, 'خلاصة الكتاب مصوَّرة', 0xFFB8862E, ['g02', '00_1', '00_2']);
+const tajweedSummary = TajweedChapter(0, 'خلاصة الكتاب مصوَّرة', 0xFFB8862E, ['00_1', '00_2']);
 
 const _ord = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'];
 
@@ -53,14 +53,7 @@ class TajweedBoardsScreen extends StatelessWidget {
         padding: EdgeInsets.only(bottom: 8),
         child: Text('مصوَّراً · إعداد زكريا بن يحيى بن زكريا · بتقديم الشيخ وحيد بالي', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black54)),
       ),
-      FilledButton.icon(
-        key: const Key('tajweedSummary'),
-        style: FilledButton.styleFrom(backgroundColor: Color(tajweedSummary.color), minimumSize: const Size.fromHeight(52)),
-        icon: const Icon(Icons.auto_awesome_mosaic_rounded),
-        label: const Text('خلاصة الكتاب مصوَّرة (٣ لوحات)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TajweedBoardScreen(ch: tajweedSummary))),
-      ),
-      const SizedBox(height: 10),
+      // أمر المالك (٢٧ ديسمبر ٣:٠٤ ص): «احذف لوحات جيمني واعتمد الملف الاخير اللي ارسلته للشيخ وحيد اعتمده لا تدخل عليه شئ اخر» — فلا زر خلاصة، والأبواب بلوحات الملف فقط
       LayoutBuilder(builder: (c, box) {
         final w = (box.maxWidth - 16) / 3;
         return Wrap(spacing: 8, runSpacing: 8, children: [
