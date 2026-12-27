@@ -19,7 +19,17 @@ class MushafImagePage extends StatelessWidget {
   final Widget fallback; // عند غياب الصورة
   final VoidCallback? onTapEmpty; // لمس خارج الآيات: إظهار الأزرار أو إخفاؤها
   final int tint; // «لوّن مصحفك»
-  const MushafImagePage({super.key, required this.page, required this.boxes, required this.highlight, required this.onTapAyah, required this.fallback, this.onTapEmpty, this.tint = 0});
+  /// أمر المالك (٢٧ ديسمبر ٨:٥٢ م): «تغميق خط المصحف وتفتيحه غير مفعل» — الخط الغامق في كل طرق العرض
+  final bool bold;
+  const MushafImagePage({super.key, required this.page, required this.boxes, required this.highlight, required this.onTapAyah, required this.fallback, this.onTapEmpty, this.tint = 0, this.bold = false});
+
+  // حبر الكتابة وحده أسود (الأرضية والزخارف الفاتحة شفافة)، يُرسم مرات بإزاحة يسيرة فيغمق الخط
+  static const _ink = ColorFilter.matrix(<double>[
+    0, 0, 0, 0, 0, //
+    0, 0, 0, 0, 0, //
+    0, 0, 0, 0, 0, //
+    -1.0465, -2.0545, -0.399, 0, 525,
+  ]);
 
   static String asset(int p, String ext) => 'assets/mushaf/pages/page${p.toString().padLeft(3, '0')}.$ext';
 
@@ -61,6 +71,22 @@ class MushafImagePage extends StatelessWidget {
                       _LitePage(page: page, ext: boxes.ext, fallback: fallback)
                     else
                       Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
+                    if (bold && !Flavor.lite && boxes.rows.isNotEmpty)
+                      Builder(builder: (_) {
+                        // داخل منطقة الأسطر فقط، فلا يغمق إطار الصفحة المزخرف
+                        final t = boxes.rows.map((r) => r.top).reduce((a, b) => a < b ? a : b);
+                        final b = boxes.rows.map((r) => r.bottom).reduce((a, b) => a > b ? a : b);
+                        final l = boxes.rows.map((r) => r.left).reduce((a, b) => a < b ? a : b);
+                        final r = boxes.rows.map((r) => r.right).reduce((a, b) => a > b ? a : b);
+                        final img = Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox());
+                        return ClipRect(
+                          clipper: _FracClip(Rect.fromLTRB(l - .004, t - .01, r + .004, b + .01)),
+                          child: Stack(fit: StackFit.expand, children: [
+                            for (final o in const [Offset(.5, 0), Offset(-.5, 0), Offset(0, .5), Offset(0, -.4)])
+                              Transform.translate(offset: o, child: ColorFiltered(colorFilter: _ink, child: img)),
+                          ]),
+                        );
+                      }),
                     if (highlight != null) CustomPaint(painter: _Pointer(boxes.rectsFor(highlight!))),
                   ]),
                 ),
@@ -507,4 +533,15 @@ class _LitePageState extends State<_LitePage> {
     }
     return const Center(child: CircularProgressIndicator());
   }
+}
+
+
+/// قصّ بنسبة من حجم العنصر (٠..١)
+class _FracClip extends CustomClipper<Rect> {
+  final Rect f;
+  const _FracClip(this.f);
+  @override
+  Rect getClip(Size s) => Rect.fromLTRB(f.left * s.width, f.top * s.height, f.right * s.width, f.bottom * s.height);
+  @override
+  bool shouldReclip(_FracClip o) => o.f != f;
 }

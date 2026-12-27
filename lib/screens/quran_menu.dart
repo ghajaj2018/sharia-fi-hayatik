@@ -105,6 +105,10 @@ class QuranMenu extends StatelessWidget {
                 final p = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const KhatmaScreen()));
                 if (p != null) goPage(p);
               }),
+              // أمر المالك (٢٧ ديسمبر ٨:٥٢ م): «تغميق خط المصحف وتفتيحه … وتضعها في قائمة المصحف»
+              item(Icons.format_bold_rounded, const Color(0xFF1B1B1B), ar ? 'خط المصحف غامق' : 'Bold script',
+                  sub: ar ? (s.mushafBold ? 'الكتابة سوداء أوضح للقراءة' : 'الكتابة كما في صورة المصحف') : null,
+                  trailing: Switch(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: s.mushafBold, onChanged: s.setMushafBold), onTap: () => s.setMushafBold(!s.mushafBold)),
               item(Icons.dark_mode_rounded, const Color(0xFF263238), ar ? 'القراءة الليلية' : 'Night reading',
                   trailing: Switch(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: s.mushafNight, onChanged: s.setMushafNight), onTap: () => s.setMushafNight(!s.mushafNight)),
               item(Icons.visibility_off_rounded, const Color(0xFF455A64), ar ? 'إخفاء الآيات وعودتها' : 'Hide ayahs',

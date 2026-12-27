@@ -232,6 +232,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                               onTapEmpty: _tapPage,
                               fallback: const SizedBox(),
                               tint: s.mushafTint,
+                              bold: s.mushafBold,
                             ),
                     );
                   },

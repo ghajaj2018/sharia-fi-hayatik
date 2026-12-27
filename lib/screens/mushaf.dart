@@ -56,6 +56,31 @@ class MushafScreen extends StatefulWidget {
 
 class _MushafScreenState extends State<MushafScreen> {
   late final PageController _pc = PageController(initialPage: widget.page - 1);
+  // أمر المالك (٢٧ ديسمبر ٨:٥٢ م): «حينما اقرأ في القران افقي الصفحة لا تتحرك يدويا اريد ان تتحرك تمرير وكذلك يدويا»
+  // في الوضع الأفقي تُعرض الصفحات متتابعة في قائمة واحدة تُسحب بالإصبع من صفحة إلى التي بعدها بلا توقف
+  final ScrollController _lc = ScrollController();
+  double _lw = 0; // عرض الصفحة في القائمة الأفقية
+  bool _listJumped = false;
+  double _ph(int p, double w) => w / (_boxes[p]?.shownAspect ?? .66);
+  void _onList() {
+    if (_lw <= 0 || !_lc.hasClients) return;
+    var y = _lc.offset + 40, top = 0.0;
+    for (var p = 1; p <= mushafPages; p++) {
+      final h = _ph(p, _lw);
+      if (y < top + h) {
+        if (p != _page) _onPage(p - 1);
+        return;
+      }
+      top += h;
+    }
+  }
+  double _listOffset(int page) {
+    var o = 0.0;
+    for (var p = 1; p < page; p++) {
+      o += _ph(p, _lw);
+    }
+    return o;
+  }
   final _remote = QuranRemote();
   final _pages = <int, List<PageAyah>>{};
   final _failed = <int>{};
@@ -86,7 +111,7 @@ class _MushafScreenState extends State<MushafScreen> {
         for (final e in _pages.entries) {
           if (e.value.any((a) => a.surah == x.$1 && a.ayah == x.$2)) p = e.key;
         }
-        if (p != null) _pc.animateToPage(p - 1, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+        if (p != null) _animPage(p);
       }
     });
     _ensure(_page);
@@ -119,7 +144,24 @@ class _MushafScreenState extends State<MushafScreen> {
     }
   }
 
-  void _goPage(int p) => _pc.jumpToPage((p - 1).clamp(0, mushafPages - 1));
+  /// انتقال ناعم إلى الصفحة [p] (رقمها من ١) في الوضعين
+  void _animPage(int p) {
+    if (_land && _lc.hasClients && _lw > 0) {
+      _lc.animateTo(_listOffset(p).clamp(0, _lc.position.maxScrollExtent), duration: const Duration(milliseconds: 350), curve: Curves.easeOut).then((_) => _onList());
+    } else if (_pc.hasClients) {
+      _pc.animateToPage(p - 1, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+    }
+  }
+
+  void _goPage(int p) {
+    final q = (p - 1).clamp(0, mushafPages - 1) + 1;
+    if (_land && _lc.hasClients && _lw > 0) {
+      _lc.jumpTo(_listOffset(q).clamp(0, _lc.position.maxScrollExtent));
+      _onPage(q - 1);
+    } else if (_pc.hasClients) {
+      _pc.jumpToPage(q - 1);
+    }
+  }
 
   /// إخفاء الأزرار = ملء الشاشة: يختفي معها شريط الساعة والبطارية، ويعودان معاً.
   /// (لا يُخفى شريط الهاتف عند فتح المصحف حتى لا تظهر رسالة أندرويد «Viewing full screen» لكل مستخدم.)
@@ -157,8 +199,12 @@ class _MushafScreenState extends State<MushafScreen> {
     final first = _lastOrient == null;
     _lastOrient = o;
     if (first && o == Orientation.portrait) return;
+    _listJumped = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _setBars(o == Orientation.portrait);
+      if (!mounted) return;
+      _setBars(o == Orientation.portrait);
+      // الرجوع رأسياً: تُفتح الصفحة نفسها التي وصل إليها القارئ في القائمة الأفقية
+      if (o == Orientation.portrait && _pc.hasClients) _pc.jumpToPage(_page - 1);
     });
   }
 
@@ -166,6 +212,7 @@ class _MushafScreenState extends State<MushafScreen> {
   void dispose() {
     _sub?.cancel();
     _pc.dispose();
+    _lc.dispose();
     statusStripColor.value = const Color(0x00000000);
     SystemBars.normal();
     NativeBridge.keepScreenOn(false);
@@ -202,7 +249,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final last = list.last;
     final after = last.surah < f.$1 || (last.surah == f.$1 && last.ayah < f.$2);
     if (after && p < mushafPages && _seekSteps++ < 60) {
-      _pc.jumpToPage(p); // الصفحة p+1
+      _goPage(p + 1); // الصفحة p+1
     } else {
       _seekDone = true;
     }
@@ -229,7 +276,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final x = d > 0 ? m.first : m.last;
     setState(() => _selected = (x.surah, x.ayah));
     _seekDone = true;
-    _pc.animateToPage(np - 1, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _animPage(np);
   }
 
   void _onPage(int i) {
@@ -278,7 +325,7 @@ class _MushafScreenState extends State<MushafScreen> {
     try {
       await Recitation.instance.playRefs(reciterById(s.reciter), refs, onDone: () {
         if (_continuous && mounted && p < mushafPages) {
-          _pc.animateToPage(p, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+          _animPage(p + 1);
           _playFrom(p + 1, null);
         }
       });
@@ -435,14 +482,39 @@ class _MushafScreenState extends State<MushafScreen> {
       body: Stack(children: [
         Positioned.fill(child: Directionality(
         textDirection: TextDirection.rtl, // تقليب الصفحات من اليمين إلى اليسار كالمصحف الورقي
-        child: PageView.builder(
-          controller: _pc,
-          scrollDirection: _vertical(s) ? Axis.vertical : Axis.horizontal,
-          itemCount: mushafPages,
-          onPageChanged: _onPage,
-          // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
-          itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
-        ),
+        child: _land
+            ? LayoutBuilder(builder: (c, k) {
+                _lw = k.maxWidth;
+                if (!_listJumped) {
+                  _listJumped = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && _lc.hasClients) _lc.jumpTo(_listOffset(_page).clamp(0, _lc.position.maxScrollExtent));
+                  });
+                }
+                return NotificationListener<ScrollEndNotification>(
+                  onNotification: (_) {
+                    _onList();
+                    return false;
+                  },
+                  child: ListView.builder(
+                    key: const Key('mushafLandList'),
+                    controller: _lc,
+                    itemCount: mushafPages,
+                    itemBuilder: (context, i) => SizedBox(
+                      height: _ph(i + 1, k.maxWidth),
+                      child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
+                    ),
+                  ),
+                );
+              })
+            : PageView.builder(
+                controller: _pc,
+                scrollDirection: _vertical(s) ? Axis.vertical : Axis.horizontal,
+                itemCount: mushafPages,
+                onPageChanged: _onPage,
+                // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
+                itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
+              ),
       )),
         // أمر المالك (٢٥ ديسمبر ٦:٣٥ ص والصورة المعتمدة): زر «تمرير» عائم مكتوب تحته اسمه، يُسحب بالإصبع،
         // ويختفي مع الأدوات ويظهر بلمسة على الصفحة
@@ -661,7 +733,7 @@ class _MushafScreenState extends State<MushafScreen> {
         });
       },
     );
-    if (p != null) _pc.jumpToPage(p - 1);
+    if (p != null) _goPage(p);
   }
 
   Map<int, String> _vids = {};
@@ -723,7 +795,7 @@ class _MushafScreenState extends State<MushafScreen> {
         ],
       ),
     );
-    if (v != null && v >= 1 && v <= mushafPages) _pc.jumpToPage(v - 1);
+    if (v != null && v >= 1 && v <= mushafPages) _goPage(v);
   }
 
   /// أمر المالك (٢٣ ديسمبر ٧:٢٦ م): عند تدوير الهاتف أفقياً كانت الصفحة صغيرة في الوسط.
@@ -733,11 +805,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   Widget _zoom(PageBoxes b, Widget child) {
     if (MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
-    return LayoutBuilder(
-      builder: (c, k) => SingleChildScrollView(
-        child: SizedBox(width: k.maxWidth, height: k.maxWidth / b.shownAspect, child: child),
-      ),
-    );
+    return child; // في الوضع الأفقي القائمة نفسها هي التي تُسحب
   }
 
   Widget _pageView(int p, bool dark) {
@@ -750,13 +818,13 @@ class _MushafScreenState extends State<MushafScreen> {
       final sp = _spread[p];
       if (sp != null) {
         return _zoom(bx0, 
-          MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold || _land, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
+          MushafSpreadPage(page: p, boxes: bx0, spread: sp, highlight: null, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (_) {}, onTapEmpty: _toggleBars, fallback: const SizedBox()),
         );
       }
       return _zoom(bx0, 
         Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars, tint: s.mushafTint),
+          child: MushafImagePage(page: p, boxes: bx0, highlight: null, onTapAyah: (_) {}, fallback: const SizedBox(), onTapEmpty: _toggleBars, tint: s.mushafTint, bold: s.mushafBold),
         ),
       );
     }
@@ -791,13 +859,13 @@ class _MushafScreenState extends State<MushafScreen> {
       final sp = _spread[p];
       if (sp != null) {
         return _zoom(bx, 
-          MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold || _land, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
+          MushafSpreadPage(page: p, boxes: bx, spread: sp, highlight: k < 0 ? null : k, bold: s.mushafBold, tint: s.mushafTint, night: s.mushafNight, hide: s.mushafHide, onTapAyah: (i) => _ayahMenu(list[i]), onTapEmpty: _toggleBars, fallback: textPage),
         );
       }
       return _zoom(bx, 
         Padding(
           padding: const EdgeInsets.all(2),
-          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars, tint: s.mushafTint),
+          child: MushafImagePage(page: p, boxes: bx, highlight: k < 0 ? null : k, onTapAyah: (i) => _ayahMenu(list[i]), fallback: textPage, onTapEmpty: _toggleBars, tint: s.mushafTint, bold: s.mushafBold),
         ),
       );
     }
