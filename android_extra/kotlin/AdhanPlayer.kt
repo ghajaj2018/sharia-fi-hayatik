@@ -301,7 +301,8 @@ class AdhanService : Service() {
 object AdhanVoice {
     private const val PREFS = "waqf_adhan"
     // أصوات رجالية معروفة لمحرك جوجل وسامسونج بالعربية
-    private val maleHints = listOf("-ard-", "-are-", "ar-xa-x-ard", "ar-xa-x-are", "#male", "_male", "-male", "male")
+    // ‏smtm/smtf: أسماء أصوات سامسونج للرجل والأنثى
+    private val maleHints = listOf("-ard-", "-are-", "ar-xa-x-ard", "ar-xa-x-are", "#male", "_male", "-male", "male", "smtm")
 
     fun saved(c: android.content.Context): String = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("voice", "") ?: ""
     fun save(c: android.content.Context, name: String) = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putString("voice", name).apply()
@@ -313,7 +314,7 @@ object AdhanVoice {
 
     fun isMale(v: android.speech.tts.Voice): Boolean {
         val n = v.name.lowercase()
-        return !n.contains("female") && maleHints.any { n.contains(it) }
+        return !n.contains("female") && !n.contains("smtf") && maleHints.any { n.contains(it) }
     }
 
     /** الصوت المحفوظ، وإلا أول صوت رجالي معروف */
