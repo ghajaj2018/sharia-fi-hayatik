@@ -54,33 +54,56 @@ class TajweedBoardsScreen extends StatelessWidget {
         child: Text('مصوَّراً · إعداد زكريا بن يحيى بن زكريا · بتقديم الشيخ وحيد بالي', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black54)),
       ),
       // أمر المالك (٢٧ ديسمبر ٣:٠٤ ص): «احذف لوحات جيمني واعتمد الملف الاخير اللي ارسلته للشيخ وحيد اعتمده لا تدخل عليه شئ اخر» — فلا زر خلاصة، والأبواب بلوحات الملف فقط
-      LayoutBuilder(builder: (c, box) {
-        final w = (box.maxWidth - 16) / 3;
-        return Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final ch in tajweedChapters)
-            SizedBox(
-              width: w,
-              child: Material(
-                color: Color(ch.color),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TajweedBoardScreen(ch: ch))),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 78),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                    alignment: Alignment.center,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('الباب ${_ord[ch.n]}', style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(ch.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                    ]),
+      // أمر المالك (٢٧ ديسمبر ٦:٣٦ م بالصورة): «الواجهة تكون مثل هذا» — واجهة القسم لوحة «سلسلة مصورات علم التجويد»
+      // نفسها، وكل بطاقة فيها تُلمس فتفتح لوحة بابها
+      const Text('اضغط على أي بطاقة لتفتح لوحة بابها', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0E5A32))),
+      const SizedBox(height: 6),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: AspectRatio(
+          aspectRatio: 1728 / 2304,
+          child: LayoutBuilder(builder: (c, box) {
+            final sx = box.maxWidth / 1659, sy = box.maxHeight / 2212;
+            Widget card(double l, double t, double r, double btm, int n) {
+              final ch = tajweedChapters[n - 1];
+              return Positioned(
+                left: l * sx,
+                top: t * sy,
+                width: (r - l) * sx,
+                height: (btm - t) * sy,
+                child: Semantics(
+                  button: true,
+                  label: ch.title,
+                  excludeSemantics: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      splashColor: const Color(0x33C9A84A),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TajweedBoardScreen(ch: ch))),
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ]);
-      }),
+              );
+            }
+
+            const cols = [(37.0, 415.0), (440.0, 818.0), (843.0, 1221.0), (1245.0, 1623.0)];
+            const rows = [(405.0, 930.0), (950.0, 1290.0), (1305.0, 1690.0), (1705.0, 2190.0)];
+            // رقم الباب لكل بطاقة، صفاً صفاً من اليسار كما رُقّمت في اللوحة
+            const map = [
+              [1, 1, 2, 2],
+              [3, 3, 5, 4],
+              [6, 7, 7, 8],
+              [9, 10, 11, 12],
+            ];
+            return Stack(children: [
+              Positioned.fill(child: Image.asset('assets/tajweed/00_1.jpg', fit: BoxFit.fill)),
+              for (var r = 0; r < 4; r++)
+                for (var k = 0; k < 4; k++) card(cols[k].$1, rows[r].$1, cols[k].$2, rows[r].$2, map[r][k]),
+            ]);
+          }),
+        ),
+      ),
       const SizedBox(height: 12),
       OutlinedButton.icon(
         icon: const Icon(Icons.picture_as_pdf_rounded),
