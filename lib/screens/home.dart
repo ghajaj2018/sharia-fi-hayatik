@@ -22,6 +22,7 @@ import 'book_index.dart';
 import 'smart_search.dart';
 import '../logic/dawah_card.dart' show cardsEnabled;
 import 'dawah_cards.dart';
+import 'waheed_channels.dart';
 import 'zakat.dart';
 import 'learn.dart';
 import 'settings.dart';
@@ -80,6 +81,8 @@ class HomeScreen extends StatelessWidget {
                   const TurathCard(),
                   // أمر المالك (٢٢ ديسمبر ٨:٣٣ م): «اريد تنزيل بطاقات دعوية في القائمة الرئيسية»
                   if (cardsEnabled) const _DawahCardsCard(),
+                  // أمر المالك (٢٧ ديسمبر ٣:٢٧ ص): «اريد ايقونة قنوات الشيخ وحيد تكون في وجهه الصفحة الرئيسية تحت بطاقات دعوية وشكل الايقونه يكون جميل»
+                  const _WaheedChannelsCard(),
                   const SizedBox(height: 14),
                   // ترتيب الأيقونات كلٌّ في موضعه (أمر المالك ١٠ ديسمبر ١١:٥٢ ص، وأكّده ١١ ديسمبر ١٢:٣٥ ص؛ الصورة المقترحة الأولى)،
                   // وما فوق «الصلاة» لا يتغيّر
@@ -709,6 +712,68 @@ class _DawahCardsCard extends StatelessWidget {
                   ]),
                 ),
                 const Icon(Icons.chevron_left_rounded, color: Color(0xFF0E5A32)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// بطاقة «قنوات الشيخ وحيد بالي» في الرئيسية تحت «بطاقات دعوية» (أمر المالك ٢٧ ديسمبر ٢٠٢٦ ٣:٢٧ ص).
+class _WaheedChannelsCard extends StatelessWidget {
+  const _WaheedChannelsCard();
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFF3D98A);
+    Widget chip(String t) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+          decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x88E9C46A))),
+          child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Semantics(
+        button: true,
+        label: 'قنوات الشيخ وحيد بالي – الموقع الرسمي وقنواته وصفحاته المعتمدة',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const Key('homeWaheedChannels'),
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => go(context, const WaheedChannelsScreen()),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0E5A32), Color(0xFF0A4425), Color(0xFF13703C)]),
+                border: Border.all(color: const Color(Brand.gold), width: 1.5),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [gold, Color(Brand.gold)]),
+                    boxShadow: [BoxShadow(color: Color(0x55E9C46A), spreadRadius: 3)],
+                  ),
+                  child: const Icon(Icons.podcasts_rounded, color: Color(0xFF0E5A32)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('قنوات الشيخ وحيد بالي', style: display(true, size: 19, color: gold)),
+                    const Text('الموقع الرسمي وقنواته وصفحاته المعتمدة', style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
+                    const SizedBox(height: 5),
+                    Wrap(spacing: 5, runSpacing: 4, children: [chip('الموقع'), chip('يوتيوب'), chip('فيسبوك'), chip('تيليجرام'), chip('البث المباشر')]),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: gold),
               ]),
             ),
           ),

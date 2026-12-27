@@ -38,4 +38,11 @@ void main() {
     expect(m.contains('AnimatedSize('), isTrue);
     expect(m.contains('الأيقونات صف منظّم'), isFalse);
   });
+
+  test('بطاقة قنوات الشيخ وحيد في الرئيسية تحت بطاقات دعوية (أمر المالك ٢٧ ديسمبر ٣:٢٧ ص)', () {
+    final h = File('lib/screens/home.dart').readAsStringSync();
+    final a = h.indexOf('const _DawahCardsCard(),'), b = h.indexOf('const _WaheedChannelsCard(),');
+    expect(a > 0 && b > a, isTrue);
+    expect(h.contains('WaheedChannelsScreen()'), isTrue);
+  });
 }
