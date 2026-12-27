@@ -728,11 +728,6 @@ class _WaheedChannelsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const gold = Color(0xFFF3D98A);
-    Widget chip(String t) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-          decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x88E9C46A))),
-          child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
-        );
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Semantics(
@@ -755,12 +750,11 @@ class _WaheedChannelsCard extends StatelessWidget {
               ),
               child: Row(children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 40,
+                  height: 40,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(colors: [gold, Color(Brand.gold)]),
-                    boxShadow: [BoxShadow(color: Color(0x55E9C46A), spreadRadius: 3)],
                   ),
                   child: const Icon(Icons.podcasts_rounded, color: Color(0xFF0E5A32)),
                 ),
@@ -768,9 +762,8 @@ class _WaheedChannelsCard extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('قنوات الشيخ وحيد بالي', style: display(true, size: 19, color: gold)),
-                    const Text('الموقع الرسمي وقنواته وصفحاته المعتمدة', style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
-                    const SizedBox(height: 5),
-                    Wrap(spacing: 5, runSpacing: 4, children: [chip('الموقع'), chip('يوتيوب'), chip('فيسبوك'), chip('تيليجرام'), chip('البث المباشر')]),
+                    // أمر المالك (٢٧ ديسمبر ٣:٣٠ ص): «اريد ان يكون في صف واحد وحجم المساحة مثل حجم مساحة بطاقات دعوية»
+                    const Text('الموقع الرسمي • يوتيوب • فيسبوك • تيليجرام • البث المباشر', style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
                   ]),
                 ),
                 const Icon(Icons.chevron_left_rounded, color: gold),
