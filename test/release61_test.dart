@@ -22,12 +22,15 @@ void main() {
   test('المصحف أفقياً: الصفحة بعرض الشاشة مع التمرير (أمر المالك ٢٣ ديسمبر)', () {
     final m = File('lib/screens/mushaf.dart').readAsStringSync();
     expect(m.contains('Orientation.landscape'), isTrue);
-    expect(m.contains('k.maxWidth / b.shownAspect'), isTrue);
+    // بعد أمر المالك (٢٧ ديسمبر ٨:٥٤ م): الصفحات في الوضع الأفقي قائمة واحدة بعرض الشاشة تُسحب يدوياً
+    expect(m.contains("Key('mushafLandList')"), isTrue);
+    expect(m.contains('_ph(i + 1, k.maxWidth)'), isTrue);
     expect(RegExp(r'_zoom\(bx0?, ').allMatches(m).length, 4);
   });
 
-  test('الوضع الأفقي يفعّل «سميك» تلقائياً', () {
+  test('الخط الغامق يتبع اختيار المستخدم في الوضعين (أمر المالك ٢٧ ديسمبر ٨:٥٤ م: «تفتيحه غير مفعل»)', () {
     final m = File('lib/screens/mushaf.dart').readAsStringSync();
-    expect('bold: s.mushafBold || _land,'.allMatches(m).length, 2);
+    expect('bold: s.mushafBold || _land'.allMatches(m).length, 0);
+    expect('bold: s.mushafBold,'.allMatches(m).length, 2);
   });
 }

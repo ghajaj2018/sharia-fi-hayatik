@@ -16,7 +16,8 @@ void main() {
   test('بنود القائمة مضغوطة حتى تظهر كلها على الشاشة', () {
     expect(menu.contains('VisualDensity(vertical: -4)'), isTrue);
     expect(menu.contains('radius: 15'), isTrue);
-    expect('MaterialTapTargetSize.shrinkWrap'.allMatches(menu).length, 3);
+    // ٤ مفاتيح بعد «خط المصحف غامق» (أمر المالك ٢٧ ديسمبر ٨:٥٤ م)
+    expect('MaterialTapTargetSize.shrinkWrap'.allMatches(menu).length, 4);
     // الترتيب كما أمر المالك: «لون المصحف» ثم «التفاسير» في آخر القائمة
     expect(menu.indexOf("'لون المصحف'") < menu.indexOf("'التفاسير'"), isTrue);
   });
