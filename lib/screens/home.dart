@@ -763,7 +763,12 @@ class _WaheedChannelsCard extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('قنوات الشيخ وحيد بالي', style: display(true, size: 19, color: gold)),
                     // أمر المالك (٢٧ ديسمبر ٣:٣٠ ص): «اريد ان يكون في صف واحد وحجم المساحة مثل حجم مساحة بطاقات دعوية»
-                    const Text('الموقع الرسمي • يوتيوب • فيسبوك • تيليجرام • البث المباشر', style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
+                    // أمر المالك (٢٧ ديسمبر ٣:٣١ ص): «كلمة المباشر في نفس السطر» — السطر كله في سطر واحد يصغر قليلاً إن ضاق
+                    const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('الموقع الرسمي • يوتيوب • فيسبوك • تيليجرام • البث المباشر', maxLines: 1, style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
+                    ),
                   ]),
                 ),
                 const Icon(Icons.chevron_left_rounded, color: gold),
