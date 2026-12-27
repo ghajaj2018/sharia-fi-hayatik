@@ -1,0 +1,1 @@
+12-27 02:25:53.748  1805  2598 E AndroidRuntime: FATAL EXCEPTION: TimerThread0
