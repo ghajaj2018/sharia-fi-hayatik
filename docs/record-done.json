@@ -350,5 +350,16 @@
   "ar_done": "<b>نُشر في الإصدار ٦٦:</b> لوحات «البداية في علم التجويد» الخمس عشرة المعتمدة بخط كبير وعناوين واضحة (وحُذفت لوحات جيمني)؛ القرّاء محمد زكي داغستاني وبدر التركي وعبدالودود حنيف والوليد الشمسان (٧١ سورة)؛ «سمّعني وصحّح لي»: القارئ الذي يصحّح والتصحيح بالصوت عند الخطأ؛ لوحة أدوات المصحف المصغّرة تظهر وتختفي؛ بطاقة «قنوات الشيخ وحيد بالي» في الرئيسية تحت «بطاقات دعوية»؛ التنبيهات المنطوقة بصوت رجل فقط مع اختيار الصوت.",
   "en_order": "Owner orders 26–27 Dec.",
   "en_done": "<b>Published in v66:</b> approved large-font Tajweed boards, new reciters, voice correction in recite-check, compact mushaf tools, Sheikh's channels card on home, male voice for spoken alerts."
+ },
+ {
+  "date": [
+   12,
+   27
+  ],
+  "version": 67,
+  "ar_order": "أمر المالك ٢٧ ديسمبر ٦:٣٦ م (بصورة لوحة «سلسلة مصورات علم التجويد»): «الواجهة تكون مثل هذا»، و٦:٤٠ م: «ضعها بدلا من هذا».",
+  "ar_done": "<b>نُشر في الإصدار ٦٧:</b> واجهة «البداية في علم التجويد» صارت لوحة «سلسلة مصورات علم التجويد» كما يريد الشيخ وحيد دون تغيير، وكل بطاقة فيها تُلمس فتفتح لوحة بابها، بدل الأبواب الملونة.",
+  "en_order": "Owner order 27 Dec: make the Tajweed front page the approved summary poster.",
+  "en_done": "<b>Published in v67:</b> the Tajweed section opens on the approved summary poster; each card opens its chapter board."
  }
 ]
