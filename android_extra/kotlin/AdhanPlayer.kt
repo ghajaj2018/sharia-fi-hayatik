@@ -320,10 +320,12 @@ object AdhanVoice {
     fun apply(c: android.content.Context, t: android.speech.tts.TextToSpeech, name: String = saved(c)) {
         try {
             val l = arabic(t)
-            val v = (if (name.isNotEmpty()) l.firstOrNull { it.name == name } else null) ?: l.firstOrNull { isMale(it) && !it.isNetworkConnectionRequired } ?: l.firstOrNull { isMale(it) }
+            // أمر المالك (٢٧ ديسمبر ١٢:٢٣ م): «عند التنبيه يوجد صوت انثى الغيه نهائيا» — لا يُستعمل إلا صوت رجل
+            val males = l.filter { isMale(it) }
+            val v = (if (name.isNotEmpty()) males.firstOrNull { it.name == name } else null) ?: males.firstOrNull { !it.isNetworkConnectionRequired } ?: males.firstOrNull()
             if (v != null) t.voice = v
-            // إن لم يوجد في الهاتف صوت رجالي معروف ولم يختر المستخدم صوتاً: نخفض طبقة الصوت ليقرب من صوت الرجل
-            t.setPitch(if (v == null || (name.isEmpty() && !isMale(v))) 0.75f else 1.0f)
+            // إن لم يوجد في الهاتف صوت رجل: يُخفض صوت الهاتف كثيراً ليكون صوتاً رجالياً
+            t.setPitch(if (v == null) 0.6f else 1.0f)
         } catch (e: Exception) {}
     }
 }

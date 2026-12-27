@@ -248,7 +248,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF0E5A32)),
               title: const Text('صوت التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('صوت رجل أصلاً، وتستطيع أن تجرّب الأصوات وتختار'),
+              subtitle: const Text('صوت رجل فقط، وتستطيع أن تجرّب أصوات الرجال وتختار'),
               trailing: const Icon(Icons.chevron_left_rounded),
               onTap: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const _VoicePicker()),
             ),
@@ -844,7 +844,8 @@ class _VoicePickerState extends State<_VoicePicker> {
       final all = [for (final x in l ?? const []) Map.from(x as Map)];
       setState(() {
         _saved = (all.where((m) => m.containsKey('saved')).firstOrNull?['saved'] as String?) ?? '';
-        _v = all.where((m) => m.containsKey('name')).toList()..sort((a, b) => (b['male'] == true ? 1 : 0) - (a['male'] == true ? 1 : 0));
+        // أمر المالك (٢٧ ديسمبر ١٢:٢٣ م): «صوت انثى الغيه نهائيا» — تُعرض أصوات الرجال فقط
+        _v = all.where((m) => m.containsKey('name') && m['male'] == true).toList();
         _loading = false;
       });
     });
@@ -852,9 +853,7 @@ class _VoicePickerState extends State<_VoicePicker> {
 
   String _label(int i) {
     final m = _v[i];
-    final males = _v.where((x) => x['male'] == true).toList();
-    final n = m['male'] == true ? males.indexOf(m) + 1 : i - males.length + 1;
-    return '${m['male'] == true ? 'صوت رجل' : 'صوت آخر'} ${digits(n, true)}${m['net'] == true ? ' (يحتاج الإنترنت)' : ''}';
+    return 'صوت رجل ${digits(i + 1, true)}${m['net'] == true ? ' (يحتاج الإنترنت)' : ''}';
   }
 
   Future<void> _pick(String name) async {
@@ -877,7 +876,7 @@ class _VoicePickerState extends State<_VoicePicker> {
           if (!_loading && _v.isEmpty)
             const Padding(
               padding: EdgeInsets.all(12),
-              child: Text('لا توجد في هاتفك أصوات عربية مثبّتة. ثبّت «خدمات الكلام من Google» (Speech Services by Google) واختر العربية، ثم ارجع هنا. وإلى أن تثبّتها يُخفَض الصوت الحالي ليقرب من صوت الرجل.', textAlign: TextAlign.center),
+              child: Text('لا يوجد في هاتفك صوت رجل عربي مثبّت، فيُخفَض صوت الهاتف ليكون صوتاً رجالياً. ولصوت رجل أوضح ثبّت «خدمات الكلام من Google» (Speech Services by Google) وحمّل أصوات العربية، ثم ارجع هنا.', textAlign: TextAlign.center),
             ),
           Flexible(
             child: ListView(shrinkWrap: true, children: [
