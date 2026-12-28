@@ -130,7 +130,7 @@ class _DhikrRemindersScreenState extends State<DhikrRemindersScreen> {
     }
 
     final picked = Adhan.dhkPicked(p);
-    void toggle(String id) => ch(() => p.setStringList('dhk_list', picked.contains(id) ? [...picked]..remove(id) : [...picked, id]));
+    void toggle(String id) => ch(() => p.setStringList('dhk_list', picked.contains(id) ? picked.where((x) => x != id).toList() : <String>[...picked, id]));
     Widget check(String text, bool on, VoidCallback tap, {bool amiri = true}) => ListTile(
           onTap: tap,
           title: Text(text, style: TextStyle(fontFamily: amiri ? 'CardAmiri' : null, color: Colors.white, fontSize: amiri ? 20 : 15, fontWeight: FontWeight.w700, height: 1.5)),
