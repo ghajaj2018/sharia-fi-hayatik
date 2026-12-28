@@ -14,7 +14,7 @@ void main() {
     // الضغط في أي مكان من الصفحة يَعُدّ، والدائرة بلا حبّات
     expect(s.contains("Key('tasbihTapArea')"), isTrue);
     expect(s.contains('HitTestBehavior.opaque, onTap: _tap'), isTrue);
-    expect(s.contains('bead'), isFalse);
+    expect(s.contains('BeadPainter'), isFalse); // الدائرة بلا حبّات (و«bead» اليوم اسم صوت الحبّة)
     expect(s.contains('class _AdhkarList'), isTrue);
   });
 }
