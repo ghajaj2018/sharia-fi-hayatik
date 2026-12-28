@@ -863,7 +863,7 @@ class _VoicePickerState extends State<_VoicePicker> {
 
   @override
   Widget build(BuildContext context) {
-    const sample = 'الآن حان وقت صلاة الظهر';
+    const sample = 'الآنَ حانَ وَقْتُ صَلاةِ الظُّهْرِ';
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

@@ -110,14 +110,14 @@ class MainActivity : FlutterActivity() {
     private fun withTts(f: (android.speech.tts.TextToSpeech?) -> Boolean) {
         try { tryTts?.stop(); tryTts?.shutdown() } catch (e: Exception) {}
         var t: android.speech.tts.TextToSpeech? = null
-        t = android.speech.tts.TextToSpeech(this) { st ->
+        t = android.speech.tts.TextToSpeech(this, { st ->
             runOnUiThread {
                 val e = t
                 if (st != android.speech.tts.TextToSpeech.SUCCESS || e == null) { f(null); return@runOnUiThread }
                 e.setLanguage(java.util.Locale("ar"))
                 if (!f(e)) { try { e.shutdown() } catch (x: Exception) {} } else tryTts = e
             }
-        }
+        }, AdhanVoice.engine(this))
     }
 
     private var micResult: MethodChannel.Result? = null

@@ -212,7 +212,7 @@ class AdhanService : Service() {
         var done = false
         val fin = { h.post { if (!done) { done = true; then() } } }
         try {
-            tts = android.speech.tts.TextToSpeech(this) { st ->
+            tts = android.speech.tts.TextToSpeech(this, { st ->
                 val t = tts
                 if (st != android.speech.tts.TextToSpeech.SUCCESS || t == null) { fin(); return@TextToSpeech }
                 val r = t.setLanguage(java.util.Locale("ar"))
@@ -228,7 +228,7 @@ class AdhanService : Service() {
                     override fun onError(id: String?) { fin() }
                 })
                 t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "say")
-            }
+            }, AdhanVoice.engine(this))
         } catch (e: Exception) {
             fin()
         }
@@ -312,6 +312,20 @@ object AdhanVoice {
             .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
     } catch (e: Exception) { emptyList() }
 
+    // أمر المالك (٢٨ ديسمبر ٥:٢٣ م): «صوت رجل يتكلم باللغة العربية الفصحى» — محرّك جوجل للنطق أولاً،
+    // وأصواته العربية (ar-xa) فصحى، والرجالية منها ard وare.
+    const val GOOGLE = "com.google.android.tts"
+    fun engine(c: android.content.Context): String? = try {
+        c.packageManager.getPackageInfo(GOOGLE, 0); GOOGLE
+    } catch (e: Exception) { null }
+
+    /** ترتيب الأفضلية: صوت جوجل الرجالي الفصيح المحمّل في الهاتف، ثم الذي يحتاج الإنترنت، ثم غيره */
+    private fun rank(v: android.speech.tts.Voice): Int {
+        val n = v.name.lowercase()
+        val g = if (n.contains("ar-xa-x-ard")) 0 else if (n.contains("ar-xa-x-are")) 1 else 5
+        return g * 2 + (if (v.isNetworkConnectionRequired) 1 else 0)
+    }
+
     fun isMale(v: android.speech.tts.Voice): Boolean {
         val n = v.name.lowercase()
         return !n.contains("female") && !n.contains("smtf") && maleHints.any { n.contains(it) }
@@ -323,7 +337,7 @@ object AdhanVoice {
             val l = arabic(t)
             // أمر المالك (٢٧ ديسمبر ١٢:٢٣ م): «عند التنبيه يوجد صوت انثى الغيه نهائيا» — لا يُستعمل إلا صوت رجل
             val males = l.filter { isMale(it) }
-            val v = (if (name.isNotEmpty()) males.firstOrNull { it.name == name } else null) ?: males.firstOrNull { !it.isNetworkConnectionRequired } ?: males.firstOrNull()
+            val v = (if (name.isNotEmpty()) males.firstOrNull { it.name == name } else null) ?: males.minByOrNull { rank(it) }
             if (v != null) t.voice = v
             // إن لم يوجد في الهاتف صوت رجل: يُخفض صوت الهاتف كثيراً ليكون صوتاً رجالياً
             t.setPitch(if (v == null) 0.6f else 1.0f)

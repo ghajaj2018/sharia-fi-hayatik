@@ -108,10 +108,44 @@ class Adhan {
   static bool sayOn(SharedPreferences p) => p.getBool('say_on') ?? true;
   static bool _say = true;
   static final List<Map<String, Object>> _spoken = [];
-  static void _speakAt(DateTime at, String title) {
+  static void _speakAt(DateTime at, String title, [String? say]) {
     if (!_say) return;
-    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': title, 'title': title, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': say ?? fusha(title), 'title': title, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
   }
+
+  // أمر المالك (٢٨ ديسمبر ٥:٢٣ م): «اريد في التنبيهات صوت رجل يتكلم باللغة العربية الفصحى».
+  // النص المنطوق مشكول كاملاً حتى ينطقه محرك الكلام بالفصحى لا باللهجة.
+  static const _vowel = {
+    'الآن': 'الآنَ', 'حان': 'حانَ', 'وقت': 'وَقْتُ', 'صلاة': 'صَلاةِ', 'الفجر': 'الفَجْرِ', 'الظهر': 'الظُّهْرِ',
+    'العصر': 'العَصْرِ', 'المغرب': 'المَغْرِبِ', 'العشاء': 'العِشاءِ', 'الجمعة': 'الجُمُعَةِ', 'آخر': 'آخِرِ',
+    'ساعة': 'ساعَةٍ', 'من': 'مِنْ', 'يوم': 'يَوْمِ', 'الشروق': 'الشُّرُوقِ', 'الضحى': 'الضُّحى', 'قيام': 'قِيامِ',
+    'الليل': 'اللَّيْلِ', 'قراءة': 'قِراءَةِ', 'سورة': 'سُورَةِ', 'الكهف': 'الكَهْفِ', 'الملك': 'المُلْكِ',
+    'الورد': 'الوِرْدِ', 'اليومي': 'اليَوْمِيِّ', 'التحفيظ': 'التَّحْفِيظِ', 'بقي': 'بَقِيَ', 'على': 'عَلى', 'أذان': 'أَذانِ',
+    'تجربة': 'تَجْرِبَةُ', 'الأذان': 'الأَذانِ',
+  };
+  static String fusha(String t) => t.split(' ').map((w) => _vowel[w] ?? w).join(' ');
+
+  /// المدة منطوقة بالفصحى (التمييز والإعراب صحيحان): «بَقِيَ عَشْرُ دَقائِقَ».
+  static String minsSay(int m) => switch (m) {
+        1 => 'دَقِيقَةٌ واحِدَةٌ',
+        2 => 'دَقِيقَتانِ',
+        3 => 'ثَلاثُ دَقائِقَ',
+        4 => 'أَرْبَعُ دَقائِقَ',
+        5 => 'خَمْسُ دَقائِقَ',
+        6 => 'سِتُّ دَقائِقَ',
+        7 => 'سَبْعُ دَقائِقَ',
+        8 => 'ثَمانِي دَقائِقَ',
+        9 => 'تِسْعُ دَقائِقَ',
+        10 => 'عَشْرُ دَقائِقَ',
+        15 => 'رُبْعُ ساعَةٍ',
+        20 => 'عِشْرُونَ دَقِيقَةً',
+        25 => 'خَمْسٌ وَعِشْرُونَ دَقِيقَةً',
+        30 => 'نِصْفُ ساعَةٍ',
+        45 => 'خَمْسٌ وَأَرْبَعُونَ دَقِيقَةً',
+        60 => 'ساعَةٌ',
+        _ => '$m دَقِيقَةً',
+      };
+  static String preSay(int m, String prayer) => 'بَقِيَ ${minsSay(m)} عَلى أَذانِ ${_vowel[prayer] ?? prayer}';
 
   static bool _inSilent = true, _vib = false;
   static int _level = 100;
@@ -532,7 +566,7 @@ class Adhan {
             _preDetails,
             androidScheduleMode: mode,
           );
-          _speakAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}');
+          _speakAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}', preSay(pre, prayerAr[k]!));
         }
       }
     }
@@ -598,7 +632,7 @@ class Adhan {
         'sound': m.sound,
         'title': title,
         'body': body,
-        if (_say && title.startsWith('الآن حان')) 'say': title,
+        if (_say && title.startsWith('الآن حان')) 'say': fusha(title),
         'alarm': _inSilent,
         'vib': _vib,
         'level': _level,
