@@ -95,7 +95,7 @@ void main() {
 
   test('طلب الشيخ وحيد: التنبيهات تُقال بالصوت «الآن حان وقت…»', () {
     final a = File('lib/logic/adhan.dart').readAsStringSync();
-    for (final k in ['sayOn', '_speakAt(du, duhaTitle)', '_speakAt(sr, sunriseTitle)', "'say': title"]) {
+    for (final k in ['sayOn', '_speakAt(du, duhaTitle)', '_speakAt(sr, sunriseTitle)', "'say': fusha(title)"]) {
       expect(a.contains(k), isTrue, reason: k);
     }
     final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
