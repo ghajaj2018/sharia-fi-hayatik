@@ -76,7 +76,7 @@ class _TasbihSettingsScreenState extends State<TasbihSettingsScreen> {
           ListTile(
             title: const Text('تذكير بالأذكار طوال اليوم', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
             subtitle: Text(Adhan.dhkOn(p) ? 'مفعّل • اضغط لاختيار الأذكار والمدة' : 'متوقف • اضغط لاختيار الأذكار والمدة', style: const TextStyle(color: Color(0xFFA9CBB6), fontSize: 12.5)),
-            trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+            trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white70),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DhikrRemindersScreen()));
               if (mounted) setState(() {});
