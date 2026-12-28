@@ -361,5 +361,16 @@
   "ar_done": "<b>نُشر في الإصدار ٦٧:</b> واجهة «البداية في علم التجويد» صارت لوحة «سلسلة مصورات علم التجويد» كما يريد الشيخ وحيد دون تغيير، وكل بطاقة فيها تُلمس فتفتح لوحة بابها، بدل الأبواب الملونة.",
   "en_order": "Owner order 27 Dec: make the Tajweed front page the approved summary poster.",
   "en_done": "<b>Published in v67:</b> the Tajweed section opens on the approved summary poster; each card opens its chapter board."
+ },
+ {
+  "date": [
+   12,
+   27
+  ],
+  "version": 68,
+  "ar_order": "أمر المالك ٢٧ ديسمبر ٨:٥٤ م: «حينما اقرأ في القران افقي الصفحة لا تتحرك يدويا اريد ان تتحرك تمرير وكذلك يدويا… لم يتم تغميق خط المصحف وتفتيحه غير مفعل… وتضعها في قائمة المصحف».",
+  "ar_done": "<b>نُشر في الإصدار ٦٨:</b> المصحف في الوضع الأفقي صفحات متتابعة تُسحب بالإصبع، وزر «تمرير» يعمل؛ والخط الغامق يتبع اختيار المستخدم في كل طرق العرض ومنها القراءة بالتمرير؛ ومفتاح «خط المصحف غامق» في قائمة المصحف.",
+  "en_order": "Owner order 27 Dec: manual scrolling in landscape; working bold toggle in the Mushaf menu.",
+  "en_done": "<b>Published in v68:</b> landscape pages scroll by hand; bold script follows the user's choice everywhere; toggle in the Mushaf menu."
  }
 ]
