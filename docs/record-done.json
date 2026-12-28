@@ -383,5 +383,16 @@
   "ar_done": "<b>نُشر في الإصدار ٦٩:</b> المسبحة صفحة كاملة: شريط أعلى فيه الأذكار وتصفير وتراجع والعدد وإضافة، وزر «الأدوات» يُظهر ويخفي الألوان وتكبير الخط وتصغيره والاهتزاز والصوت وملء الشاشة و«لا تُطفأ»؛ ثلاثة ألوان للخلفية (الأخضر الأساسي والفاتح والغامق) وستة ألوان للدائرة؛ الدائرة بلا حبّات وخطها يمتد مع العدّ؛ الضغط في أي مكان يَعُدّ؛ وقائمة الأذكار صفحة كاملة.",
   "en_order": "Owner orders 27–28 Dec: full-screen tasbeeh, adhkar list, colours and a show/hide tools bar.",
   "en_done": "<b>Published in v69:</b> full-screen tasbeeh with show/hide tools, three green backgrounds, six ring colours, tap-anywhere counting, bead-free progress ring, full-screen adhkar list."
+ },
+ {
+  "date": [
+   12,
+   28
+  ],
+  "version": 70,
+  "ar_order": "أمر المالك ٢٨ ديسمبر ١:١٤ م: «اريد تنبيهات صوتية في التسبيح مثل هذا، وكذلك تنبيهات اذكار للمستخدم مثل سبحان الله والحمدلله والله أكبر او استغفار او الصلاة على النبي صل وسلم وغيرها من الأذكار»، ثم «انشر ٧٠».",
+  "ar_done": "<b>نُشر في الإصدار ٧٠:</b> «إعدادات التسبيح» من زر «الإعدادات» في أدوات المسبحة: حبّة صوتية، وتنبيه صوتي عند ٣٣ وعند ١٠٠، وصوت مميّز عند إتمام العدد، واهتزاز مع كل تسبيحة أو عند ٣٣ و١٠٠؛ و«تذكير بالأذكار» طوال اليوم: إشعار بالذكر يُنطق بصوت رجل، كل ١٥ دقيقة إلى ٣ ساعات بين ساعتين يختارهما المستخدم، والأذكار تتناوب بالترتيب، مع زر «جرّب التذكير الآن».",
+  "en_order": "Owner order 28 Dec: tasbeeh sound alerts and dhikr reminders through the day.",
+  "en_done": "<b>Published in v70:</b> tasbeeh settings (bead sound, 33/100/target alerts, vibration) and all-day dhikr reminders spoken in a male voice."
  }
 ]
