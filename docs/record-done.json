@@ -372,5 +372,16 @@
   "ar_done": "<b>نُشر في الإصدار ٦٨:</b> المصحف في الوضع الأفقي صفحات متتابعة تُسحب بالإصبع، وزر «تمرير» يعمل؛ والخط الغامق يتبع اختيار المستخدم في كل طرق العرض ومنها القراءة بالتمرير؛ ومفتاح «خط المصحف غامق» في قائمة المصحف.",
   "en_order": "Owner order 27 Dec: manual scrolling in landscape; working bold toggle in the Mushaf menu.",
   "en_done": "<b>Published in v68:</b> landscape pages scroll by hand; bold script follows the user's choice everywhere; toggle in the Mushaf menu."
+ },
+ {
+  "date": [
+   12,
+   28
+  ],
+  "version": 69,
+  "ar_order": "أوامر المالك ٢٧–٢٨ ديسمبر: «في صفحة التسبيح اريد الاذكار تكون في قائمة…»، «اجعل الصفحة مفتوحة في التسبيح…»، «اريد الوان متعدد ومغصرات في الشريط الاعلى تظهر وتختفي»، «اريد الوان الاخضر الاساس وفاتحه وغامقه»، «الغي حرف v واجعل الدائرة بدون حبات»، «واجعل للضغط على الصفحة كلها»، «اجعل اللون الدائري متغير الالون»، ثم «انشر ٦٩».",
+  "ar_done": "<b>نُشر في الإصدار ٦٩:</b> المسبحة صفحة كاملة: شريط أعلى فيه الأذكار وتصفير وتراجع والعدد وإضافة، وزر «الأدوات» يُظهر ويخفي الألوان وتكبير الخط وتصغيره والاهتزاز والصوت وملء الشاشة و«لا تُطفأ»؛ ثلاثة ألوان للخلفية (الأخضر الأساسي والفاتح والغامق) وستة ألوان للدائرة؛ الدائرة بلا حبّات وخطها يمتد مع العدّ؛ الضغط في أي مكان يَعُدّ؛ وقائمة الأذكار صفحة كاملة.",
+  "en_order": "Owner orders 27–28 Dec: full-screen tasbeeh, adhkar list, colours and a show/hide tools bar.",
+  "en_done": "<b>Published in v69:</b> full-screen tasbeeh with show/hide tools, three green backgrounds, six ring colours, tap-anywhere counting, bead-free progress ring, full-screen adhkar list."
  }
 ]
