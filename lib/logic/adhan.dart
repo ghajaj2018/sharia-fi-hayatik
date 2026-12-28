@@ -106,11 +106,18 @@ class Adhan {
   // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): «عندما يأتي وقت الضحى بالصوت يقول الان حان وقت صلاة الضحى وهكذا كل التنبيهات»
   // كل تنبيه يُقال بصوت الهاتف (محرك الكلام بالعربية)، ويمكن إيقافه من إعدادات التنبيهات.
   static bool sayOn(SharedPreferences p) => p.getBool('say_on') ?? true;
+  // أمر المالك (٢٨ ديسمبر ٨:٠٩ م): خيارات تُفتح وتُغلق — إيقاف الأذان بقلب الهاتف أو تحريكه، وإضاءة الشاشة،
+  // والتنبيهات المنطوقة في الوضع الصامت
+  static bool flipStop(SharedPreferences p) => p.getBool('adhan_flip') ?? true;
+  static bool shakeStop(SharedPreferences p) => p.getBool('adhan_shake') ?? true;
+  static bool wakeOn(SharedPreferences p) => p.getBool('adhan_wake') ?? false;
+  static bool remInSilent(SharedPreferences p) => p.getBool('rem_silent') ?? false;
+  static bool _flip = true, _shake = true, _wake = false, _remSilent = false;
   static bool _say = true;
   static final List<Map<String, Object>> _spoken = [];
   static void _speakAt(DateTime at, String title, [String? say]) {
     if (!_say) return;
-    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': say ?? fusha(title), 'title': title, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': say ?? fusha(title), 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
   }
 
   // أمر المالك (٢٨ ديسمبر ٥:٢٣ م): «اريد في التنبيهات صوت رجل يتكلم باللغة العربية الفصحى».
@@ -154,6 +161,10 @@ class Adhan {
     _vib = vibrate(p);
     _level = level(p);
     _say = sayOn(p);
+    _flip = flipStop(p);
+    _shake = shakeStop(p);
+    _wake = wakeOn(p);
+    _remSilent = remInSilent(p);
   }
 
   /// لكل مؤذن قناة (صوت القناة لا يتغيّر بعد إنشائها)، ولكل خيار من الصامت والاهتزاز قناة أيضاً.
@@ -450,7 +461,7 @@ class Adhan {
     final say = dhkSay(p);
     for (final (i, (at, text)) in dhkTimes(p, DateTime.now()).indexed) {
       await _plugin.zonedSchedule(_dhkBase + i, dhkTitle, text, tz.TZDateTime.from(at.toUtc(), tz.UTC), _dhkDetails, androidScheduleMode: mode);
-      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -470,7 +481,7 @@ class Adhan {
     await _plugin.show(_dhkBase + _dhkMax, dhkTitle, text, _dhkDetails);
     if (dhkSay(p)) {
       loadOpts(p);
-      await NativeBridge.adhanNow({'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+      await NativeBridge.adhanNow({'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -634,6 +645,9 @@ class Adhan {
         'body': body,
         if (_say && title.startsWith('الآن حان')) 'say': fusha(title),
         'alarm': _inSilent,
+        'flip': _flip,
+        'shake': _shake,
+        'wake': _wake,
         'vib': _vib,
         'level': _level,
       };

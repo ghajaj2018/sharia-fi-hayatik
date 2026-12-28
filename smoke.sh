@@ -355,6 +355,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell monkey -p $PKG -c andr
 # ===== الأذان =====
 need "الأذان" 16-home; sleep 4; alive; shot 22-adhan
 grep -q "الأذان عند دخول وقت الصلاة" $OUT/22-adhan.xml && log "صفحة الأذان تفتح ✓" || { log "صفحة الأذان لم تظهر ✗"; FAIL=1; }
+# الإصدار ٧٢ (أمر المالك ٢٨ ديسمبر ٨:٠٩ م): قائمة «الأذان والتنبيهات» وفيها الإيقاف بقلب الهاتف أو تحريكه
+for k in 1 2 3 4 5 6; do grep -q "إيقاف الأذان عند تحريك الهاتف" $OUT/22o-list.xml 2>/dev/null && break; adb shell input swipe 540 1700 540 900 400; sleep 2; shot 22o-list; done
+grep -q "إيقاف الأذان عند قلب الهاتف" $OUT/22o-list.xml && grep -q "إيقاف الأذان عند تحريك الهاتف" $OUT/22o-list.xml && log "قائمة «الأذان والتنبيهات» فيها الإيقاف بقلب الهاتف أو تحريكه ✓" || { log "خيارات القلب والتحريك لم تظهر ✗"; FAIL=1; }
+for k in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 600 540 1800 250; done; sleep 2; shot 22-adhan
 tap_text "متوقف" 22-adhan; sleep 3; shot 22c-perm
 # إذن التنبيهات في أندرويد 13+
 tap_exact "Allow" 22c-perm; tap_exact "السماح" 22c-perm; sleep 4; shot 22d-on

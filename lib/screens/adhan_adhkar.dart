@@ -193,12 +193,44 @@ class _AdhanScreenState extends State<AdhanScreen> {
         ]),
       ),
       // أمر المالك (١٥ ديسمبر ٤:٤١ م): خيارات مثل تطبيق «صلاتك»
+      // أمر المالك (٢٨ ديسمبر ٨:٠٩ م، والصورة المعتمدة ٨:١١ م): «راجع مرة اخرى تنبيهات الاذان واجعلها مثل هذا في قائمة،
+      // يمكن للمستخدم خاصية اغلاقها او فتحها، عند قلب او تحريك الهاتف يتوقف الاذان»
       LabeledCard(
         icon: Icons.tune_rounded,
         accent: SectionColors.apply,
         tone: Tone.green,
-        label: 'خيارات الأذان',
+        label: 'الأذان والتنبيهات',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.ongoingOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await Adhan.requestPermissions();
+                    await p.setBool('next_on', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('الإشعار المستمر', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('الصلاة القادمة ووقتها في شريط الإشعارات دائماً'),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: NativeBridge.silentOn(p),
+            onChanged: NativeBridge.supported
+                ? (v) async {
+                    await p.setBool('silent_on', v);
+                    setState(() {});
+                    if (v && !await NativeBridge.hasDnd()) await NativeBridge.openDnd();
+                    await _apply();
+                  }
+                : null,
+            title: const Text('التحويل إلى الصامت بعد الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('يصير الهاتف صامتاً بعد الأذان مدةً تختارها في «الصامت بعد الأذان» ثم يعود'),
+          ),
+          const Divider(height: 1),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.inSilent(p),
@@ -214,6 +246,21 @@ class _AdhanScreenState extends State<AdhanScreen> {
                 ? 'يُرفع الأذان وإن كان الهاتف صامتاً (بصوت المنبّه)'
                 : 'إذا كان الهاتف صامتاً لم يُسمع الأذان (بصوت الإشعارات)'),
           ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.remInSilent(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('rem_silent', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('التنبيهات والتذكير في الوضع الصامت', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('تُسمع التنبيهات المنطوقة والأذكار وإن كان الهاتف صامتاً'),
+          ),
+          const Divider(height: 1),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.vibrate(p),
@@ -227,45 +274,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
             title: const Text('اهتزاز مع الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('يهتزّ الهاتف عند رفع الأذان'),
           ),
-          // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيهات تُقال بالصوت
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: Adhan.sayOn(p),
-            onChanged: Adhan.supported
-                ? (v) async {
-                    await p.setBool('say_on', v);
-                    setState(() {});
-                    await _apply();
-                  }
-                : null,
-            title: const Text('التنبيهات بالصوت', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('يقول الهاتف: «الآن حان وقت صلاة الضحى» وهكذا في كل التنبيهات'),
-          ),
-          // أمر المالك (٢٧ ديسمبر ١٢:٠٢ م): «اريد في التنبيهات صوت رجل لما يضع صوت انثى»
-          if (Adhan.sayOn(p))
-            ListTile(
-              key: const Key('ttsVoicePick'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF0E5A32)),
-              title: const Text('صوت التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('صوت رجل فقط، وتستطيع أن تجرّب أصوات الرجال وتختار'),
-              trailing: const Icon(Icons.chevron_left_rounded),
-              onTap: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const _VoicePicker()),
-            ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: Adhan.ongoingOn(p),
-            onChanged: Adhan.supported
-                ? (v) async {
-                    await Adhan.requestPermissions();
-                    await p.setBool('next_on', v);
-                    setState(() {});
-                    await _apply();
-                  }
-                : null,
-            title: const Text('الإشعار المستمر', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('الصلاة القادمة ووقتها في شريط الإشعارات دائماً'),
-          ),
+          const Divider(height: 1),
           // أمر المالك (١٧ ديسمبر ٧:٣٩ ص): «مازال الصوت في الاذان منخفض جدا»
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -281,6 +290,74 @@ class _AdhanScreenState extends State<AdhanScreen> {
             label: Adhan.level(p) == 0 ? 'كصوت الهاتف' : '${digits(Adhan.level(p), true)}٪',
             onChanged: Adhan.supported ? (v) => setState(() => p.setInt('adhan_level', v.round())) : null,
             onChangeEnd: Adhan.supported ? (_) => _apply() : null,
+          ),
+          const Divider(height: 1),
+          // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيهات تُقال بالصوت
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.sayOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('say_on', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('التنبيهات بالصوت', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('صوت رجل بالعربية الفصحى: «الآنَ حانَ وَقْتُ صَلاةِ الضُّحى» وهكذا في كل التنبيهات'),
+          ),
+          // أمر المالك (٢٧ ديسمبر ١٢:٠٢ م): «اريد في التنبيهات صوت رجل لما يضع صوت انثى»
+          if (Adhan.sayOn(p))
+            ListTile(
+              key: const Key('ttsVoicePick'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF0E5A32)),
+              title: const Text('صوت التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('صوت رجل فقط، وتستطيع أن تجرّب أصوات الرجال وتختار'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const _VoicePicker()),
+            ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.wakeOn(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('adhan_wake', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('تشغيل الشاشة أثناء الأذان', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('تضيء الشاشة عند الأذان، ويتوقف الأذان بالضغط على زر الطاقة'),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.flipStop(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('adhan_flip', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('إيقاف الأذان عند قلب الهاتف', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('اقلب الهاتف على وجهه فيتوقف الأذان'),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: Adhan.shakeStop(p),
+            onChanged: Adhan.supported
+                ? (v) async {
+                    await p.setBool('adhan_shake', v);
+                    setState(() {});
+                    await _apply();
+                  }
+                : null,
+            title: const Text('إيقاف الأذان عند تحريك الهاتف', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('حرّك الهاتف أو هزّه فيتوقف الأذان'),
           ),
         ]),
       ),

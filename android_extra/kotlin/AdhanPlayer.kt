@@ -199,11 +199,89 @@ class AdhanService : Service() {
         if (Build.VERSION.SDK_INT >= 26) {
             try { a.requestAudioFocus(android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()) } catch (e: Exception) {}
         }
+        // أمر المالك (٢٨ ديسمبر ٨:٠٩ م): «عند قلب او تحريك الهاتف يتوقف الاذان»، وإضاءة الشاشة أثناء الأذان
+        if (res != 0) watch(j.optBoolean("flip", true), j.optBoolean("shake", true), j.optBoolean("wake", false))
         if (say.isNotEmpty()) speak(say, attrs) { if (res != 0) play(res, attrs) else finish() } else play(res, attrs)
         return START_NOT_STICKY
     }
 
     private var quiet = false
+
+    // ===== إيقاف الأذان بقلب الهاتف أو تحريكه، وإضاءة الشاشة =====
+    private var sm: android.hardware.SensorManager? = null
+    private var sl: android.hardware.SensorEventListener? = null
+    private var wl: android.os.PowerManager.WakeLock? = null
+    private var offRx: BroadcastReceiver? = null
+
+    private fun stopNow() {
+        android.os.Handler(android.os.Looper.getMainLooper()).post { finish() }
+    }
+
+    private fun watch(flip: Boolean, shake: Boolean, wake: Boolean) {
+        val t0 = System.currentTimeMillis()
+        if (flip || shake) {
+            try {
+                val m = getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+                val acc = m.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+                if (acc != null) {
+                    var sawUp = false
+                    var downN = 0
+                    var last = -1f
+                    var hits = 0
+                    var hitAt = 0L
+                    val l = object : android.hardware.SensorEventListener {
+                        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                            val now = System.currentTimeMillis()
+                            if (now - t0 < 1500) return // ثانية ونصف أولاً حتى يستقر القياس
+                            val x = e.values[0]; val y = e.values[1]; val z = e.values[2]
+                            if (flip) {
+                                // قلب: كان وجه الهاتف إلى أعلى، ثم صار إلى أسفل
+                                if (z > 4f) sawUp = true
+                                if (sawUp && z < -7f) { downN++; if (downN >= 3) { stopNow(); return } } else downN = 0
+                            }
+                            if (shake) {
+                                // تحريك أو هزّ: تغيّر قوي في التسارع مرتين خلال ثانية
+                                val g = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
+                                if (last >= 0 && Math.abs(g - last) > 6f) {
+                                    if (now - hitAt > 1000) hits = 0
+                                    hits++; hitAt = now
+                                    if (hits >= 2) { stopNow(); return }
+                                }
+                                last = g
+                            }
+                        }
+                        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+                    }
+                    m.registerListener(l, acc, android.hardware.SensorManager.SENSOR_DELAY_UI)
+                    sm = m; sl = l
+                }
+            } catch (e: Exception) {}
+        }
+        if (wake) {
+            try {
+                val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                @Suppress("DEPRECATION")
+                val w = pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "waqf:adhan")
+                w.acquire(10 * 60 * 1000L)
+                wl = w
+                // الضغط على زر الطاقة يطفئ الشاشة فيتوقف الأذان
+                val r = object : BroadcastReceiver() {
+                    override fun onReceive(c: Context, i: Intent) { if (System.currentTimeMillis() - t0 > 1500) stopNow() }
+                }
+                registerReceiver(r, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+                offRx = r
+            } catch (e: Exception) {}
+        }
+    }
+
+    private fun unwatch() {
+        try { sl?.let { sm?.unregisterListener(it) } } catch (e: Exception) {}
+        sl = null; sm = null
+        try { if (wl?.isHeld == true) wl?.release() } catch (e: Exception) {}
+        wl = null
+        try { offRx?.let { unregisterReceiver(it) } } catch (e: Exception) {}
+        offRx = null
+    }
     private var tts: android.speech.tts.TextToSpeech? = null
 
     /** يقول [text] بالعربية بمحرك الكلام في الهاتف، ثم ينفّذ [then] (ولو تعذّر الكلام). */
@@ -270,6 +348,7 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        unwatch()
         try {
             mp?.stop()
         } catch (e: Exception) {
