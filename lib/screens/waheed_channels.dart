@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets.dart';
+import 'waheed_audio.dart';
 
 /// قنوات الشيخ وحيد بالي الرسمية — أرسلها الشيخ بنفسه (أمر المالك ٢٦ ديسمبر ٧:١٠ ص، والموافقة على الصورة ٧:٥٦ ص).
 /// «جوجل بلس» لم يُضف لأن جوجل أغلقته نهائياً سنة ٢٠١٩.
@@ -26,6 +27,20 @@ class WaheedChannelsScreen extends StatelessWidget {
       subtitle: 'أرسلها الشيخ بنفسه · تُفتح في تطبيقها',
       icon: Icons.podcasts_rounded,
       children: [
+        // أمر المالك (٢٩ ديسمبر ١:٠٥ ص): صفحة «صوتيات الشيخ وحيد بالي» تُفتح من هنا
+        Card(
+          key: const Key('waheedAudioTile'),
+          color: const Color(0xFF0E5A32),
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFF3D98A), width: 1.5)),
+          child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Color(0xFFF3D98A), child: Icon(Icons.headphones_rounded, color: Color(0xFF0E5A32))),
+            title: const Text('صوتيات الشيخ وحيد بالي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+            subtitle: const Text('منبّه الاستيقاظ • التفسير الناطق • متن صحيح الأذكار', style: TextStyle(color: Color(0xFFF3D98A), fontSize: 12.5)),
+            trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WaheedAudioScreen())),
+          ),
+        ),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,

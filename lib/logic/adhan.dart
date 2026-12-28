@@ -112,6 +112,20 @@ class Adhan {
   static bool shakeStop(SharedPreferences p) => p.getBool('adhan_shake') ?? true;
   static bool wakeOn(SharedPreferences p) => p.getBool('adhan_wake') ?? false;
   static bool remInSilent(SharedPreferences p) => p.getBool('rem_silent') ?? false;
+  // صفحة «صوتيات الشيخ وحيد بالي» (أمر المالك ٢٩ ديسمبر ١:٠٥ ص، والصورة المعتمدة): منبّه الاستيقاظ بصوت الشيخ.
+  // رنّة الفجر وصلت؛ وقيام الليل والظهر والعصر تُفعَّل حين تصل رنّاتها.
+  static bool wakeFajr(SharedPreferences p) => p.getBool('wake_fajr') ?? false;
+  static const wakeAfterMin = 5; // بعد أذان الفجر بخمس دقائق، حتى لا يتداخل مع الأذان
+  static const waheedFajr = Muezzin('waheed_fajr', 'منبّه الاستيقاظ بصوت الشيخ وحيد بالي', 'Sheikh Waheed Bali wake-up', '', '', 'sa');
+  static const wakeTitle = 'قم لصلاة الفجر — منبّه الشيخ وحيد بالي';
+
+  /// زر «استمع للرنّة»: يشغّل منبّه الشيخ الآن بمشغّل الأذان نفسه (يتوقف بقلب الهاتف أو تحريكه).
+  static Future<void> testWake(SharedPreferences p) async {
+    if (!supported) return;
+    await init();
+    loadOpts(p);
+    await NativeBridge.adhanNow(_job(waheedFajr, wakeTitle, 'تجربة الرنّة'));
+  }
   static bool _flip = true, _shake = true, _wake = false, _remSilent = false;
   static bool _say = true;
   static final List<Map<String, Object>> _spoken = [];
@@ -388,7 +402,7 @@ class Adhan {
   // ===== تذكير بالأذكار طوال اليوم (أمر المالك ٢٨ ديسمبر ١:١٤ م) =====
   // «تنبيهات اذكار للمستخدم مثل سبحان الله والحمدلله والله أكبر او استغفار او الصلاة على النبي…»
   // إشعار فيه الذكر ويُنطق بصوت رجل، كل مدة يختارها المستخدم بين ساعتين يحددهما، والأذكار تتناوب بالترتيب.
-  static const _dhkBase = 7600; // 7600–7663
+  static const _dhkBase = 7700; // 7700–7764 (كان 7600 فيتداخل مع إشعار الصلاة القادمة 7600–7640)
   static const _dhkMax = 64;
   static const dhikrChoices = <(String id, String text)>[
     ('subhan', 'سُبْحَانَ اللَّهِ'),
@@ -502,7 +516,7 @@ class Adhan {
     // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
-    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|tasbih_items|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
+    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
     final sig = jsonEncode(["v2-native", today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
     if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
@@ -566,6 +580,10 @@ class Adhan {
           final m = k == 'fajr' ? fajrMuezzin(p) : muezzin(p);
           jobs.add((id, at, m, 'الآن حان وقت صلاة ${prayerAr[k]}', 'حسب توقيت ${place.name} – ${m.ar}'));
           n++;
+        }
+        final wakeAt = at.add(const Duration(minutes: wakeAfterMin));
+        if (k == 'fajr' && wakeFajr(p) && wakeAt.isAfter(now.add(const Duration(seconds: 30)))) {
+          jobs.add((90 + d, wakeAt, waheedFajr, wakeTitle, 'حسب توقيت ${place.name}'));
         }
         final before = at.subtract(Duration(minutes: pre));
         if (preOn(p) && before.isAfter(now.add(const Duration(seconds: 30)))) {

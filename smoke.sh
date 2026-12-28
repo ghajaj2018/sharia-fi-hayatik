@@ -413,6 +413,25 @@ T=$(python3 -c "import json;d=json.load(open('/tmp/tim.json'));print(len([x for 
 [ "$T" = "7" ] || log "رد أوقات الآيات: رمز $(cat /tmp/tim.code)، بداية: $(head -c 150 /tmp/tim.json | tr '\n' ' ')"
 C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
 [ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
+# الإصدار ٧١ (أمر المالك ٢٩ ديسمبر ١:٠٥ ص): صفحة «صوتيات الشيخ وحيد بالي» من بطاقة قنوات الشيخ
+k=0; until grep -q "قنوات الشيخ وحيد بالي" $OUT/26w-home.xml 2>/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 26w-home; k=$((k+1)); done
+need "قنوات الشيخ وحيد بالي" 26w-home; sleep 3; shot 26x-channels
+need "صوتيات الشيخ وحيد بالي" 26x-channels; sleep 3; shot 26y-audio
+grep -q "التنبيهات" $OUT/26y-audio.xml && grep -q "التفسير الناطق" $OUT/26y-audio.xml && grep -q "متن صحيح الأذكار" $OUT/26y-audio.xml && log "صفحة «صوتيات الشيخ» فيها التنبيهات ثم التفسير الناطق ثم متن صحيح الأذكار ✓" || { log "صفحة صوتيات الشيخ لم تظهر ✗"; FAIL=1; }
+need "منبّه الاستيقاظ بصوت الشيخ" 26y-audio; sleep 2; shot 26z-wake
+grep -q "صلاة الفجر" $OUT/26z-wake.xml && grep -q "استمع للرنّة" $OUT/26z-wake.xml && log "بند «التنبيهات» يُفتح وفيه منبّه الفجر ✓" || { log "بند التنبيهات لم يُفتح ✗"; FAIL=1; }
+need "التفسير الناطق" 26z-wake; sleep 2; shot 27a-tafsir
+grep -q "تنزيل للاستماع دون إنترنت" $OUT/27a-tafsir.xml && log "بند «التفسير الناطق» يُفتح بمشغّله وزر التنزيل ✓" || { log "مشغّل التفسير الناطق لم يظهر ✗"; FAIL=1; }
+need "تشغيل" 27a-tafsir; k=0; ok=0
+until [ $ok = 1 ] || [ $k -ge 15 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
+[ $ok = 1 ] && log "التفسير الناطق يُسمع من الإنترنت ✓" || { log "التفسير الناطق لم يُسمع ✗"; FAIL=1; }
+shot 27b-playing; tap_text "إيقاف" 27b-playing >/dev/null; sleep 2
+need "منبّه الاستيقاظ بصوت الشيخ" 27b-playing; sleep 2; shot 27c-wake; need "استمع للرنّة" 27c-wake; sleep 4
+adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "رنّة الشيخ تعمل بمشغّل الأذان ✓" || { log "رنّة الشيخ لم تعمل ✗"; FAIL=1; }
+adb shell am stopservice -n $PKG/.AdhanService >/dev/null 2>&1; sleep 2
+k=0; while adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && [ $k -lt 40 ]; do sleep 2; k=$((k+1)); done
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+for k in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 700 540 1700 250; done; sleep 2; shot 23-home; alive
 # ===== الأذكار والأدعية =====
 need "الأذكار والأدعية" 23-home; sleep 4; alive; shot 24-adhkar
 grep -q "أذكار الصباح والمساء" $OUT/24-adhkar.xml && log "صفحة الأذكار والأدعية ✓" || { log "صفحة الأذكار لم تظهر ✗"; FAIL=1; }
