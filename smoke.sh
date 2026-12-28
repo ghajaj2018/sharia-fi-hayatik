@@ -426,7 +426,21 @@ need "المسبحة الإلكترونية" 16-home; sleep 3; alive; shot 25-ta
 grep -q "من ٣٣" $OUT/25-tasbih.xml && log "المسبحة تفتح على «سبحان الله» من ٣٣ ✓" || { log "المسبحة لم تظهر ✗"; FAIL=1; }
 for i in 1 2 3; do tap_text "من ٣٣" 25-tasbih; sleep 1; done; shot 25b-count
 grep -q "٣&#10;من ٣٣" $OUT/25b-count.xml && log "العدّ يعمل: ٣ من ٣٣ ✓" || { log "العدّ لم يعمل ✗"; FAIL=1; }
-need "إضافة ذكر جديد" 25b-count; sleep 2; adb shell input text "test"; sleep 1; shot 25c-add; need "حفظ" 25c-add; sleep 2; shot 25d-added
+# الإصدار ٦٩ (أوامر المالك ٢٧–٢٨ ديسمبر): المسبحة صفحة كاملة، والأدوات تظهر وتختفي، وألوان الخلفية والدائرة، وقائمة الأذكار
+need "الأدوات" 25b-count; sleep 2; shot 25t-tools
+grep -q "لا تُطفأ" $OUT/25t-tools.xml && grep -q "ملء الشاشة" $OUT/25t-tools.xml && log "زر «الأدوات» يُظهر صف المختصرات ✓" || { log "صف الأدوات لم يظهر ✗"; FAIL=1; }
+need "الألوان" 25t-tools; sleep 2; shot 25u-colors
+grep -q "لون الدائرة" $OUT/25u-colors.xml && grep -q "الخلفية أخضر غامق" $OUT/25u-colors.xml && log "«الألوان» تُظهر ألوان الخلفية الثلاثة ولون الدائرة ✓" || { log "الألوان لم تظهر ✗"; FAIL=1; }
+tap_text "لون الدائرة 4" 25u-colors >/dev/null; sleep 1; tap_text "الخلفية أخضر فاتح" 25u-colors >/dev/null; sleep 2; shot 25v-light; differ 25u-colors 25v-light
+need "الأدوات" 25v-light; sleep 2; shot 25w-closed
+grep -q "لون الدائرة" $OUT/25w-closed.xml && { log "الأدوات لم تختفِ ✗"; FAIL=1; } || log "الأدوات تختفي بالضغط مرة أخرى ✓"
+need "الأذكار" 25w-closed; sleep 3; shot 25x-list
+grep -q "الْحَمْدُ لِلَّهِ" $OUT/25x-list.xml && grep -q "لَا حَوْلَ وَلَا قُوَّةَ" $OUT/25x-list.xml && log "قائمة الأذكار صفحة كاملة ✓" || { log "قائمة الأذكار لم تظهر ✗"; FAIL=1; }
+need "الْحَمْدُ لِلَّهِ" 25x-list; sleep 3; shot 25y-hamd
+grep -q "الْحَمْدُ لِلَّهِ" $OUT/25y-hamd.xml && grep -q "من ٣٣" $OUT/25y-hamd.xml && log "اختيار ذكر من القائمة يرجع إلى العدّ ✓" || { log "اختيار الذكر لم يعمل ✗"; FAIL=1; }
+adb shell input tap 540 2000; sleep 1; adb shell input tap 300 1900; sleep 1; shot 25z-anywhere
+grep -q "٢&#10;من ٣٣" $OUT/25z-anywhere.xml && log "الضغط في أي مكان من الصفحة يَعُدّ ✓" || { log "الضغط خارج الدائرة لم يَعُدّ ✗"; FAIL=1; }
+need "إضافة" 25z-anywhere; sleep 2; adb shell input text "test"; sleep 1; shot 25c-add; need "حفظ" 25c-add; sleep 2; shot 25d-added
 grep -q "عدّ مفتوح" $OUT/25d-added.xml && grep -q 'test' $OUT/25d-added.xml && log "إضافة ذكر جديد بعدّ مفتوح ✓" || { log "إضافة ذكر جديد لم تعمل ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more
