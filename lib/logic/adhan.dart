@@ -340,6 +340,106 @@ class Adhan {
     }
   }
 
+  // ===== تذكير بالأذكار طوال اليوم (أمر المالك ٢٨ ديسمبر ١:١٤ م) =====
+  // «تنبيهات اذكار للمستخدم مثل سبحان الله والحمدلله والله أكبر او استغفار او الصلاة على النبي…»
+  // إشعار فيه الذكر ويُنطق بصوت رجل، كل مدة يختارها المستخدم بين ساعتين يحددهما، والأذكار تتناوب بالترتيب.
+  static const _dhkBase = 7600; // 7600–7663
+  static const _dhkMax = 64;
+  static const dhikrChoices = <(String id, String text)>[
+    ('subhan', 'سُبْحَانَ اللَّهِ'),
+    ('hamd', 'الْحَمْدُ لِلَّهِ'),
+    ('akbar', 'اللَّهُ أَكْبَرُ'),
+    ('istighfar', 'أَسْتَغْفِرُ اللَّهَ'),
+    ('salat', 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ'),
+    ('tahlil', 'لَا إِلَهَ إِلَّا اللَّهُ'),
+    ('hawqala', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'),
+    ('subhanbihamdih', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'),
+  ];
+  static const dhkEveryChoices = [15, 30, 60, 120, 180];
+  static bool dhkOn(SharedPreferences p) => p.getBool('dhk_on') ?? false;
+  static int dhkEvery(SharedPreferences p) => p.getInt('dhk_every') ?? 30;
+  static int dhkFrom(SharedPreferences p) => p.getInt('dhk_from') ?? 8 * 60;
+  static int dhkTo(SharedPreferences p) => p.getInt('dhk_to') ?? 22 * 60;
+  static bool dhkSay(SharedPreferences p) => p.getBool('dhk_say') ?? true;
+  static bool dhkCustom(SharedPreferences p) => p.getBool('dhk_custom') ?? false;
+  static List<String> dhkPicked(SharedPreferences p) => p.getStringList('dhk_list') ?? const ['subhan', 'hamd', 'akbar', 'istighfar', 'salat'];
+
+  /// نصوص الأذكار المختارة بالترتيب، ومعها أذكار المسبحة التي أضافها المستخدم إن اختارها.
+  static List<String> dhkTexts(SharedPreferences p) {
+    final picked = dhkPicked(p);
+    final l = [for (final d in dhikrChoices) if (picked.contains(d.$1)) d.$2];
+    if (dhkCustom(p)) {
+      try {
+        for (final j in jsonDecode(p.getString('tasbih_items') ?? '[]') as List) {
+          if (j is Map && j['custom'] == true && (j['text'] as String? ?? '').trim().isNotEmpty) l.add((j['text'] as String).trim());
+        }
+      } catch (_) {}
+    }
+    return l;
+  }
+
+  static const _dhkDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'dhikr_reminders_v1',
+      'تذكير بالأذكار',
+      channelDescription: 'تذكير بذكر الله طوال اليوم',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'ذكر',
+    ),
+  );
+  static const dhkTitle = 'اذكر الله';
+
+  /// أوقات التذكير القادمة (٦٤ على الأكثر) بين الساعتين المختارتين، والذكر يتناوب بحسب الوقت.
+  static List<(DateTime, String)> dhkTimes(SharedPreferences p, DateTime now) {
+    final texts = dhkTexts(p);
+    if (!dhkOn(p) || texts.isEmpty) return const [];
+    final every = dhkEvery(p).clamp(5, 24 * 60), from = dhkFrom(p), to = dhkTo(p);
+    final out = <(DateTime, String)>[];
+    for (var d = 0; d < 4 && out.length < _dhkMax; d++) {
+      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final end = to > from ? to : to + 24 * 60; // إن كانت النهاية بعد منتصف الليل
+      for (var m = from; m <= end && out.length < _dhkMax; m += every) {
+        final at = day.add(Duration(minutes: m));
+        if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
+        final k = (at.millisecondsSinceEpoch ~/ 60000 ~/ every) % texts.length;
+        out.add((at, texts[k]));
+      }
+    }
+    return out;
+  }
+
+  static Future<void> _scheduleDhikr(SharedPreferences p, AndroidScheduleMode mode) async {
+    for (final x in await _plugin.pendingNotificationRequests()) {
+      if (x.id >= _dhkBase && x.id < _dhkBase + _dhkMax) await _plugin.cancel(x.id);
+    }
+    final say = dhkSay(p);
+    for (final (i, (at, text)) in dhkTimes(p, DateTime.now()).indexed) {
+      await _plugin.zonedSchedule(_dhkBase + i, dhkTitle, text, tz.TZDateTime.from(at.toUtc(), tz.UTC), _dhkDetails, androidScheduleMode: mode);
+      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+    }
+  }
+
+  static Future<int> dhkPendingCount() async {
+    if (!supported) return 0;
+    await init();
+    final l = await _plugin.pendingNotificationRequests();
+    return l.where((x) => x.id >= _dhkBase && x.id < _dhkBase + _dhkMax).length;
+  }
+
+  /// زر «جرّب التذكير الآن»: إشعار بالذكر الأول، ونطقه بصوت رجل إن كان النطق مفعّلاً.
+  static Future<void> testDhikr(SharedPreferences p) async {
+    final texts = dhkTexts(p);
+    final text = texts.isEmpty ? dhikrChoices.first.$2 : texts.first;
+    if (!supported) return;
+    await init();
+    await _plugin.show(_dhkBase + _dhkMax, dhkTitle, text, _dhkDetails);
+    if (dhkSay(p)) {
+      loadOpts(p);
+      await NativeBridge.adhanNow({'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': false, 'vib': false, 'level': _level, 'quiet': true});
+    }
+  }
+
   /// عدد التذكيرات المرتّبة.
   static Future<int> remPendingCount() async {
     if (!supported) return 0;
@@ -357,7 +457,7 @@ class Adhan {
     // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
-    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
+    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|tasbih_items|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
     final sig = jsonEncode(["v2-native", today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
     if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
@@ -438,6 +538,7 @@ class Adhan {
     }
     // الأذان بمشغّل أندرويد (زر الصوت يرفعه ولا يوقفه)، وإن تعذّر فإشعار بصوت الأذان كما كان
     await _scheduleReminders(p, mode);
+    await _scheduleDhikr(p, mode);
     // الأذان والتنبيهات المنطوقة مرتّبة بالوقت، فالأقرب أولاً
     final all = [for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2), ..._spoken]..sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
     final native = await NativeBridge.adhanSchedule(all);

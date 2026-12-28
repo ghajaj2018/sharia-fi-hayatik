@@ -440,7 +440,13 @@ need "الْحَمْدُ لِلَّهِ" 25x-list; sleep 3; shot 25y-hamd
 grep -q "الْحَمْدُ لِلَّهِ" $OUT/25y-hamd.xml && grep -q "من ٣٣" $OUT/25y-hamd.xml && log "اختيار ذكر من القائمة يرجع إلى العدّ ✓" || { log "اختيار الذكر لم يعمل ✗"; FAIL=1; }
 adb shell input tap 540 2000; sleep 1; adb shell input tap 300 1900; sleep 1; shot 25z-anywhere
 grep -q "٢&#10;من ٣٣" $OUT/25z-anywhere.xml && log "الضغط في أي مكان من الصفحة يَعُدّ ✓" || { log "الضغط خارج الدائرة لم يَعُدّ ✗"; FAIL=1; }
-need "إضافة" 25z-anywhere; sleep 2; adb shell input text "test"; sleep 1; shot 25c-add; need "حفظ" 25c-add; sleep 2; shot 25d-added
+# الإصدار ٧٠ (أمر المالك ٢٨ ديسمبر ١:١٤ م): إعدادات التسبيح (التنبيهات الصوتية والاهتزاز) وتذكير بالأذكار
+need "الأدوات" 25z-anywhere; sleep 2; shot 26a-tools; need "الإعدادات" 26a-tools; sleep 3; shot 26b-settings
+grep -q "حبّة صوتية" $OUT/26b-settings.xml && grep -q "تنبيه صوتي عند ١٠٠" $OUT/26b-settings.xml && grep -q "اهتزاز عند ٣٣ و١٠٠" $OUT/26b-settings.xml && log "«إعدادات التسبيح» فيها التنبيهات الصوتية والاهتزاز ✓" || { log "إعدادات التسبيح لم تظهر ✗"; FAIL=1; }
+need "تذكير بالأذكار طوال اليوم" 26b-settings; sleep 3; shot 26c-dhikr
+grep -q "كل كم يذكّرني" $OUT/26c-dhikr.xml && grep -q "أَسْتَغْفِرُ اللَّهَ" $OUT/26c-dhikr.xml && log "صفحة «تذكير بالأذكار» فيها المدة والأذكار ✓" || { log "صفحة تذكير الأذكار لم تظهر ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 26d-back; alive
+need "إضافة" 26d-back; sleep 2; adb shell input text "test"; sleep 1; shot 25c-add; need "حفظ" 25c-add; sleep 2; shot 25d-added
 grep -q "عدّ مفتوح" $OUT/25d-added.xml && grep -q 'test' $OUT/25d-added.xml && log "إضافة ذكر جديد بعدّ مفتوح ✓" || { log "إضافة ذكر جديد لم تعمل ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-home
 need "المزيد" 16-home; sleep 3; shot 17-more

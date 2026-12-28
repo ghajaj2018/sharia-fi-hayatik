@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../logic/native.dart';
 import '../logic/system_bars.dart';
 import '../state.dart';
 import '../util/arabic.dart';
 import '../widgets.dart';
+import 'tasbih_settings.dart';
 
 /// ذكر في المسبحة. [target] = 0 يعني عدّاً مفتوحاً بلا نهاية.
 class TasbihItem {
@@ -125,6 +127,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
 
   @override
   void dispose() {
+    for (final pl in _snds.values) {
+      pl.dispose();
+    }
     NativeBridge.keepScreenOn(false);
     if (_full) SystemBars.normal();
     super.dispose();
@@ -137,21 +142,40 @@ class _TasbihScreenState extends State<TasbihScreen> {
         _st.current = id;
       });
 
+  // أصوات المسبحة (أمر المالك ٢٨ ديسمبر ١:١٤ م): حبّة، وتنبيه عند ٣٣ وعند ١٠٠، وتنبيه إتمام العدد
+  final Map<String, AudioPlayer> _snds = {};
+  Future<void> _play(String n) async {
+    try {
+      final pl = _snds.putIfAbsent(n, AudioPlayer.new);
+      if (pl.audioSource == null) await pl.setAsset('assets/tasbih/$n.wav');
+      await pl.seek(Duration.zero);
+      await pl.play();
+    } catch (_) {}
+  }
+
   void _tap() {
     final it = _item;
     _st.add(it.id, 1);
     final c = _st.count(it.id);
     final end = it.target > 0 && c == it.target;
-    if (_vib) {
-      if (end) {
-        HapticFeedback.heavyImpact();
-      } else if (c % 33 == 0) {
-        HapticFeedback.mediumImpact();
-      } else {
-        HapticFeedback.selectionClick();
-      }
+    final t = TasbihPrefs(_p);
+    final mark = c % 33 == 0 || c % 100 == 0;
+    if (end && t.sDone) {
+      _play('done');
+    } else if (c % 100 == 0 && t.s100) {
+      _play('c100');
+    } else if (c % 33 == 0 && t.s33) {
+      _play('c33');
+    } else if (t.bead) {
+      _play('bead');
     }
-    if (_snd) SystemSound.play(SystemSoundType.click);
+    if (end && (t.vibAll || t.vib33)) {
+      HapticFeedback.heavyImpact();
+    } else if (mark && t.vib33) {
+      HapticFeedback.mediumImpact();
+    } else if (t.vibAll) {
+      HapticFeedback.selectionClick();
+    }
     if (end) toast(context, 'أتممت ${digits(it.target, true)} ✓ بارك الله فيك');
     setState(() {});
   }
@@ -349,6 +373,10 @@ class _TasbihScreenState extends State<TasbihScreen> {
                                 _set(() => _p.setBool('tasbih_keep', !_keep));
                                 NativeBridge.keepScreenOn(_keep);
                               }, fg, active: _keep),
+                              _toolBtn(Icons.settings_rounded, 'الإعدادات', () async {
+                                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasbihSettingsScreen()));
+                                if (mounted) setState(() {});
+                              }, fg),
                             ]),
                             if (_colors) ...[
                               Divider(height: 1, color: fg.withValues(alpha: .15)),
