@@ -413,6 +413,14 @@ T=$(python3 -c "import json;d=json.load(open('/tmp/tim.json'));print(len([x for 
 [ "$T" = "7" ] || log "رد أوقات الآيات: رمز $(cat /tmp/tim.code)، بداية: $(head -c 150 /tmp/tim.json | tr '\n' ' ')"
 C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
 [ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
+# الإصدار ٧٢ (أمر الشيخ وحيد ٢٩ ديسمبر ٥:٣٣ ص): «بداية المتفقه» نسخة تفاعلية، الفهرس في الجنب
+need "بداية المتفقه" 23-home; sleep 6; shot 26u-bidaya
+grep -q "الفهرس" $OUT/26u-bidaya.xml && grep -q "وحيد بن عبد السلام بن بالي" $OUT/26u-bidaya.xml && log "«بداية المتفقه» تُفتح نسخةً تفاعلية بزر الفهرس ✓" || { log "النسخة التفاعلية لبداية المتفقه لم تظهر ✗"; FAIL=1; }
+need "الفهرس" 26u-bidaya; sleep 2; shot 26v-toc
+grep -q "باب المياه" $OUT/26v-toc.xml && log "الفهرس يخرج من الجنب وفيه الأبواب ✓" || { log "الفهرس الجانبي لم يظهر ✗"; FAIL=1; }
+need "باب المياه" 26v-toc; sleep 2; shot 26w-water
+grep -q "أقسامُ المياهِ" $OUT/26w-water.xml && log "الضغط على موضوع في الفهرس يُظهره مباشرة ✓" || { log "الضغط على الفهرس لم يفتح الموضوع ✗"; FAIL=1; }
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 26w-home; alive
 # الإصدار ٧١ (أمر المالك ٢٩ ديسمبر ١:٠٥ ص): صفحة «صوتيات الشيخ وحيد بالي» من بطاقة قنوات الشيخ
 k=0; until grep -q "قنوات الشيخ وحيد بالي" $OUT/26w-home.xml 2>/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 26w-home; k=$((k+1)); done
 need "قنوات الشيخ وحيد بالي" 26w-home; sleep 3; shot 26x-channels

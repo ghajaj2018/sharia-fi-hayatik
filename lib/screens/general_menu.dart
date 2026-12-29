@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'adhan_adhkar.dart';
 import 'ask.dart';
 import 'book_index.dart';
+import 'interactive_book.dart';
 import 'bookmarks.dart';
 import 'downloads.dart';
 import 'extra_texts.dart';
@@ -100,6 +101,7 @@ List<_Branch> _branches(AppState s) => [
         _Leaf(Icons.list_alt_rounded, 0xFF6A3FA0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '27'))),
       ]),
       _Branch(Icons.balance_rounded, 0xFF1565C0, 'بداية المتفقه', [
+        _Leaf(Icons.auto_stories_rounded, 0xFF1565C0, 'النسخة التفاعلية', (h) => _go(h, bidayaInteractive)),
         _Leaf(Icons.list_alt_rounded, 0xFF1565C0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '01'))),
       ]),
       _Branch(Icons.psychology_alt_rounded, 0xFFC9A227, 'البحث الذكي', const [], open: (h) => _go(h, const SmartSearchScreen())),
