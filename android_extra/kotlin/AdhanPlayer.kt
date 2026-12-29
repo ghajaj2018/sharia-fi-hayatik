@@ -77,7 +77,7 @@ object AdhanPlayer {
         val arr = try { JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("jobs", "[]")) } catch (e: Exception) { JSONArray() }
         val now = System.currentTimeMillis()
         var n = 0
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); if (o.optLong("at", 0) > now && o.optString("sound", "").isNotEmpty()) n++ } // الأذانات وحدها، لا التنبيهات المنطوقة
+        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); if (o.optLong("at", 0) > now && o.optString("sound", "").isNotEmpty() && !o.optBoolean("quiet", false)) n++ } // الأذانات وحدها، لا التنبيهات المنطوقة
         return n
     }
 

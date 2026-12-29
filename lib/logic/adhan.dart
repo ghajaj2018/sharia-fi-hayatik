@@ -129,6 +129,13 @@ class Adhan {
   static bool _flip = true, _shake = true, _wake = false, _remSilent = false;
   static bool _say = true;
   static final List<Map<String, Object>> _spoken = [];
+  /// تسجيل المالك بصوته «اقترب موعد الصلاة» (٢٩ ديسمبر ٢٠٢٦)
+  static const ownerPre = 'adhan_owner_pre';
+  static void _soundAt(DateTime at, String title, String sound) {
+    if (!_say) return;
+    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': sound, 'say': '', 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+  }
+
   static void _speakAt(DateTime at, String title, [String? say]) {
     if (!_say) return;
     _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': say ?? fusha(title), 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
@@ -595,7 +602,8 @@ class Adhan {
             _preDetails,
             androidScheduleMode: mode,
           );
-          _speakAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}', preSay(pre, prayerAr[k]!));
+          // أمر المالك (٢٩ ديسمبر ١٠:٥١ م): «هذا صوتي… نزل هذا الصوت» — التنبيه قبل الأذان بتسجيله «اقترب موعد الصلاة»
+          _soundAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}', ownerPre);
         }
       }
     }
