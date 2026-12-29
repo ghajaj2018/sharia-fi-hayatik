@@ -780,9 +780,9 @@ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.inten
 k=0; until grep -q "البحث الذكي" $OUT/110-home.xml || [ $k -ge 4 ]; do adb shell input swipe 540 1500 540 1000 400; sleep 2; shot 110-home; k=$((k+1)); done
 grep -q "البحث الذكي" $OUT/110-home.xml && log "بطاقة «البحث الذكي» في الرئيسية ✓" || { log "بطاقة البحث الذكي لم تظهر في الرئيسية ✗"; FAIL=1; }
 # اقتراح الشيخ وحيد (٢٢ ديسمبر): بعد السؤال تظهر حقول مجال البحث، فيُختار أحدها
-pick_scope() { k=0; shot "$1"; until grep -q "أين تريد البحث" $OUT/$1.xml || [ $k -ge 10 ]; do sleep 2; shot "$1"; k=$((k+1)); done
-  grep -q "أين تريد البحث" $OUT/$1.xml && grep -q "القرآن وتفسيره" $OUT/$1.xml && grep -q "الأخلاق والآداب" $OUT/$1.xml && log "حقول مجال البحث الثلاثة ظهرت ✓" || { log "حقول مجال البحث لم تظهر ✗"; FAIL=1; }
-  tap_text "$2" "$1" >/dev/null; sleep 2; }
+# أمر الشيخ وحيد (٢٩ ديسمبر ٥:٣٣ ص): أُلغيت حقول المجال، فالبحث يبدأ مباشرة في الكل
+pick_scope() { sleep 3; shot "$1"
+  grep -q "أين تريد البحث" $OUT/$1.xml && { log "حقول مجال البحث ما زالت ظاهرة ✗"; FAIL=1; tap_text "$2" "$1" >/dev/null; sleep 2; } || log "البحث الذكي بلا خيارات مجال، يبحث في الكل مباشرة ✓"; }
 need "البحث الذكي" 110-home; sleep 4; shot 111-smart
 tap_text "فما علاج الهم" 111-smart >/dev/null; pick_scope 111b-scope "ابحث في الكل"; k=0; until grep -q -E "فهمتُ أن سؤالك|لم أجد" $OUT/112-smart-res.xml 2>/dev/null || [ $k -ge 20 ]; do sleep 2; shot 112-smart-res; k=$((k+1)); done; alive
 grep -q "علاج الهم والحزن" $OUT/112-smart-res.xml && grep -q "هدايات من القرآن الكريم" $OUT/112-smart-res.xml && log "البحث الذكي فهم «أنا مهموم…» وأظهر آيات القرآن بتفسيرها ✓" || { log "البحث الذكي لم يفهم سؤال الهم ✗"; FAIL=1; }

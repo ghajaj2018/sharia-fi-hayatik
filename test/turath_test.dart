@@ -73,7 +73,8 @@ void main() {
     expect(TurathSearch.sectionTitle, 'من كتب التراث – مكتبة قاف');
     final smart = File('lib/screens/smart_search.dart').readAsStringSync();
     expect(smart, contains('TurathSection(q: _asked'));
-    expect(smart, contains('limit: 4'));
+    expect(smart, contains('limit: _limit'));
+    expect(smart, contains('المزيد من النتائج'));
     final srv = File('rag/api/app/turath.py').readAsStringSync();
     // القائمة المنقحة من الشيخ وحيد (١٥ ديسمبر ١:٤٥ م): كتب بأعيانها من تسعة فنون
     for (final b in ['جامع البيان', 'أضواء البيان', 'أيسر التفاسير', 'مقدمة في أصول التفسير', 'العقيدة الواسطية', 'شرح العقيدة الطحاوية', 'كتاب التوحيد وإثبات صفات الرب', 'معارج القبول', 'صحيح البخاري', 'عمدة الأحكام', 'المنتقى', 'المغني', 'الشرح الممتع', 'الأصول من علم الأصول', 'زاد المعاد', 'الرحيق المختوم', 'سير أعلام النبلاء', 'الإصابة في تمييز الصحابة', 'البداية والنهاية', 'حقبة من التاريخ', 'موسوعة فقه القلوب', 'مدارج السالكين', 'حلية طالب العلم']) {

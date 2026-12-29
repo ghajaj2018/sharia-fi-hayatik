@@ -32,8 +32,8 @@ void main() {
   test('مجالات البحث الذكي كما في اقتراح الشيخ وحيد', () {
     expect(smartScopes, ['الكل', 'القرآن وتفسيره', 'الحديث وشرحه', 'الأخلاق والآداب']);
     final scr = File('lib/screens/smart_search.dart').readAsStringSync();
-    expect(scr.contains("'أين تريد البحث؟'"), isTrue);
-    expect(scr.contains("'ابحث في الكل'"), isTrue);
+    // أمر الشيخ وحيد (٢٩ ديسمبر): لا خيارات، فالبحث في الكل مباشرة
+    expect(scr.contains('scope ??= 0;'), isTrue);
   });
 
   test('كل البراويز ظاهرة وبراويز المالك أولاً', () {

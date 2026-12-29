@@ -80,11 +80,9 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       return;
     }
     if (!mounted) return;
-    // اقتراح الشيخ وحيد (٢٢ ديسمبر): تظهر ثلاثة حقول ليختار مجال البحث
-    if (scope == null) {
-      setState(() => (_pending = q, _scope = null, _r = null, _ans = null));
-      return;
-    }
+    // أمر الشيخ وحيد (٢٩ ديسمبر ٥:٣٣ ص): بحث ذكي واحد بلا خيارات (القرآن/السنة)، فيُبحث في الكل مباشرة
+    // (كانت قبلُ ثلاثة حقول لاختيار المجال، باقتراحه ٢٢ ديسمبر)
+    scope ??= 0;
     _scope = scope;
     _pending = null;
     final s = AppScope.of(context);
@@ -533,6 +531,12 @@ class TurathSection extends StatefulWidget {
 class _TurathSectionState extends State<TurathSection> {
   List<TurathHit> _hits = const [];
 
+  /// أمر الشيخ وحيد (٢٩ ديسمبر): نتائج كثيرة من مكتبة قاف كلها، كما يعرضها موقع قاف، مع «المزيد من النتائج».
+  /// كانت قبلُ ٣–٤ نصوص (الضابط الثاني، ١٥ ديسمبر).
+  static const first = 10, most = 20;
+  int _limit = first;
+  bool _more = false;
+
   @override
   void initState() {
     super.initState();
@@ -541,8 +545,14 @@ class _TurathSectionState extends State<TurathSection> {
 
   Future<void> _load() async {
     if (widget.q.trim().length < 3 || !await TurathSearch.isOpen()) return;
-    final r = await TurathSearch.search(widget.q, limit: 4);
-    if (mounted && r.error == null) setState(() => _hits = r.hits.take(4).toList());
+    final r = await TurathSearch.search(widget.q, limit: _limit);
+    if (mounted && r.error == null) setState(() => (_hits = r.hits.take(_limit).toList(), _more = false));
+  }
+
+  Future<void> _loadMore() async {
+    setState(() => (_more = true, _limit = most));
+    await _load();
+    if (mounted) setState(() => _more = false);
   }
 
   @override
@@ -564,6 +574,15 @@ class _TurathSectionState extends State<TurathSection> {
           child: const Text('«${TurathSearch.notice}».', style: TextStyle(fontSize: 12.5, height: 1.7, color: Color(Brand.goldText))),
         ),
         for (final h in _hits) TurathHitCard(h),
+        if (_hits.length >= first && _limit < most)
+          Center(
+            child: OutlinedButton.icon(
+              key: const Key('turathMore'),
+              onPressed: _more ? null : _loadMore,
+              icon: _more ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more_rounded),
+              label: const Text('المزيد من النتائج'),
+            ),
+          ),
       ]),
     );
   }
