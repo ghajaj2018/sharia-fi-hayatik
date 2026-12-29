@@ -70,6 +70,25 @@ class TurathSearch {
 
   static const closed = 'البحث في كتب التراث في مرحلة تجريبية للمراجعة العلمية، ويُفتح للجميع قريباً بإذن الله.';
 
+  /// أمر الشيخ وحيد (٢٩ ديسمبر ١:١٨ م): «نعم نقل البحث على خادم» — خادم دائم على كلاود فلير.
+  /// عنوانه (وليس سرياً) في فرع turath-url من المستودع؛ فإن لم يوجد بقي البحث عبر خادم اللابتوب كما كان.
+  static const _turathFile = 'https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/turath-url/turath.json';
+  static String? _base;
+  static DateTime? _baseAt;
+
+  /// عنوان الخادم الدائم إن وُجد (يُحفظ ساعة).
+  static Future<String?> permanent() async {
+    if (_baseAt != null && DateTime.now().difference(_baseAt!) < const Duration(hours: 1)) return _base;
+    String? u;
+    try {
+      final r = await http.get(Uri.parse(_turathFile)).timeout(const Duration(seconds: 6));
+      if (r.statusCode == 200) u = '${(jsonDecode(utf8.decode(r.bodyBytes)) as Map)['url'] ?? ''}'.trim();
+    } catch (_) {}
+    _base = (u != null && u.startsWith('https://')) ? u.replaceAll(RegExp(r'/+$'), '') : null;
+    _baseAt = DateTime.now();
+    return _base;
+  }
+
   static bool? _open;
   static DateTime? _openAt;
 
@@ -86,7 +105,9 @@ class TurathSearch {
         return null; // لم يصل: ربما تغيّر العنوان
       }
     }
-    final u = await SmartServer.url();
+    final p = await permanent();
+    if (p != null) open = await ask(p);
+    final u = open == true ? null : await SmartServer.url();
     if (u != null) {
       open = await ask(u);
       if (open == null) {
@@ -128,8 +149,6 @@ class TurathSearch {
   static Future<TurathResult> search(String q, {int limit = 4}) async {
     q = q.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (q.length < 2) return const TurathResult([], 'اكتب كلمتين أو أكثر للبحث.');
-    final u = await SmartServer.url();
-    if (u == null) return const TurathResult([], offline);
     Future<TurathResult?> go(String base) async {
       try {
         final r = await http
@@ -140,6 +159,13 @@ class TurathSearch {
         return null;
       }
     }
+    final p = await permanent();
+    if (p != null) {
+      final r = await go(p);
+      if (r != null) return r;
+    }
+    final u = await SmartServer.url();
+    if (u == null) return const TurathResult([], offline);
     final first = await go(u);
     if (first != null) return first;
     // لم يصل: ربما تغيّر عنوان الخادم، فيُجلب الجديد ويُعاد مرة

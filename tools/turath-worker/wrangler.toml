@@ -1,0 +1,4 @@
+# إعداد خادم قاف على كلاود فلير. المفتاح لا يوضع هنا، بل في الإعدادات باسم QAF_API_KEY (Secret)
+name = "qaf-turath"
+main = "worker.js"
+compatibility_date = "2026-12-01"
