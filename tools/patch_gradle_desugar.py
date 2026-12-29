@@ -14,3 +14,14 @@ if 'desugar' not in s.lower():
     open(p, 'w').write(s)
 print(p, 'desugaring ✓')
 print(re.search(r'compileOptions\s*\{[^}]*\}', s).group(0))
+
+# فحص lint في وضع الإصدار ينهار داخل إضافة webview_flutter_android (خلل في أداة الفحص نفسها، لا في الشيفرة)،
+# فنوقف مهام lintVital في كل الوحدات. لا يؤثر هذا في التطبيق نفسه.
+for r in ('android/build.gradle.kts', 'android/build.gradle'):
+    if os.path.exists(r):
+        t = open(r).read()
+        if 'lintVital' not in t:
+            t += '\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n'
+            open(r, 'w').write(t)
+        print(r, 'lintVital off ✓')
+        break
