@@ -415,6 +415,7 @@ C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran
 [ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
 # الإصدار ٧٢ (أمر الشيخ وحيد ٢٩ ديسمبر ٥:٣٣ ص): «بداية المتفقه» نسخة تفاعلية، الفهرس في الجنب
 need "بداية المتفقه" 23-home; sleep 6; shot 26u-bidaya
+k=0; until grep -q "نسخة منسّقة تفاعلية" $OUT/26u-bidaya.xml || [ $k -ge 8 ]; do sleep 3; shot 26u-bidaya; k=$((k+1)); done
 grep -q "الفهرس" $OUT/26u-bidaya.xml && grep -q "نسخة منسّقة تفاعلية" $OUT/26u-bidaya.xml && log "«بداية المتفقه» تُفتح نسخةً تفاعلية بزر الفهرس ✓" || { log "النسخة التفاعلية لبداية المتفقه لم تظهر ✗"; FAIL=1; }
 need "الفهرس" 26u-bidaya; sleep 2; shot 26v-toc
 grep -q "باب المياه" $OUT/26v-toc.xml && log "الفهرس يخرج من الجنب وفيه الأبواب ✓" || { log "الفهرس الجانبي لم يظهر ✗"; FAIL=1; }
