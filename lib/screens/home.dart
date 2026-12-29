@@ -733,7 +733,7 @@ class _WaheedChannelsCard extends StatelessWidget {
       padding: const EdgeInsets.only(top: 10),
       child: Semantics(
         button: true,
-        label: 'قنوات الشيخ وحيد بالي – الموقع الرسمي وقنواته وصفحاته المعتمدة',
+        label: 'قنوات وصوتيات الشيخ وحيد – التفسير الناطق ومتن صحيح الأذكار والتنبيهات، والموقع الرسمي وقنواته',
         excludeSemantics: true,
         child: Material(
           color: Colors.transparent,
@@ -757,12 +757,18 @@ class _WaheedChannelsCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: RadialGradient(colors: [gold, Color(Brand.gold)]),
                   ),
-                  child: const Icon(Icons.podcasts_rounded, color: Color(0xFF0E5A32)),
+                  child: const Icon(Icons.headphones_rounded, color: Color(0xFF0E5A32)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('قنوات الشيخ وحيد بالي', style: display(true, size: 19, color: gold)),
+                    // أمر المالك (٢٩ ديسمبر ١١:٠٤ ص و١١:٠٧ ص): «قنوات وصوتيات الشيخ وحيد»، وتحته «التفسير الناطق ومتن صحيح الأذكار والتنبيهات»
+                    Text('قنوات وصوتيات الشيخ وحيد', style: display(true, size: 19, color: gold)),
+                    const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('🎧 التفسير الناطق • متن صحيح الأذكار • التنبيهات', key: Key('homeWaheedAudioLine'), maxLines: 1, style: TextStyle(color: gold, fontSize: 13, fontWeight: FontWeight.w700, height: 1.5)),
+                    ),
                     // أمر المالك (٢٧ ديسمبر ٣:٣٠ ص): «اريد ان يكون في صف واحد وحجم المساحة مثل حجم مساحة بطاقات دعوية»
                     // أمر المالك (٢٧ ديسمبر ٣:٣١ ص): «كلمة المباشر في نفس السطر» — السطر كله في سطر واحد يصغر قليلاً إن ضاق
                     const FittedBox(

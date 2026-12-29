@@ -44,6 +44,9 @@ void main() {
     final a = h.indexOf('const _DawahCardsCard(),'), b = h.indexOf('const _WaheedChannelsCard(),');
     expect(a > 0 && b > a, isTrue);
     expect(h.contains('WaheedChannelsScreen()'), isTrue);
+    // أمر المالك (٢٩ ديسمبر ١١:٠٧ ص)
+    expect(h.contains("'قنوات وصوتيات الشيخ وحيد'"), isTrue);
+    expect(h.contains('التفسير الناطق • متن صحيح الأذكار • التنبيهات'), isTrue);
   });
 
   test('صوت رجل في التنبيهات المنطوقة (أمر المالك ٢٧ ديسمبر ١٢:٠٢ م)', () {

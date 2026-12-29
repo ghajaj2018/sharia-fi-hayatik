@@ -422,8 +422,10 @@ need "باب المياه" 26v-toc; sleep 2; shot 26w-water
 grep -q "أقسامُ المياهِ" $OUT/26w-water.xml && log "الضغط على موضوع في الفهرس يُظهره مباشرة ✓" || { log "الضغط على الفهرس لم يفتح الموضوع ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 26w-home; alive
 # الإصدار ٧١ (أمر المالك ٢٩ ديسمبر ١:٠٥ ص): صفحة «صوتيات الشيخ وحيد بالي» من بطاقة قنوات الشيخ
-k=0; until grep -q "قنوات الشيخ وحيد بالي" $OUT/26w-home.xml 2>/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 26w-home; k=$((k+1)); done
-need "قنوات الشيخ وحيد بالي" 26w-home; sleep 3; shot 26x-channels
+# أمر المالك (٢٩ ديسمبر ١١:٠٧ ص): البطاقة «قنوات وصوتيات الشيخ وحيد» وتحتها «التفسير الناطق ومتن صحيح الأذكار والتنبيهات»
+k=0; until grep -q "قنوات وصوتيات الشيخ وحيد" $OUT/26w-home.xml 2>/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 400; sleep 2; shot 26w-home; k=$((k+1)); done
+grep -q "قنوات وصوتيات الشيخ وحيد – التفسير الناطق ومتن صحيح الأذكار والتنبيهات" $OUT/26w-home.xml && log "بطاقة الرئيسية «قنوات وصوتيات الشيخ وحيد» وتحتها الصوتيات ✓" || { log "اسم بطاقة القنوات والصوتيات لم يظهر ✗"; FAIL=1; }
+need "قنوات وصوتيات الشيخ وحيد" 26w-home; sleep 3; shot 26x-channels
 need "صوتيات الشيخ وحيد بالي" 26x-channels; sleep 3; shot 26y-audio
 grep -q "التنبيهات" $OUT/26y-audio.xml && grep -q "التفسير الناطق" $OUT/26y-audio.xml && grep -q "متن صحيح الأذكار" $OUT/26y-audio.xml && log "صفحة «صوتيات الشيخ» فيها التنبيهات ثم التفسير الناطق ثم متن صحيح الأذكار ✓" || { log "صفحة صوتيات الشيخ لم تظهر ✗"; FAIL=1; }
 need "منبّه الاستيقاظ بصوت الشيخ" 26y-audio; sleep 2; shot 26z-wake
