@@ -425,7 +425,15 @@ grep -q "تنزيل للاستماع دون إنترنت" $OUT/27a-tafsir.xml &&
 need "تشغيل" 27a-tafsir; k=0; ok=0
 until [ $ok = 1 ] || [ $k -ge 15 ]; do sleep 2; APID=$(adb shell pidof $PKG | tr -d '\r'); adb shell dumpsys audio | grep "u/pid:[0-9]*/$APID " | grep -q "state:started" && ok=1; k=$((k+1)); done
 [ $ok = 1 ] && log "التفسير الناطق يُسمع من الإنترنت ✓" || { log "التفسير الناطق لم يُسمع ✗"; FAIL=1; }
-shot 27b-playing; tap_text "إيقاف" 27b-playing >/dev/null; sleep 2
+# أثناء التشغيل يتحرك شريط التقدّم فلا تُقرأ شجرة الواجهة؛ فيُضغط زر الإيقاف بمكانه من الصورة السابقة
+PXY=$(python3 - "$OUT/27a-tafsir.xml" <<'PY'
+import sys,re,xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).iter('node'):
+    if (n.get('content-desc') or '').strip() == 'تشغيل' or (n.get('text') or '').strip() == 'تشغيل':
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+PY
+)
+[ -n "$PXY" ] && adb shell input tap $PXY; sleep 3; shot 27b-playing
 need "منبّه الاستيقاظ بصوت الشيخ" 27b-playing; sleep 2; shot 27c-wake; need "استمع للرنّة" 27c-wake; sleep 4
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "رنّة الشيخ تعمل بمشغّل الأذان ✓" || { log "رنّة الشيخ لم تعمل ✗"; FAIL=1; }
 adb shell am stopservice -n $PKG/.AdhanService >/dev/null 2>&1; sleep 2
