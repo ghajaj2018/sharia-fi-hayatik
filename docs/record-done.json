@@ -394,5 +394,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧٠:</b> «إعدادات التسبيح» من زر «الإعدادات» في أدوات المسبحة: حبّة صوتية، وتنبيه صوتي عند ٣٣ وعند ١٠٠، وصوت مميّز عند إتمام العدد، واهتزاز مع كل تسبيحة أو عند ٣٣ و١٠٠؛ و«تذكير بالأذكار» طوال اليوم: إشعار بالذكر يُنطق بصوت رجل، كل ١٥ دقيقة إلى ٣ ساعات بين ساعتين يختارهما المستخدم، والأذكار تتناوب بالترتيب، مع زر «جرّب التذكير الآن».",
   "en_order": "Owner order 28 Dec: tasbeeh sound alerts and dhikr reminders through the day.",
   "en_done": "<b>Published in v70:</b> tasbeeh settings (bead sound, 33/100/target alerts, vibration) and all-day dhikr reminders spoken in a male voice."
+ },
+ {
+  "date": [
+   12,
+   29
+  ],
+  "version": 71,
+  "ar_order": "أوامر المالك ٢٨–٢٩ ديسمبر: «اريد في التنبيهات صوت رجل يتكلم باللغة العربية الفصحى»؛ «راجع مرة اخرى تنبيهات الاذان واجعلها مثل هذا في قائمة… عند قلب او تحريك الهاتف يتوقف الاذان»؛ وصفحة صوتيات الشيخ وحيد («هذا هو تمام»، بإذن الشيخ وطلبه)؛ ثم «انشر ٧١».",
+  "ar_done": "<b>نُشر في الإصدار ٧١:</b> التنبيهات المنطوقة بصوت رجل بالفصحى من محرّك جوجل، والنص مشكول كاملاً؛ قائمة «الأذان والتنبيهات» فيها كل الخيارات تُفتح وتُغلق، ومنها إيقاف الأذان بقلب الهاتف أو تحريكه، وإضاءة الشاشة أثناء الأذان، والتنبيهات في الوضع الصامت؛ صفحة «صوتيات الشيخ وحيد بالي»: منبّه الفجر بصوت الشيخ، والتفسير الناطق لجزء عمّ، ومتن صحيح الأذكار بصوت الدكتور خالد الجهني؛ وإصلاح تداخل أرقام تذكير الأذكار مع إشعار الصلاة القادمة.",
+  "en_order": "Owner orders 28–29 Dec: male MSA voice for alerts, an adhan options list with flip/shake to stop, and Sheikh Waheed's audio page.",
+  "en_done": "<b>Published in v71:</b> fully-vowelled MSA male-voice alerts via Google TTS; adhan & alerts list with flip/shake stop, screen wake and silent-mode alerts; Sheikh Waheed audio page (Fajr wake-up tone, spoken tafsir of Juz Amma, Sahih al-Adhkar read by Dr. Khaled Al-Juhani); fixed dhikr reminder id clash."
  }
 ]
