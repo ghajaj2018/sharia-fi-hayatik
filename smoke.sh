@@ -827,6 +827,13 @@ if grep -q -E "نصوص من كتب التراث|الكتاب:" $OUT/121-turath-
 elif grep -q "مفتاح مكتبة قاف" $OUT/121-turath-res.xml; then log "مفتاح قاف لم يوضع على اللابتوب بعد، فظهرت رسالة واضحة (تنبيه)"
 elif grep -q -E "يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب|مرحلة تجريبية للمراجعة" $OUT/121-turath-res.xml; then log "البحث في كتب التراث أظهر رسالة واضحة دون نصوص: $(grep -o -E '(يحتاج الاتصال|يحتاج تحديث|لم أجد في كتب|مرحلة تجريبية للمراجعة)' $OUT/121-turath-res.xml | head -1) (تنبيه)"
 else log "البحث في كتب التراث لم يُظهر نتيجة ولا رسالة ✗"; FAIL=1; fi
+# موافقة المالك (٢٩ ديسمبر ١٠:١٩ م): سؤال حقيقي لخادم قاف الدائم على كلاود فلير، وحفظ النتائج نماذجَ للشيخ
+TU=$(curl -s -m 15 https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/turath-url/turath.json | python3 -c "import sys,json;print(json.load(sys.stdin)['url'])" 2>/dev/null)
+if [ -n "$TU" ]; then
+  curl -s -m 40 -X POST -H "Content-Type: application/json" -d '{"q":"الصبر عند المصيبة","limit":10}' "$TU/turath" > $OUT/turath-samples.json
+  TN=$(python3 -c "import json;d=json.load(open('$OUT/turath-samples.json'));r=d.get('results') or [];print(len(r),'|',(r[0]['book'] if r else d.get('detail','')))" 2>/dev/null)
+  case "$TN" in [1-9]*) log "خادم قاف الدائم أعاد نصوصاً حقيقية من مكتبة قاف: $TN ✓";; *) log "خادم قاف الدائم لم يُعد نصوصاً: $TN ✗"; FAIL=1;; esac
+fi
 adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
 # ===== تعلّم، والحج والعمرة، والمساجد القريبة =====
