@@ -11,5 +11,8 @@ void main() {
     final t = File('lib/logic/turath.dart').readAsStringSync();
     expect(t.contains('turath-url/turath.json'), isTrue);
     expect(t.indexOf('await permanent()') < t.indexOf('await SmartServer.url()'), isTrue);
+    // مغلق للعامة حتى يأذن الشيخ (الضابط السادس)
+    expect(t.contains('static bool _permOpen = false;'), isTrue);
+    expect(t.contains('if (!_permOpen) return const TurathResult([], closed);'), isTrue);
   });
 }

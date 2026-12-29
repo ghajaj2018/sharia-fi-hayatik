@@ -76,13 +76,21 @@ class TurathSearch {
   static String? _base;
   static DateTime? _baseAt;
 
+  /// الضابط السادس للشيخ وحيد (١٥ ديسمبر): مرحلة تجريبية مغلقة للعامة حتى يوافق على النماذج.
+  /// يُفتح بوضع "open": true في turath.json (فرع turath-url) دون تحديث التطبيق.
+  static bool _permOpen = false;
+
   /// عنوان الخادم الدائم إن وُجد (يُحفظ ساعة).
   static Future<String?> permanent() async {
     if (_baseAt != null && DateTime.now().difference(_baseAt!) < const Duration(hours: 1)) return _base;
     String? u;
     try {
       final r = await http.get(Uri.parse(_turathFile)).timeout(const Duration(seconds: 6));
-      if (r.statusCode == 200) u = '${(jsonDecode(utf8.decode(r.bodyBytes)) as Map)['url'] ?? ''}'.trim();
+      if (r.statusCode == 200) {
+        final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+        u = '${j['url'] ?? ''}'.trim();
+        _permOpen = j['open'] == true;
+      }
     } catch (_) {}
     _base = (u != null && u.startsWith('https://')) ? u.replaceAll(RegExp(r'/+$'), '') : null;
     _baseAt = DateTime.now();
@@ -106,8 +114,13 @@ class TurathSearch {
       }
     }
     final p = await permanent();
-    if (p != null) open = await ask(p);
-    final u = open == true ? null : await SmartServer.url();
+    if (p != null) {
+      // الخادم الدائم موجود: الفتح للعامة بإذن الشيخ وحده (turath.json)
+      _open = _permOpen && (await ask(p) ?? false);
+      _openAt = DateTime.now();
+      return _open!;
+    }
+    final u = await SmartServer.url();
     if (u != null) {
       open = await ask(u);
       if (open == null) {
@@ -161,6 +174,7 @@ class TurathSearch {
     }
     final p = await permanent();
     if (p != null) {
+      if (!_permOpen) return const TurathResult([], closed);
       final r = await go(p);
       if (r != null) return r;
     }

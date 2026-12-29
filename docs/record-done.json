@@ -405,5 +405,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧١:</b> التنبيهات المنطوقة بصوت رجل بالفصحى من محرّك جوجل، والنص مشكول كاملاً؛ قائمة «الأذان والتنبيهات» فيها كل الخيارات تُفتح وتُغلق، ومنها إيقاف الأذان بقلب الهاتف أو تحريكه، وإضاءة الشاشة أثناء الأذان، والتنبيهات في الوضع الصامت؛ صفحة «صوتيات الشيخ وحيد بالي»: منبّه الفجر بصوت الشيخ، والتفسير الناطق لجزء عمّ، ومتن صحيح الأذكار بصوت الدكتور خالد الجهني؛ وإصلاح تداخل أرقام تذكير الأذكار مع إشعار الصلاة القادمة.",
   "en_order": "Owner orders 28–29 Dec: male MSA voice for alerts, an adhan options list with flip/shake to stop, and Sheikh Waheed's audio page.",
   "en_done": "<b>Published in v71:</b> fully-vowelled MSA male-voice alerts via Google TTS; adhan & alerts list with flip/shake stop, screen wake and silent-mode alerts; Sheikh Waheed audio page (Fajr wake-up tone, spoken tafsir of Juz Amma, Sahih al-Adhkar read by Dr. Khaled Al-Juhani); fixed dhikr reminder id clash."
+ },
+ {
+  "date": [
+   12,
+   29
+  ],
+  "version": 72,
+  "ar_order": "أوامر الشيخ وحيد ٢٩ ديسمبر: «بداية المتفقه» نسخة تفاعلية بفهرس جانبي وضوابط في مربعات ملوّنة؛ وبحث ذكي في جميع مكتبة قاف «وبنفس بحث قاف» بلا خيارات القرآن/السنة؛ ورده «الخيار ب» و«نعم نقل البحث على خادم». وأمر المالك: بطاقة «قنوات وصوتيات الشيخ وحيد» وتحتها «التفسير الناطق ومتن صحيح الأذكار والتنبيهات»؛ ثم «انشر ٧٢».",
+  "ar_done": "<b>نُشر في الإصدار ٧٢:</b> «بداية المتفقه» نسخة الشيخ التفاعلية دون إنترنت (فهرس جانبي، والضغط على الموضوع يُظهره، وزر للكتاب المصوّر)؛ البحث الذكي يبحث في الكل مباشرة بلا خيارات المجال، ونتائج قاف عشرة مع «المزيد من النتائج»؛ خادم قاف الدائم على كلاود فلير (المفتاح محفوظ فيه مشفّراً بيد المالك) بدل اللابتوب، ويبقى مغلقاً للعامة حتى يوافق الشيخ على النماذج (الضابط السادس) ويُفتح دون تحديث التطبيق؛ وبطاقة الرئيسية «قنوات وصوتيات الشيخ وحيد» بسطر الصوتيات وأيقونة سماعة.",
+  "en_order": "Sheikh Waheed's orders 29 Dec: interactive «Bidayat al-Mutafaqqih» with side index and coloured rule boxes; smart search over the whole Qaf library with no Quran/Sunnah scope options; his reply «option B» and «yes, move search to a server». Owner: home card «Sheikh Waheed's channels & audio» with the audio line; then «publish 72».",
+  "en_done": "<b>Published in v72:</b> the Sheikh's interactive Bidayat al-Mutafaqqih, offline (side index, tap a topic to jump, button to the scanned book); smart search runs over everything with no scope picker, 10 Qaf results with «more results»; permanent Qaf server on Cloudflare Workers (key stored encrypted by the owner) replacing the laptop, kept closed to the public until the Sheikh approves samples and openable without an app update; home card «Sheikh Waheed's channels & audio» with an audio line and headphones icon."
  }
 ]
