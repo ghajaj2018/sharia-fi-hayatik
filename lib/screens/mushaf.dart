@@ -473,7 +473,11 @@ class _MushafScreenState extends State<MushafScreen> {
             key: const Key('mushafDirBtn'),
             tooltip: s.ar ? (_vertical(s) ? 'التقليب عمودي (اضغط للأفقي)' : 'التقليب أفقي (اضغط للعمودي)') : 'Page swipe direction',
             icon: Icon(_vertical(s) ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
-            onPressed: () => setState(() => s.prefs.setBool('mushaf_vertical', !_vertical(s))),
+            onPressed: () {
+              // الحفظ أولاً ثم إعادة الرسم (كان الحفظ داخل setState فيُظهر خطأ — كشفه اختبار أيقونات الكمبيوتر)
+              s.prefs.setBool('mushaf_vertical', !_vertical(s));
+              setState(() {});
+            },
           ),
           // على الكمبيوتر: زر واحد يبدّل بين الصفحة كاملة (عمودي) وملء عرض النافذة (أفقي) — أمر المالك ٣٠ ديسمبر ٤:٣٢ م
           if (_desktop)

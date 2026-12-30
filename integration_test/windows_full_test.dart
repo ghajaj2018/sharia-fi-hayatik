@@ -305,8 +305,21 @@ void main() {
         return true;
       }
 
-      await check('الآية التالية', () => tap('الآية التالية'));
-      await check('السابقة', () => tap('السابقة'));
+      // «الآية التالية» تنقل المؤشر آية آية: تُضغط حتى تتجاوز الصفحة فيظهر التغيّر
+      await check('الآية التالية', () async {
+        var any = false;
+        for (var i = 0; i < 8; i++) {
+          if (await tap('الآية التالية')) any = true;
+        }
+        return any;
+      });
+      await check('السابقة', () async {
+        var any = false;
+        for (var i = 0; i < 8; i++) {
+          if (await tap('السابقة')) any = true;
+        }
+        return any;
+      });
       await check('سهم الصفحة التالية في لوحة المفاتيح', () async {
         await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
         return true;
@@ -323,8 +336,18 @@ void main() {
       });
       await check('ملء الشاشة', () => tapTip('ملء الشاشة'));
       await check('انتقل إلى صفحة', () => tapTip('انتقل إلى صفحة'), goBack: true);
-      await check('القائمة', () => tap('القائمة', exact: true), goBack: true);
-      await check('تفسير الشيخ وحيد بالي (فيديو)', () => tapTip('تفسير الشيخ وحيد بالي'), goBack: true);
+      // القائمة الجانبية تُغلق من الـScaffold (الرجوع العام كان يغلق المصحف نفسه)
+      await check('القائمة', () => tap('القائمة', exact: true), undo: () async {
+        for (final st in find.byType(Scaffold).evaluate().map((e) => (e as StatefulElement).state).whereType<ScaffoldState>()) {
+          if (st.isDrawerOpen) st.closeDrawer();
+        }
+      });
+      // أيقونة فيديو التفسير تظهر في الصفحات التي لها فيديو فقط
+      if (find.byTooltip('تفسير الشيخ وحيد بالي').evaluate().isNotEmpty) {
+        await check('تفسير الشيخ وحيد بالي (فيديو)', () => tapTip('تفسير الشيخ وحيد بالي'), goBack: true);
+      } else {
+        _say('أيقونة فيديو التفسير لا تظهر في هذه الصفحة (تظهر في الصفحات التي لها فيديو)');
+      }
       await check('التفسير', () => tap('التفسير', exact: true), goBack: true);
       await check('أستمع لقارئ', () => tap('أستمع لقارئ'));
       await check('أقرأ بنفسي', () => tap('أقرأ بنفسي'));
