@@ -40,4 +40,9 @@ void main() {
     expect(src.contains('bool get _land => _desktop ? AppScope.of(context).mushafOrientation == 2'), isTrue);
     expect(src.contains('PointerDeviceKind.values'), isTrue);
   });
+  test('فهرس السور في المصحف: المؤشر على آخر سورة وقف عليها المستخدم', () {
+    final src = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect(src.contains("Key('surahIndexList')"), isTrue);
+    expect(src.contains('prefs.setInt(_lastSurahKey, x.number);'), isTrue);
+  });
 }

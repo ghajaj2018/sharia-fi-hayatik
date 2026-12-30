@@ -740,7 +740,14 @@ class _MushafScreenState extends State<MushafScreen> {
   /// فهرس السور: بحث بالاسم أو الرقم، ولمس السورة يفتح صفحة بدايتها.
   Future<void> _surahIndex() async {
     final s = AppScope.of(context);
-    final cur = _pages[_page]?.first.surah;
+    // أمر المالك (٣٠ ديسمبر ٧:٣٦ م): مؤشر السور في الفهرس حرّ الحركة، يثبت عند آخر سورة وقف عليها المستخدم
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final last = prefs.getInt(_lastSurahKey);
+    final cur = (last != null && pageInSurah(last, _page)) ? last : surahAtPage(_page);
+    const rowH = 76.0;
+    final green = Theme.of(context).colorScheme.primary;
+    final scroll = ScrollController(initialScrollOffset: ((cur - 1) * rowH - rowH * 3).clamp(0, 113 * rowH));
     final p = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -765,15 +772,26 @@ class _MushafScreenState extends State<MushafScreen> {
               ),
               Expanded(
                 child: ListView.builder(
+                  key: const Key('surahIndexList'),
+                  controller: scroll,
+                  itemExtent: rowH,
                   itemCount: all.length,
                   itemBuilder: (c, i) {
                     final x = all[i];
+                    final on = x.number == cur;
                     return ListTile(
-                      selected: x.number == cur,
+                      selected: on,
+                      selectedColor: green,
+                      selectedTileColor: green.withValues(alpha: .14),
+                      shape: on ? RoundedRectangleBorder(side: BorderSide(color: green, width: 2), borderRadius: BorderRadius.circular(10)) : null,
+                      trailing: on ? Icon(Icons.bookmark, color: green) : null,
                       leading: CircleAvatar(backgroundColor: MushafColors.blueDeep, foregroundColor: Colors.white, child: Text(digits(x.number, s.ar))),
                       title: Text(x.name(s.ar), style: GoogleFonts.amiri(fontWeight: FontWeight.w700, fontSize: 20)),
                       subtitle: Text('${s.t('page')} ${digits(startPageOf(x.number), s.ar)} · ${digits(x.ayahCount, s.ar)}'),
-                      onTap: () => Navigator.pop(c, startPageOf(x.number)),
+                      onTap: () {
+                        prefs.setInt(_lastSurahKey, x.number);
+                        Navigator.pop(c, startPageOf(x.number));
+                      },
                     );
                   },
                 ),
@@ -783,6 +801,7 @@ class _MushafScreenState extends State<MushafScreen> {
         });
       },
     );
+    scroll.dispose();
     if (p != null) _goPage(p);
   }
 
