@@ -184,7 +184,10 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _tools(AppState s) => s.prefs.getBool('mushaf_tools') ?? true;
   Widget _toolsHandle(AppState s, bool open) => InkWell(
         key: const Key('mushafToolsBtn'),
-        onTap: () => setState(() => s.prefs.setBool('mushaf_tools', !open)),
+        onTap: () {
+          s.prefs.setBool('mushaf_tools', !open);
+          setState(() {});
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [

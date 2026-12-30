@@ -331,9 +331,22 @@ void main() {
       await check('العرض الأفقي والصفحة كاملة', () => tapKey('mushafDeskLand'), undo: () async {
         await tapKey('mushafDeskLand');
       });
-      await check('اتجاه التقليب', () => tapKey('mushafDirBtn'), undo: () async {
+      // اتجاه التقليب: يتغيّر شكل الأيقونة (أفقي ↔ عمودي) ويُحفظ، والصفحة نفسها لا تتغيّر
+      {
+        IconData? ic() {
+          final f = find.descendant(of: find.byKey(const Key('mushafDirBtn')), matching: find.byType(Icon));
+          return f.evaluate().isEmpty ? null : (f.evaluate().first.widget as Icon).icon;
+        }
+        final e0 = _errors.length;
+        final before = ic();
         await tapKey('mushafDirBtn');
-      });
+        await settle(1500);
+        final after = ic();
+        await shot('icon-اتجاه-التقليب');
+        before != null && after != null && before != after && _errors.length == e0 ? ok('أيقونة «اتجاه التقليب» تعمل (أفقي ↔ عمودي)') : bad('أيقونة «اتجاه التقليب» لم تتبدّل');
+        await tapKey('mushafDirBtn');
+        await settle(1500);
+      }
       await check('ملء الشاشة', () => tapTip('ملء الشاشة'));
       await check('انتقل إلى صفحة', () => tapTip('انتقل إلى صفحة'), goBack: true);
       // القائمة الجانبية تُغلق من الـScaffold (الرجوع العام كان يغلق المصحف نفسه)

@@ -288,7 +288,10 @@ class _AdhanScreenState extends State<AdhanScreen> {
             max: 100,
             divisions: 10,
             label: Adhan.level(p) == 0 ? 'كصوت الهاتف' : '${digits(Adhan.level(p), true)}٪',
-            onChanged: Adhan.supported ? (v) => setState(() => p.setInt('adhan_level', v.round())) : null,
+            onChanged: Adhan.supported ? (v) {
+                    p.setInt('adhan_level', v.round());
+                    setState(() {});
+                  } : null,
             onChangeEnd: Adhan.supported ? (_) => _apply() : null,
           ),
           const Divider(height: 1),

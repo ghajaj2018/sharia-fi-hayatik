@@ -54,7 +54,10 @@ class _TasbihSettingsScreenState extends State<TasbihSettingsScreen> {
   Widget build(BuildContext context) {
     final p = AppScope.of(context).prefs;
     final t = TasbihPrefs(p);
-    void set(String k, bool v) => setState(() => p.setBool(k, v));
+    void set(String k, bool v) {
+      p.setBool(k, v);
+      setState(() {});
+    }
     return Scaffold(
       backgroundColor: _bg,
       appBar: _bar('إعدادات التسبيح'),
