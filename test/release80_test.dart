@@ -37,7 +37,7 @@ void main() {
   });
   test('على الكمبيوتر تظهر صفحة المصحف كاملة ولا تُقصّ', () {
     final src = File('lib/screens/mushaf.dart').readAsStringSync();
-    expect(src.contains('bool get _land => !_desktop &&'), isTrue);
+    expect(src.contains('bool get _land => _desktop ? AppScope.of(context).mushafOrientation == 2'), isTrue);
     expect(src.contains('PointerDeviceKind.values'), isTrue);
   });
 }
