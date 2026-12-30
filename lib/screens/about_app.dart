@@ -24,3 +24,26 @@ class AboutAppScreen extends StatelessWidget {
     );
   }
 }
+
+/// ملف «طريقة تنزيل التطبيق على الهاتف والكمبيوتر» داخل التطبيق، يُفتح من الإعدادات
+/// (أمر المالك ٣٠ ديسمبر ٣:٢٢ م). الملف مضمَّن فيعمل دون إنترنت.
+class InstallGuideScreen extends StatelessWidget {
+  static const asset = 'assets/docs/install_guide.pdf';
+  const InstallGuideScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      body: Column(children: [
+        PageHeader(title: 'طريقة تنزيل التطبيق', subtitle: 'على الهاتف (أندرويد) وعلى الكمبيوتر (ويندوز)', icon: Icons.install_mobile_rounded, topInset: top),
+        Expanded(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: PdfViewer.asset(asset, params: const PdfViewerParams(backgroundColor: Color(0xFFEDE6D6))),
+          ),
+        ),
+      ]),
+    );
+  }
+}

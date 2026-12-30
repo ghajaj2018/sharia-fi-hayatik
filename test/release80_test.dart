@@ -29,4 +29,10 @@ void main() {
     expect(((1 - 1) * 48.0 - (260 - 48) / 2).clamp(0, 113 * 48.0), 0);
     expect(((39 - 1) * 48.0 - (260 - 48) / 2).clamp(0, 113 * 48.0), 1718);
   });
+  test('ملف طريقة التنزيل مضمَّن ومرفق في الإعدادات', () {
+    expect(File('assets/docs/install_guide.pdf').lengthSync() > 10000, isTrue);
+    final st = File('lib/screens/settings.dart').readAsStringSync();
+    expect(st.contains('طريقة تنزيل التطبيق على الهاتف والكمبيوتر'), isTrue);
+    expect(st.contains('InstallGuideScreen()'), isTrue);
+  });
 }

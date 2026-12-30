@@ -189,6 +189,10 @@ jobs:
         run: flutter create . --org org.waqf --project-name sharia_fi_hayatik --platforms=windows
       - run: flutter pub get
       - run: dart run flutter_launcher_icons -f icons-windows.yaml
+      # عنوان نافذة الكمبيوتر بالعربية بدل sharia_fi_hayatik (أحرف يونيكود مهرّبة ليقبلها المترجم)
+      - name: عنوان النافذة بالعربية
+        shell: bash
+        run: sed -i 's#L"sharia_fi_hayatik"#L"\u0627\u0644\u0634\u0631\u064a\u0639\u0629 \u0641\u064a \u062d\u064a\u0627\u062a\u0643"#' windows/runner/main.cpp && grep -n 'L"' windows/runner/main.cpp
       # إضافة التنبيهات لويندوز تُبنى بخيار /await الذي أُلغي في Visual Studio الجديد: نستبدله بـ C++20
       - name: إصلاح بناء إضافة التنبيهات على ويندوز
         shell: bash

@@ -253,6 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ]),
       _Branch(Icons.info_rounded, 0xFF00897B, s.ar ? 'عن التطبيق' : 'About', [
         _Leaf(Icons.picture_as_pdf_rounded, s.ar ? 'تعريف التطبيق' : 'About the app (PDF)', (c) => go(c, const AboutAppScreen())),
+        _Leaf(Icons.install_mobile_rounded, s.ar ? 'طريقة تنزيل التطبيق على الهاتف والكمبيوتر' : 'How to install on phone & computer', (c) => go(c, const InstallGuideScreen())),
         _Leaf(Icons.verified_user_rounded, s.ar ? 'الحقوق والمصادر والخصوصية' : 'Rights, sources & privacy',
             (c) => go(c, _Sub(s.t('about'), Icons.info_rounded, (context, s) => [
           LabeledCard(
