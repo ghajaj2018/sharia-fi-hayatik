@@ -416,5 +416,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧٢:</b> «بداية المتفقه» نسخة الشيخ التفاعلية دون إنترنت (فهرس جانبي، والضغط على الموضوع يُظهره، وزر للكتاب المصوّر)؛ البحث الذكي يبحث في الكل مباشرة بلا خيارات المجال، ونتائج قاف عشرة مع «المزيد من النتائج»؛ خادم قاف الدائم على كلاود فلير (المفتاح محفوظ فيه مشفّراً بيد المالك) بدل اللابتوب، ويبقى مغلقاً للعامة حتى يوافق الشيخ على النماذج (الضابط السادس) ويُفتح دون تحديث التطبيق؛ وبطاقة الرئيسية «قنوات وصوتيات الشيخ وحيد» بسطر الصوتيات وأيقونة سماعة.",
   "en_order": "Sheikh Waheed's orders 29 Dec: interactive «Bidayat al-Mutafaqqih» with side index and coloured rule boxes; smart search over the whole Qaf library with no Quran/Sunnah scope options; his reply «option B» and «yes, move search to a server». Owner: home card «Sheikh Waheed's channels & audio» with the audio line; then «publish 72».",
   "en_done": "<b>Published in v72:</b> the Sheikh's interactive Bidayat al-Mutafaqqih, offline (side index, tap a topic to jump, button to the scanned book); smart search runs over everything with no scope picker, 10 Qaf results with «more results»; permanent Qaf server on Cloudflare Workers (key stored encrypted by the owner) replacing the laptop, kept closed to the public until the Sheikh approves samples and openable without an app update; home card «Sheikh Waheed's channels & audio» with an audio line and headphones icon."
+ },
+ {
+  "date": [
+   12,
+   30
+  ],
+  "version": 73,
+  "ar_order": "أمر الشيخ وحيد ٣٠ ديسمبر: في التمرير التلقائي للمصحف يحرّك الإصبع الصفحة وهي تتحرك، وضغطة توقفها وتُظهر الأيقونات وضغطة تعيدها وتخفيها. وأوامر المالك: صوته «اقترب موعد الصلاة» لتنبيه ما قبل الأذان؛ الوقت تحت العدد في المسبحة؛ فتح مساحة نص الذكر كاملاً مع التصغير والتكبير؛ نقل بحث قاف إلى خادم دائم وفتحه للناس بموافقة الشيخ؛ ثم «انشر ٧٣».",
+  "ar_done": "<b>نُشر في الإصدار ٧٣:</b> تنبيه ما قبل الأذان بتسجيل المالك «اقترب موعد الصلاة»؛ المصحف في التمرير التلقائي يتحرك بالإصبع، والضغط يوقفه ويُظهر الأيقونات ثم يعيده ويخفيها؛ المسبحة: الوقت تحت العدد، ونص الذكر كاملاً يصغر ويكبر حسب طوله؛ البحث في مكتبة قاف من خادم Cloudflare الدائم بلا حاجة إلى اللابتوب، ومفتوح للناس. اختبار التشغيل الكامل نجح.",
+  "en_order": "Sheikh Waheed (30 Dec): during mushaf auto-scroll a finger drags the page while it moves; a tap stops it and shows the icons, another tap resumes and hides them. Owner: his own recording «اقترب موعد الصلاة» for the pre-adhan alert; tasbih timer under the count; full dhikr text with shrink/enlarge; Qaf search moved to a permanent server and opened to users with the Sheikh's approval; then «publish 73».",
+  "en_done": "<b>Published in v73:</b> pre-adhan alert in the owner's recorded voice; mushaf auto-scroll supports finger drag and tap stop/resume with icons; tasbih shows elapsed time under the count and the full dhikr text scaled to fit; Qaf library search served from the permanent Cloudflare server (no laptop), open to users. Full smoke test passed."
  }
 ]
