@@ -776,6 +776,10 @@ class _MushafScreenState extends State<MushafScreen> {
   /// أمر الشيخ وحيد (٣٠ ديسمبر ٢:٤٩ م): في «انتقل إلى صفحة» تكون قائمة السور واقفة على آخر سورة
   /// بحث عنها المستخدم (أو سورة الصفحة الحالية)، وعليها مؤشر ظاهر، لا على «الفاتحة» كل مرة.
   static const _lastSurahKey = 'mushaf_last_surah';
+  static const _surahRowH = 48.0;
+
+  /// موضع السورة في القائمة بحيث تظهر في وسط المساحة (ارتفاعها ٢٦٠).
+  static double _surahOffset(int surah) => ((surah - 1) * _surahRowH - (260 - _surahRowH) / 2).clamp(0, 113 * _surahRowH);
 
   Future<void> _pickPage() async {
     final s = AppScope.of(context);
@@ -786,40 +790,79 @@ class _MushafScreenState extends State<MushafScreen> {
     var picked = false;
     final ctl = TextEditingController(text: '$_page');
     final green = Theme.of(context).colorScheme.primary;
+    final scroll = ScrollController(initialScrollOffset: _surahOffset(sel));
     final v = await showDialog<int>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setD) => AlertDialog(
           title: Text(s.t('goPage')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: ctl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${s.t('page')} (1–604)')),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<int>(
-              key: const Key('mushafSurahPick'),
-              isExpanded: true,
-              initialValue: sel,
-              decoration: InputDecoration(labelText: s.t('orSurah')),
-              items: [
-                for (final x in s.repo.surahs)
-                  DropdownMenuItem(
-                    value: x.number,
-                    child: Row(children: [
-                      Expanded(
-                        child: Text('${digits(x.number, s.ar)}. ${x.name(s.ar)}',
-                            style: x.number == sel ? TextStyle(color: green, fontWeight: FontWeight.w800) : null),
-                      ),
-                      if (x.number == sel) Icon(Icons.bookmark, color: green, size: 20),
-                    ]),
-                  ),
-              ],
-              onChanged: (su) {
-                if (su == null) return;
+            TextField(
+              controller: ctl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: '${s.t('page')} (1–604)'),
+              // كتابة رقم صفحة تنقل المؤشر إلى سورتها
+              onChanged: (t) {
+                final n = int.tryParse(t);
+                if (n == null || n < 1 || n > mushafPages) return;
                 setD(() {
-                  sel = su;
-                  picked = true;
+                  sel = surahAtPage(n);
+                  picked = false;
                 });
-                ctl.text = '${startPageOf(su)}';
+                if (scroll.hasClients) scroll.animateTo(_surahOffset(sel), duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
               },
+            ),
+            const SizedBox(height: 10),
+            // أمر المالك (٣٠ ديسمبر ٢:٥٥ م): «مؤشر متحرك بين السور»: قائمة السور ظاهرة داخل النافذة،
+            // واقفة على السورة المختارة، والمؤشر الأخضر ينتقل متحركاً إلى السورة التي يضغطها المستخدم.
+            Align(alignment: AlignmentDirectional.centerStart, child: Text(s.t('orSurah'), style: Theme.of(c).textTheme.bodySmall)),
+            const SizedBox(height: 4),
+            SizedBox(
+              key: const Key('mushafSurahPick'),
+              height: 260,
+              width: double.maxFinite,
+              child: ListView.builder(
+                controller: scroll,
+                itemExtent: _surahRowH,
+                itemCount: s.repo.surahs.length,
+                itemBuilder: (_, i) {
+                  final x = s.repo.surahs[i];
+                  final on = x.number == sel;
+                  return InkWell(
+                    onTap: () {
+                      setD(() {
+                        sel = x.number;
+                        picked = true;
+                      });
+                      ctl.text = '${startPageOf(x.number)}';
+                      scroll.animateTo(_surahOffset(x.number), duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOut,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: on ? green.withValues(alpha: .16) : Colors.transparent,
+                        border: Border.all(color: on ? green : Colors.transparent, width: 2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(children: [
+                        AnimatedScale(
+                          scale: on ? 1 : 0,
+                          duration: const Duration(milliseconds: 350),
+                          child: Icon(Icons.arrow_left, color: green, size: 26),
+                        ),
+                        Expanded(
+                          child: Text('${digits(x.number, s.ar)}. ${x.name(s.ar)}',
+                              style: TextStyle(fontSize: 17, color: on ? green : null, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
+                        ),
+                        if (on) Icon(Icons.bookmark, color: green, size: 20),
+                      ]),
+                    ),
+                  );
+                },
+              ),
             ),
           ]),
           actions: [
@@ -829,6 +872,7 @@ class _MushafScreenState extends State<MushafScreen> {
         ),
       ),
     );
+    scroll.dispose();
     if (v != null && v >= 1 && v <= mushafPages) {
       // يُحفظ آخر بحث: السورة المختارة، أو سورة الصفحة المكتوبة
       prefs.setInt(_lastSurahKey, picked && pageInSurah(sel, v) ? sel : surahAtPage(v));

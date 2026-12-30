@@ -19,8 +19,14 @@ void main() {
   test('الحوار يقف على السورة ويضع عليها مؤشراً ويحفظ آخر بحث', () {
     final src = File('lib/screens/mushaf.dart').readAsStringSync();
     expect(src.contains("Key('mushafSurahPick')"), isTrue);
-    expect(src.contains('initialValue: sel'), isTrue);
+    expect(src.contains('AnimatedContainer'), isTrue);
+    expect(src.contains('_surahOffset(sel)'), isTrue);
     expect(src.contains('Icons.bookmark'), isTrue);
     expect(src.contains('mushaf_last_surah'), isTrue);
+  });
+  test('موضع السورة في القائمة: الفاتحة أعلاها، والزمر في الوسط', () {
+    // ٤٨ لكل سطر، والمساحة ٢٦٠
+    expect(((1 - 1) * 48.0 - (260 - 48) / 2).clamp(0, 113 * 48.0), 0);
+    expect(((39 - 1) * 48.0 - (260 - 48) / 2).clamp(0, 113 * 48.0), 1718);
   });
 }
