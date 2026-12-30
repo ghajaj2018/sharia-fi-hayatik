@@ -414,6 +414,8 @@ T=$(python3 -c "import json;d=json.load(open('/tmp/tim.json'));print(len([x for 
 C=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -r 0-1000 "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/001.mp3")
 [ "$T" = "7" ] && echo "$C" | grep -q -E "200|206" && log "قرّاء mp3quran: أوقات آيات الفاتحة وملف السورة للشيخ عبدالله خياط ✓" || { log "قرّاء mp3quran غير متاحين (أوقات: $T، ملف: $C) ✗"; FAIL=1; }
 # الإصدار ٧٢ (أمر الشيخ وحيد ٢٩ ديسمبر ٥:٣٣ ص): «بداية المتفقه» نسخة تفاعلية، الفهرس في الجنب
+# إن كانت البطاقة تحت شريط الحالة أعلى الشاشة فاللمس لا يصلها: تمرير الرئيسية قليلاً إلى الأعلى أولاً
+adb shell input swipe 540 900 540 1300 300; sleep 2; shot 23-home
 need "بداية المتفقه" 23-home; sleep 6; shot 26u-bidaya
 k=0; until grep -q "نسخة منسّقة تفاعلية" $OUT/26u-bidaya.xml || [ $k -ge 8 ]; do sleep 3; shot 26u-bidaya; k=$((k+1)); done
 grep -q "الفهرس" $OUT/26u-bidaya.xml && grep -q "نسخة منسّقة تفاعلية" $OUT/26u-bidaya.xml && log "«بداية المتفقه» تُفتح نسخةً تفاعلية بزر الفهرس ✓" || { log "النسخة التفاعلية لبداية المتفقه لم تظهر ✗"; FAIL=1; }
