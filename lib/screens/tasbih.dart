@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -125,8 +126,33 @@ class _TasbihScreenState extends State<TasbihScreen> {
     NativeBridge.keepScreenOn(_keep);
   }
 
+  // أمر المالك (٣٠ ديسمبر ٦:٥٩ ص): «اريد التوقيت تحت العد» — مدة التسبيح من أول ضغطة، ويرجع إلى الصفر مع «تصفير» أو تغيير الذكر
+  DateTime? _since;
+  Timer? _clock;
+  void _startClock() {
+    _since ??= DateTime.now();
+    _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _resetClock() {
+    _clock?.cancel();
+    _clock = null;
+    _since = null;
+  }
+
+  String get _elapsed {
+    final e = _since == null ? Duration.zero : DateTime.now().difference(_since!);
+    String two(int n) => n.toString().padLeft(2, '0');
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final t = '${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}';
+    return t.split('').map((ch) => RegExp(r'\d').hasMatch(ch) ? ar[int.parse(ch)] : ch).join();
+  }
+
   @override
   void dispose() {
+    _clock?.cancel();
     for (final pl in _snds.values) {
       pl.dispose();
     }
@@ -138,6 +164,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
   TasbihItem get _item => _items.firstWhere((x) => x.id == _cur, orElse: () => _items.first);
 
   void _select(String id) => setState(() {
+        if (id != _cur) _resetClock();
         _cur = id;
         _st.current = id;
       });
@@ -154,6 +181,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
   }
 
   void _tap() {
+    _startClock();
     final it = _item;
     _st.add(it.id, 1);
     final c = _st.count(it.id);
@@ -347,7 +375,10 @@ class _TasbihScreenState extends State<TasbihScreen> {
                   Row(children: [
                     IconButton(tooltip: 'رجوع', onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_forward_rounded, color: fg)),
                     _barBtn(Icons.format_list_bulleted_rounded, 'الأذكار', _openList, fg),
-                    _barBtn(Icons.restart_alt_rounded, 'تصفير', () => setState(() => _st.reset(it.id)), fg),
+                    _barBtn(Icons.restart_alt_rounded, 'تصفير', () => setState(() {
+                          _st.reset(it.id);
+                          _resetClock();
+                        }), fg),
                     _barBtn(Icons.undo_rounded, 'تراجع', c > 0 ? () => setState(() => _st.add(it.id, -1)) : null, fg),
                     _barBtn(Icons.flag_rounded, 'العدد', () => _edit(item: it), fg),
                     _barBtn(Icons.add_rounded, 'إضافة', () => _edit(), fg),
@@ -435,6 +466,10 @@ class _TasbihScreenState extends State<TasbihScreen> {
                               child: MergeSemantics(
                                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                                   Text(digits(c, true), style: TextStyle(fontSize: d * .3 * fs.clamp(.8, 1.2), fontWeight: FontWeight.w900, color: th.number, height: 1.1)),
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Text(_elapsed, key: const Key('tasbihClock'), style: TextStyle(color: th.number.withValues(alpha: .9), fontSize: 24 * fs, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                                  ),
                                   Text(it.target > 0 ? 'من ${digits(it.target, true)}' : 'عدّ مفتوح', style: TextStyle(color: th.number.withValues(alpha: .8), fontSize: 18 * fs)),
                                   if (done) const Text('تمّ ✓', style: TextStyle(color: Color(0xFFE9C46A), fontWeight: FontWeight.w800, fontSize: 17)),
                                 ]),
