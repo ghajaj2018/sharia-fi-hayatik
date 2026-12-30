@@ -9,7 +9,8 @@ void main() {
     final a = s.indexOf("'التنبيهات'"), b = s.indexOf("'التفسير الناطق', '\${waheedTafsir"), c = s.indexOf("'متن صحيح الأذكار', '\${waheedAdhkar");
     expect(a > 0 && b > a && c > b, isTrue, reason: 'التنبيهات ثم التفسير الناطق ثم متن صحيح الأذكار');
     for (final w in ['صلاة الفجر', 'قيام الليل', 'استمع للرنّة', 'تنزيل للاستماع دون إنترنت', 'تأخير ١٠ ثوانٍ', 'تقديم ١٠ ثوانٍ', 'السرعة']) {
-      expect(s.contains(w), isTrue, reason: w);
+      // أسماء المنبّهات صارت في adhan.dart (wakeNames) منذ وصول رنّات الشيخ كلها
+      expect(s.contains(w) || File('lib/logic/adhan.dart').readAsStringSync().contains(w), isTrue, reason: w);
     }
     expect(waheedTafsir.url, startsWith('https://raw.githubusercontent.com/ghajaj2018/sharia-fi-hayatik/audio/'));
     expect(waheedAdhkar.total, const Duration(minutes: 58, seconds: 53));
