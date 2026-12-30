@@ -103,6 +103,11 @@ class _WakeBody extends StatefulWidget {
 }
 
 class _WakeBodyState extends State<_WakeBody> {
+  static String _hm(int m) {
+    final h = m ~/ 60, mi = m % 60, h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:${mi.toString().padLeft(2, '0')} ${h < 12 ? 'ص' : 'م'}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -126,8 +131,27 @@ class _WakeBodyState extends State<_WakeBody> {
                 }
               : null,
           title: Text(Adhan.wakeNames[k]!, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(k == 'suhoor' ? 'قبل أذان الفجر بـ${digits(Adhan.suhoorBeforeMin, true)} دقيقة' : k == 'qiyam' ? 'في وقت قيام الليل المختار في «الأذان والتنبيهات»' : 'بعد الأذان بـ${digits(Adhan.wakeAfterMin, true)} دقائق'),
+          subtitle: Text(Adhan.wakeTimed.contains(k)
+              ? '${k == 'jumuah' ? 'يوم الجمعة ' : 'كل ليلة '}الساعة ${digits(_hm(Adhan.wakeMin(p, k)), true)} — اضغط الساعة لتغييرها'
+              : k == 'suhoor' ? 'قبل أذان الفجر بـ${digits(Adhan.suhoorBeforeMin, true)} دقيقة' : k == 'qiyam' ? 'في وقت قيام الليل المختار في «الأذان والتنبيهات»' : 'بعد الأذان بـ${digits(Adhan.wakeAfterMin, true)} دقائق'),
         ),
+        if (Adhan.wakeTimed.contains(k))
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: Key('wake_${k}_time'),
+              icon: const Icon(Icons.access_time_rounded),
+              label: Text('اضبط الساعة: ${digits(_hm(Adhan.wakeMin(p, k)), true)}'),
+              onPressed: () async {
+                final m = Adhan.wakeMin(p, k);
+                final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+                if (t == null) return;
+                await p.setInt('wake_${k}_min', t.hour * 60 + t.minute);
+                setState(() {});
+                if (Adhan.wakeOn(p, k)) await Adhan.reschedule(p, currentPlace(s));
+              },
+            ),
+          ),
         Row(children: [
           Expanded(
             child: DropdownButton<String>(
@@ -154,7 +178,7 @@ class _WakeBodyState extends State<_WakeBody> {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('يوقظك بصوت الشيخ وحيد بالي، ويرنّ وإن كان الهاتف صامتاً، ويتوقف بقلب الهاتف أو تحريكه. واختر لكل منبّه رنّته من رنّات الشيخ.',
+      Text('يوقظك بصوت الشيخ وحيد بالي، ويرنّ وإن كان الهاتف صامتاً، ويتوقف بقلب الهاتف أو تحريكه. واختر لكل منبّه رنّته من رنّات الشيخ، ويُغلق كل منبّه وحده.',
           style: TextStyle(fontSize: 13, color: Colors.grey.shade800)),
       for (final k in Adhan.wakeKeys) item(k),
     ]);

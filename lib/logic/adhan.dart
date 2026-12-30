@@ -135,16 +135,23 @@ class Adhan {
   ];
 
   /// منبّهات الاستيقاظ بصوت الشيخ: قيام الليل والفجر والظهر والعصر، لكلٍّ رنّته (يختارها المستخدم من رنّات الشيخ)
-  static const wakeKeys = ['suhoor', 'qiyam', 'fajr', 'dhuhr', 'asr'];
-  static const wakeNames = {'suhoor': 'السحور', 'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
-  static const _wakeDefault = {'suhoor': 'waheed_suhoor', 'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
-  static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? false;
+  // أمر الشيخ وحيد (رسالة واتساب للمالك ٣٠ ديسمبر ٧:٠٣ م): قيام الليل والجمعة يضبط المستخدم ساعتهما بنفسه،
+  // والمنبّهات الأخرى تعمل للجميع، ولكل منبّه إغلاقه وحده، ولا زرّ إغلاق للجميع.
+  static const wakeKeys = ['qiyam', 'jumuah', 'suhoor', 'fajr', 'dhuhr', 'asr'];
+  static const wakeTimed = {'qiyam', 'jumuah'};
+  static const _wakeMinDefault = {'qiyam': 3 * 60, 'jumuah': 10 * 60};
+  /// الساعة التي ضبطها المستخدم (دقائق من منتصف الليل بتوقيت المدينة).
+  static int wakeMin(SharedPreferences p, String k) => p.getInt('wake_${k}_min') ?? _wakeMinDefault[k]!;
+  static const qiyamWakeBody = 'قال رسول الله ﷺ: «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ» متفق عليه (البخاري ١١٤٥، مسلم ٧٥٨).';
+  static const wakeNames = {'jumuah': 'التبكير إلى صلاة الجمعة', 'suhoor': 'السحور', 'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
+  static const _wakeDefault = {'jumuah': 'waheed_ring2', 'suhoor': 'waheed_suhoor', 'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
+  static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? !wakeTimed.contains(k);
   static Muezzin wakeRing(SharedPreferences p, String k) {
     final id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
     return waheedRings.firstWhere((m) => m.id == id, orElse: () => waheedRings.firstWhere((m) => m.id == _wakeDefault[k]));
   }
 
-  static String wakeTitleFor(String k) => k == 'fajr' ? wakeTitle : 'قم ل${wakeNames[k]} — منبّه الشيخ وحيد بالي';
+  static String wakeTitleFor(String k) => k == 'fajr' ? wakeTitle : k == 'jumuah' ? 'بكِّر إلى صلاة الجمعة — منبّه الشيخ وحيد بالي' : 'قم ل${wakeNames[k]} — منبّه الشيخ وحيد بالي';
 
   /// زر «استمع للرنّة»: يشغّل منبّه الشيخ الآن بمشغّل الأذان نفسه (يتوقف بقلب الهاتف أو تحريكه).
   static Future<void> testWake(SharedPreferences p, [String k = 'fajr', Muezzin? ring]) async {
@@ -582,7 +589,7 @@ class Adhan {
           _speakAt(at, fridayTitle);
         }
       }
-      if (qiyamOn(p) || wakeOn(p, 'qiyam')) {
+      if (qiyamOn(p)) {
         final next = day.add(const Duration(days: 1));
         final t2 = prayerTimes(next, place.lat, place.lng, place.tz, place.method);
         final mg = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t['maghrib']! - place.tz) * 60).round()));
@@ -591,10 +598,6 @@ class Adhan {
         if (qiyamOn(p) && at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_qiyBase + d, qiyamTitle, qiyamBodyFor(qiyamMode(p)), tz.TZDateTime.from(at, tz.UTC), _qiyDetails, androidScheduleMode: mode);
           _speakAt(at, qiyamTitle);
-        }
-        // منبّه قيام الليل بصوت الشيخ (رنّة كاملة تُوقظ ولو كان الهاتف صامتاً) في وقت قيام الليل نفسه
-        if (wakeOn(p, 'qiyam') && at.isAfter(now.add(const Duration(seconds: 30)))) {
-          jobs.add((100 + d * 4 + 3, at, wakeRing(p, 'qiyam'), wakeTitleFor('qiyam'), 'دخل وقت قيام الليل – حسب توقيت ${place.name}'));
         }
       }
       if (sunriseOn(p)) {
@@ -609,6 +612,16 @@ class Adhan {
           await _plugin.zonedSchedule(_duhaBase + d, duhaTitle, 'حسب توقيت ${place.name}', tz.TZDateTime.from(du, tz.UTC), _duhaDetails, androidScheduleMode: mode);
           _speakAt(du, duhaTitle);
         }
+      }
+      // منبّه قيام الليل والتبكير إلى الجمعة: في الساعة التي ضبطها المستخدم
+      DateTime localAt(int m) => DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: (m - place.tz * 60).round()));
+      if (wakeOn(p, 'qiyam')) {
+        final at = localAt(wakeMin(p, 'qiyam'));
+        if (at.isAfter(now.add(const Duration(seconds: 30)))) jobs.add((100 + d * 4 + 3, at, wakeRing(p, 'qiyam'), wakeTitleFor('qiyam'), qiyamWakeBody));
+      }
+      if (day.weekday == DateTime.friday && wakeOn(p, 'jumuah')) {
+        final at = localAt(wakeMin(p, 'jumuah'));
+        if (at.isAfter(now.add(const Duration(seconds: 30)))) jobs.add((97, at, wakeRing(p, 'jumuah'), wakeTitleFor('jumuah'), 'حان وقت التبكير إلى صلاة الجمعة'));
       }
       for (final k in prayers) {
         // منبّه السحور يعمل ولو أُطفئ أذان الفجر

@@ -10,7 +10,8 @@ void main() {
       expect(File('android_extra/res/raw/${m.sound}.mp3').existsSync(), isTrue, reason: m.sound);
     }
     expect(Adhan.waheedRings.length, 9);
-    expect(Adhan.wakeKeys.first, 'suhoor');
+    expect(Adhan.wakeKeys.first, 'qiyam');
+    expect(Adhan.wakeKeys, contains('jumuah'));
   });
   test('لكل منبّه رنّته الافتراضية ويمكن تغييرها', () async {
     SharedPreferences.setMockInitialValues({});
@@ -31,5 +32,21 @@ void main() {
     final src = File('lib/screens/waheed_audio.dart').readAsStringSync();
     expect(src.contains("soon('قيام الليل')"), isFalse);
     expect(src.contains('Adhan.wakeKeys'), isTrue);
+  });
+  test('أمر الشيخ: قيام الليل والجمعة بساعة يضبطها المستخدم، والبقية تعمل للجميع', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await SharedPreferences.getInstance();
+    for (final k in ['suhoor', 'fajr', 'dhuhr', 'asr']) expect(Adhan.wakeOn(p, k), isTrue, reason: k);
+    expect(Adhan.wakeOn(p, 'qiyam'), isFalse);
+    expect(Adhan.wakeOn(p, 'jumuah'), isFalse);
+    expect(Adhan.wakeMin(p, 'qiyam'), 180);
+    await p.setInt('wake_qiyam_min', 150);
+    expect(Adhan.wakeMin(p, 'qiyam'), 150);
+    await p.setBool('wake_dhuhr', false);
+    expect(Adhan.wakeOn(p, 'dhuhr'), isFalse);
+    expect(Adhan.wakeOn(p, 'asr'), isTrue);
+    expect(Adhan.qiyamWakeBody, contains('البخاري ١١٤٥'));
+    final src = File('lib/screens/waheed_audio.dart').readAsStringSync();
+    expect(src.contains("wake_\${k}_time"), isTrue);
   });
 }
