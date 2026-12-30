@@ -1,0 +1,40 @@
+الرئيسية: بطاقة الصلاة القادمة ✓
+مواقيت الصلاة الست ظاهرة ✓
+الرئيسية فيها «القرآن الكريم» ✓
+الرئيسية فيها «الأحاديث النبوية» ✓
+الرئيسية فيها «صحيح الآداب الإسلامية» ✓
+الرئيسية فيها «بداية المتفقه» ✓
+فُتح قسم القرآن الكريم ✓
+صفحة «العلامات المرجعية» تفتح ✓
+صفحة «التحفيظ» تفتح ✓
+صفحة «قائمة السور» تفتح ✓
+خطأ ظهر: setState() or markNeedsBuild() called during build.
+صفحة المصحف أطول من النافذة (780 من 681) ✗
+خطأ ظهر: setState() or markNeedsBuild() called when widget tree was locked.
+   (القرآن الكريم: 2 خطأ في الرسم)
+«الأحاديث النبوية» فتح صفحته ✓
+«صحيح الآداب الإسلامية» فتح صفحته ✓
+خطأ ظهر: A platform implementation for `webview_flutter` has not been set. Please ensure that an implementation of `WebViewPlatform` has been set to `WebViewPlatform.instance` before use. For unit testing, `WebViewPlatform.instance` can be set with your own test implementation.
+«بداية المتفقه» فتح صفحته ✓
+   (بداية المتفقه: 1 خطأ في الرسم)
+«موسوعة الشرح الإيماني» فتح صفحته ✓
+البحث الذكي أعاد نتائج عن «الصبر» ✓
+نتائج كتب التراث (قاف) ظاهرة ✓
+تبويب «اكتشف» فُتح ✓
+تبويب «دروس ومسارات» فُتح ✓
+تبويب «المكتبة» فُتح ✓
+تبويب «المزيد» فُتح ✓
+القائمة العامة تُفتح ✓
+«حساب أوقات الصلاة» غير موجود في الإعدادات ✗
+«الأذان والتنبيهات» غير موجود في الإعدادات ✗
+«طريقة تنزيل التطبيق على الهاتف والكمبيوتر» غير موجود في الإعدادات ✗
+«تعريف التطبيق» غير موجود في الإعدادات ✗
+المسبحة: الوقت تحت العدد ✓
+المسبحة تعرض العدد من الهدف ✓
+—
+عدد الشاشات المصوّرة: 19
+أخطاء الرسم المسجّلة: 3
+  [5] setState() or markNeedsBuild() called during build.
+  [6] setState() or markNeedsBuild() called when widget tree was locked.
+  [8] A platform implementation for `webview_flutter` has not been set. Please ensure that an implementation of `WebViewPlatform` has been set to `WebViewPlatform.instance` before use. For unit testing, `WebViewPlatform.instance` can be set with your own test implementation.
+نتيجة اختبار نسخة الكمبيوتر: 5 فحص فشل ✗
