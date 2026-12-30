@@ -12,6 +12,9 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'tasbih_settings.dart';
 
+/// حجم خط الذكر حسب طوله، ثم يُضرب في حجم المستخدم (تكبير/تصغير)
+double tasbihTextSize(int len) => len <= 40 ? 30 : len <= 120 ? 24 : len <= 260 ? 19 : 16;
+
 /// ذكر في المسبحة. [target] = 0 يعني عدّاً مفتوحاً بلا نهاية.
 class TasbihItem {
   final String id, text;
@@ -438,13 +441,22 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 child: LayoutBuilder(builder: (ctx, k) {
                   final d = math.min(k.maxWidth * .84, k.maxHeight * .55).clamp(160.0, 420.0);
                   return Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(it.text,
-                          textAlign: TextAlign.center,
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: 'CardAmiri', fontSize: 30 * fs, height: 1.7, fontWeight: FontWeight.w700, color: th.text)),
+                    // أمر المالك (٣٠ ديسمبر ٧:٠٩ ص، وافق ٧:٢١ ص): «فتح مساحة النص… وتصغير لكي يظهر النص كله وتكبيره كذلك»
+                    // الذكر كاملاً بلا «…»، والطويل يصغر خطه وحده حتى يتسع، وزرّا التكبير والتصغير يغيّرانه.
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: FittedBox(
+                          key: const Key('tasbihFullText'),
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: k.maxWidth - 32,
+                            child: Text(it.text,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontFamily: 'CardAmiri', fontSize: tasbihTextSize(it.text.length) * fs, height: 1.6, fontWeight: FontWeight.w700, color: th.text)),
+                          ),
+                        ),
+                      ),
                     ),
                     Text(
                         '${it.target > 0 ? 'الهدف: ${digits(it.target, true)}' : 'عدّ مفتوح'} • اليوم: ${digits(_st.today(), true)} • المجموع: ${digits(_st.total(it.id), true)}',
