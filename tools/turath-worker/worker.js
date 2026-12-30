@@ -85,11 +85,13 @@ async function search(env, ctx, q, limit) {
     seen.add(sig);
     out.push(it);
   }
-  const res = json({ results: out.slice(0, limit) });
-  const toCache = res.clone();
-  toCache.headers.set('Cache-Control', 'public, max-age=' + WEEK);
-  ctx.waitUntil(cache.put(ck, toCache));
-  return res;
+  const body = JSON.stringify({ results: out.slice(0, limit) });
+  // نسخة الحفظ تُنشأ بترويستها كاملة (ترويسات الردّ المنسوخ لا تُعدَّل في كلاود فلير)
+  const toCache = new Response(body, {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=' + WEEK },
+  });
+  ctx.waitUntil(cache.put(ck, toCache).catch(() => {}));
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
 }
 
 export default {
@@ -101,7 +103,11 @@ export default {
     if (url.pathname === '/turath/test') {
       if (!env.QAF_API_KEY) return json({ detail: 'مفتاح مكتبة قاف لم يوضع على الخادم بعد' }, 503);
       const q = String(url.searchParams.get('q') || 'الصبر').slice(0, 300);
-      return await search(env, ctx, q, 3);
+      try {
+        return await search(env, ctx, q, 3);
+      } catch (e) {
+        return json({ detail: 'خطأ داخل الخادم', upstream: String((e && e.message) || e).slice(0, 200) }, 500);
+      }
     }
     if (url.pathname === '/turath' && request.method === 'POST') {
       if (!env.QAF_API_KEY) return json({ detail: 'مفتاح مكتبة قاف لم يوضع على الخادم بعد' }, 503);
