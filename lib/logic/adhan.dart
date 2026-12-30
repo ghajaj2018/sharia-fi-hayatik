@@ -114,17 +114,40 @@ class Adhan {
   static bool remInSilent(SharedPreferences p) => p.getBool('rem_silent') ?? false;
   // صفحة «صوتيات الشيخ وحيد بالي» (أمر المالك ٢٩ ديسمبر ١:٠٥ ص، والصورة المعتمدة): منبّه الاستيقاظ بصوت الشيخ.
   // رنّة الفجر وصلت؛ وقيام الليل والظهر والعصر تُفعَّل حين تصل رنّاتها.
-  static bool wakeFajr(SharedPreferences p) => p.getBool('wake_fajr') ?? false;
+  static bool wakeFajr(SharedPreferences p) => wakeOn(p, 'fajr');
   static const wakeAfterMin = 5; // بعد أذان الفجر بخمس دقائق، حتى لا يتداخل مع الأذان
   static const waheedFajr = Muezzin('waheed_fajr', 'منبّه الاستيقاظ بصوت الشيخ وحيد بالي', 'Sheikh Waheed Bali wake-up', '', '', 'sa');
   static const wakeTitle = 'قم لصلاة الفجر — منبّه الشيخ وحيد بالي';
 
+  /// رنّات الشيخ وحيد بالي كلها (أرسلها المالك من الشيخ ٣٠ ديسمبر ٥:١٨ م): «جميع الرنات ارسالها لي الشيخ وحيد».
+  static const waheedRings = <Muezzin>[
+    waheedFajr,
+    Muezzin('waheed_qiyam', 'رنّة قيام الليل', 'Night prayer', '', '', 'sa'),
+    Muezzin('waheed_qiyam2', 'رنّة قيام الليل (٢)', 'Night prayer 2', '', '', 'sa'),
+    Muezzin('waheed_asr', 'رنّة صلاة العصر', 'Asr', '', '', 'sa'),
+    Muezzin('waheed_ring1', 'الرنّة الأولى', 'Ringtone 1', '', '', 'sa'),
+    Muezzin('waheed_ring2', 'الرنّة الثانية', 'Ringtone 2', '', '', 'sa'),
+    Muezzin('waheed_ring4', 'الرنّة الرابعة', 'Ringtone 4', '', '', 'sa'),
+  ];
+
+  /// منبّهات الاستيقاظ بصوت الشيخ: قيام الليل والفجر والظهر والعصر، لكلٍّ رنّته (يختارها المستخدم من رنّات الشيخ)
+  static const wakeKeys = ['qiyam', 'fajr', 'dhuhr', 'asr'];
+  static const wakeNames = {'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
+  static const _wakeDefault = {'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
+  static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? false;
+  static Muezzin wakeRing(SharedPreferences p, String k) {
+    final id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
+    return waheedRings.firstWhere((m) => m.id == id, orElse: () => waheedRings.firstWhere((m) => m.id == _wakeDefault[k]));
+  }
+
+  static String wakeTitleFor(String k) => k == 'fajr' ? wakeTitle : 'قم ل${wakeNames[k]} — منبّه الشيخ وحيد بالي';
+
   /// زر «استمع للرنّة»: يشغّل منبّه الشيخ الآن بمشغّل الأذان نفسه (يتوقف بقلب الهاتف أو تحريكه).
-  static Future<void> testWake(SharedPreferences p) async {
+  static Future<void> testWake(SharedPreferences p, [String k = 'fajr', Muezzin? ring]) async {
     if (!supported) return;
     await init();
     loadOpts(p);
-    await NativeBridge.adhanNow(_job(waheedFajr, wakeTitle, 'تجربة الرنّة'));
+    await NativeBridge.adhanNow(_job(ring ?? wakeRing(p, k), wakeTitleFor(k), 'تجربة الرنّة'));
   }
   static bool _flip = true, _shake = true, _wake = false, _remSilent = false;
   static bool _say = true;
@@ -555,15 +578,19 @@ class Adhan {
           _speakAt(at, fridayTitle);
         }
       }
-      if (qiyamOn(p)) {
+      if (qiyamOn(p) || wakeOn(p, 'qiyam')) {
         final next = day.add(const Duration(days: 1));
         final t2 = prayerTimes(next, place.lat, place.lng, place.tz, place.method);
         final mg = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t['maghrib']! - place.tz) * 60).round()));
         final fj = DateTime.utc(next.year, next.month, next.day).add(Duration(minutes: ((t2['fajr']! - place.tz) * 60).round()));
         final at = qiyamAt(mg, fj, qiyamMode(p));
-        if (at.isAfter(now.add(const Duration(seconds: 30)))) {
+        if (qiyamOn(p) && at.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(_qiyBase + d, qiyamTitle, qiyamBodyFor(qiyamMode(p)), tz.TZDateTime.from(at, tz.UTC), _qiyDetails, androidScheduleMode: mode);
           _speakAt(at, qiyamTitle);
+        }
+        // منبّه قيام الليل بصوت الشيخ (رنّة كاملة تُوقظ ولو كان الهاتف صامتاً) في وقت قيام الليل نفسه
+        if (wakeOn(p, 'qiyam') && at.isAfter(now.add(const Duration(seconds: 30)))) {
+          jobs.add((100 + d * 4 + 3, at, wakeRing(p, 'qiyam'), wakeTitleFor('qiyam'), 'دخل وقت قيام الليل – حسب توقيت ${place.name}'));
         }
       }
       if (sunriseOn(p)) {
@@ -589,8 +616,8 @@ class Adhan {
           n++;
         }
         final wakeAt = at.add(const Duration(minutes: wakeAfterMin));
-        if (k == 'fajr' && wakeFajr(p) && wakeAt.isAfter(now.add(const Duration(seconds: 30)))) {
-          jobs.add((90 + d, wakeAt, waheedFajr, wakeTitle, 'حسب توقيت ${place.name}'));
+        if ((k == 'fajr' || k == 'dhuhr' || k == 'asr') && wakeOn(p, k) && wakeAt.isAfter(now.add(const Duration(seconds: 30)))) {
+          jobs.add((k == 'fajr' ? 90 + d : 100 + d * 4 + (k == 'dhuhr' ? 1 : 2), wakeAt, wakeRing(p, k), wakeTitleFor(k), 'حسب توقيت ${place.name}'));
         }
         final before = at.subtract(Duration(minutes: pre));
         if (preOn(p) && before.isAfter(now.add(const Duration(seconds: 30)))) {

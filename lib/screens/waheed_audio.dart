@@ -107,40 +107,56 @@ class _WakeBodyState extends State<_WakeBody> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final p = s.prefs;
-    Widget soon(String t) => SwitchListTile(
+    // أمر المالك (٣٠ ديسمبر ٥:١٨ م): وصلت رنّات الشيخ كلها — قيام الليل والفجر والظهر والعصر مفعّلة، ولكلٍّ رنّته
+    Widget item(String k) {
+      final on = Adhan.wakeOn(p, k);
+      final ring = Adhan.wakeRing(p, k);
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SwitchListTile(
+          key: Key('wake_$k'),
           contentPadding: EdgeInsets.zero,
-          value: false,
-          onChanged: null,
-          title: Text.rich(TextSpan(text: t, children: const [TextSpan(text: ' (قريباً)', style: TextStyle(color: Colors.grey, fontSize: 13))])),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('يوقظك بصوت الشيخ بعد أذان الفجر بـ${digits(Adhan.wakeAfterMin, true)} دقائق، ويرنّ وإن كان الهاتف صامتاً، ويتوقف بقلب الهاتف أو تحريكه',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade800)),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: Adhan.wakeFajr(p),
-        onChanged: Adhan.supported
-            ? (v) async {
-                if (v) await Adhan.requestPermissions();
-                await p.setBool('wake_fajr', v);
-                setState(() {});
-                await Adhan.reschedule(p, currentPlace(s));
-                if (context.mounted) toast(context, v ? 'سيوقظك الشيخ لصلاة الفجر إن شاء الله' : 'أُوقف منبّه الفجر');
-              }
-            : null,
-        title: const Text('صلاة الفجر', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      soon('قيام الليل'),
-      soon('صلاة الظهر'),
-      soon('صلاة العصر'),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: OutlinedButton.icon(
-          onPressed: Adhan.supported ? () => Adhan.testWake(p) : null,
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('استمع للرنّة'),
+          value: on,
+          onChanged: Adhan.supported
+              ? (v) async {
+                  if (v) await Adhan.requestPermissions();
+                  await p.setBool('wake_$k', v);
+                  setState(() {});
+                  await Adhan.reschedule(p, currentPlace(s));
+                  if (context.mounted) toast(context, v ? 'سيوقظك الشيخ ل${Adhan.wakeNames[k]} إن شاء الله' : 'أُوقف منبّه ${Adhan.wakeNames[k]}');
+                }
+              : null,
+          title: Text(Adhan.wakeNames[k]!, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(k == 'qiyam' ? 'في وقت قيام الليل المختار في «الأذان والتنبيهات»' : 'بعد الأذان بـ${digits(Adhan.wakeAfterMin, true)} دقائق'),
         ),
-      ),
+        Row(children: [
+          Expanded(
+            child: DropdownButton<String>(
+              key: Key('wake_${k}_ring'),
+              isExpanded: true,
+              value: ring.id,
+              items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+              onChanged: (id) async {
+                if (id == null) return;
+                await p.setString('wake_${k}_ring', id);
+                setState(() {});
+                if (on) await Adhan.reschedule(p, currentPlace(s));
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: 'استمع للرنّة',
+            icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0B6B4B)),
+            onPressed: Adhan.supported ? () => Adhan.testWake(p, k) : null,
+          ),
+        ]),
+        const Divider(height: 8),
+      ]);
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('يوقظك بصوت الشيخ وحيد بالي، ويرنّ وإن كان الهاتف صامتاً، ويتوقف بقلب الهاتف أو تحريكه. واختر لكل منبّه رنّته من رنّات الشيخ.',
+          style: TextStyle(fontSize: 13, color: Colors.grey.shade800)),
+      for (final k in Adhan.wakeKeys) item(k),
     ]);
   }
 }
