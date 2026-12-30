@@ -487,7 +487,7 @@ class _MushafScreenState extends State<MushafScreen> {
         ],
       );
     // عند إخفاء الشريطين تملأ الصفحة الشاشة كلها (أمر المالك ط)، وعند ظهورهما لا يغطيان شيئاً من الكتابة
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: dark ? const Color(0xFF0E151C) : const Color(0xFFEFF4FA),
       appBar: _bars ? appBar : null,
       drawerEnableOpenDragGesture: false, // السحب يقلّب الصفحات ولا يفتح القائمة
@@ -509,7 +509,9 @@ class _MushafScreenState extends State<MushafScreen> {
                     _onList();
                     return false;
                   },
-                  child: ListView.builder(
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}),
+                    child: ListView.builder(
                     key: const Key('mushafLandList'),
                     controller: _lc,
                     itemCount: mushafPages,
@@ -517,6 +519,7 @@ class _MushafScreenState extends State<MushafScreen> {
                       height: _ph(i + 1, k.maxWidth),
                       child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
                     ),
+                  ),
                   ),
                 );
               })
@@ -588,6 +591,19 @@ class _MushafScreenState extends State<MushafScreen> {
         ),
       ]),
       bottomNavigationBar: _bars ? _bar(s) : null,
+    );
+    if (!_desktop) return scaffold;
+    // أمر المالك (٣٠ ديسمبر ٤:٣٥ م) «ليس حر يدوياً»: على الكمبيوتر تقلّب أسهم لوحة المفاتيح وPageUp/PageDown الصفحات
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _animPage((_page + 1).clamp(1, mushafPages)),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _animPage((_page + 1).clamp(1, mushafPages)),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _animPage((_page + 1).clamp(1, mushafPages)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _animPage((_page - 1).clamp(1, mushafPages)),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _animPage((_page - 1).clamp(1, mushafPages)),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _animPage((_page - 1).clamp(1, mushafPages)),
+      },
+      child: Focus(autofocus: true, child: scaffold),
     );
   }
 

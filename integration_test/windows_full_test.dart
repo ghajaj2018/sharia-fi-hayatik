@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:sharia_fi_hayatik/main.dart' as app;
@@ -65,6 +66,27 @@ void main() {
       } catch (e) {
         _say('تعذّر تصوير $name: $e');
       }
+    }
+
+    Future<List<int>> grab() async {
+      try {
+        final view = t.binding.renderViews.first;
+        final layer = view.debugLayer! as OffsetLayer;
+        final img = await layer.toImage(Offset.zero & view.size, pixelRatio: .5);
+        final b = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+        return b!.buffer.asUint8List();
+      } catch (_) {
+        return const [];
+      }
+    }
+
+    bool same(List<int> a, List<int> b) {
+      if (a.length != b.length) return false;
+      var diff = 0;
+      for (var i = 0; i < a.length; i += 16) {
+        if (a[i] != b[i]) diff++;
+      }
+      return diff < a.length / 16 * .002;
     }
 
     bool has(String s) => find.textContaining(s).evaluate().isNotEmpty || find.bySemanticsLabel(RegExp(RegExp.escape(s))).evaluate().isNotEmpty;
@@ -226,6 +248,90 @@ void main() {
       } else {
         bad('«اقرأ في المصحف» لم يُفتح');
       }
+    });
+
+
+    // ===== أمر المالك (٣٠ ديسمبر ٤:٣٥ م): «لابد ان تراجع جميع الايقونات ونرى يعمل صحيح ام لا» =====
+    // كل أيقونة وزر في شاشة المصحف على الكمبيوتر: يُضغط، ويُتحقق أن الشاشة تغيّرت دون خطأ، ثم يُعاد كما كان
+    await step('أيقونات المصحف', () async {
+      await home();
+      await tap('القرآن الكريم');
+      if (!await tap('اقرأ في المصحف')) {
+        bad('المصحف لم يُفتح لمراجعة الأيقونات');
+        return;
+      }
+      await settle(8000);
+      Future<void> restoreBars() async {
+        if (find.byKey(const Key('mushafDeskLand')).evaluate().isEmpty) {
+          final win = t.binding.renderViews.first.size;
+          await t.tapAt(Offset(win.width * .08, win.height * .5));
+          await settle(1500);
+        }
+      }
+
+      Future<void> check(String name, Future<bool> Function() act, {bool goBack = false, Future<void> Function()? undo}) async {
+        await restoreBars();
+        final e0 = _errors.length;
+        final a = await grab();
+        final pressed = await act();
+        await settle(3000);
+        final b = await grab();
+        await shot('icon-${name.replaceAll(' ', '-')}');
+        if (!pressed) {
+          bad('أيقونة «$name» غير موجودة');
+        } else if (_errors.length > e0) {
+          bad('أيقونة «$name» أظهرت خطأ: ${_errors.last}');
+        } else if (same(a, b)) {
+          bad('أيقونة «$name» لم يتغيّر بها شيء');
+        } else {
+          ok('أيقونة «$name» تعمل');
+        }
+        if (goBack) await back();
+        if (undo != null) await undo();
+        await settle(1500);
+      }
+
+      Future<bool> tapKey(String k) async {
+        final f = find.byKey(Key(k));
+        if (f.evaluate().isEmpty) return false;
+        await t.tap(f.first, warnIfMissed: false);
+        return true;
+      }
+
+      Future<bool> tapTip(String tip) async {
+        final f = find.byTooltip(tip);
+        if (f.evaluate().isEmpty) return tap(tip);
+        await t.tap(f.first, warnIfMissed: false);
+        return true;
+      }
+
+      await check('الآية التالية', () => tap('الآية التالية'));
+      await check('السابقة', () => tap('السابقة'));
+      await check('سهم الصفحة التالية في لوحة المفاتيح', () async {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        return true;
+      });
+      await check('سهم الصفحة السابقة في لوحة المفاتيح', () async {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        return true;
+      });
+      await check('العرض الأفقي والصفحة كاملة', () => tapKey('mushafDeskLand'), undo: () async {
+        await tapKey('mushafDeskLand');
+      });
+      await check('اتجاه التقليب', () => tapKey('mushafDirBtn'), undo: () async {
+        await tapKey('mushafDirBtn');
+      });
+      await check('ملء الشاشة', () => tapTip('ملء الشاشة'));
+      await check('انتقل إلى صفحة', () => tapTip('انتقل إلى صفحة'), goBack: true);
+      await check('القائمة', () => tap('القائمة', exact: true), goBack: true);
+      await check('تفسير الشيخ وحيد بالي (فيديو)', () => tapTip('تفسير الشيخ وحيد بالي'), goBack: true);
+      await check('التفسير', () => tap('التفسير', exact: true), goBack: true);
+      await check('أستمع لقارئ', () => tap('أستمع لقارئ'));
+      await check('أقرأ بنفسي', () => tap('أقرأ بنفسي'));
+      await check('التمرير التلقائي', () => tapTip('القراءة بالتمرير التلقائي'), goBack: true);
+      await check('إخفاء الأدوات', () => tap('إخفاء الأدوات'));
+      await restoreBars();
+      await back();
     });
 
     // ===== الأقسام الأخرى =====
