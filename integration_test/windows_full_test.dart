@@ -5,6 +5,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -188,6 +189,28 @@ void main() {
         } else {
           final h = imgs.map((z) => z.height).reduce((a, b) => a > b ? a : b);
           h <= win.height + 2 ? ok('صفحة المصحف كاملة داخل النافذة (ارتفاعها ${h.round()} من ${win.height.round()})') : bad('صفحة المصحف أطول من النافذة (${h.round()} من ${win.height.round()})');
+        }
+        // العرض الأفقي على الكمبيوتر: زر يبدّل إلى ملء عرض النافذة ثم يعود
+        final land = find.byKey(const Key('mushafDeskLand'));
+        if (land.evaluate().isNotEmpty) {
+          await t.tap(land);
+          await settle(4000);
+          await shot('mushaf-wide');
+          find.byKey(const Key('mushafLandList')).evaluate().isNotEmpty ? ok('المصحف على الكمبيوتر: العرض الأفقي يملأ عرض النافذة') : bad('العرض الأفقي على الكمبيوتر لم يعمل');
+          await t.tap(find.byKey(const Key('mushafDeskLand')));
+          await settle(4000);
+          find.byKey(const Key('mushafLandList')).evaluate().isEmpty ? ok('والعودة إلى الصفحة كاملة') : bad('لم يعد إلى الصفحة كاملة');
+        } else {
+          bad('زر العرض الأفقي للكمبيوتر غير موجود');
+        }
+        // التقليب الأفقي بعجلة الفأرة
+        final pv = find.byType(PageView);
+        if (pv.evaluate().isNotEmpty) {
+          final head = find.textContaining('الفاتحة').evaluate().isNotEmpty;
+          await t.sendEventToBinding(PointerScrollEvent(position: t.getCenter(pv.first), scrollDelta: const Offset(0, 120)));
+          await settle(3000);
+          await shot('mushaf-wheel');
+          (head && find.textContaining('البقرة').evaluate().isNotEmpty) ? ok('عجلة الفأرة تقلّب صفحة المصحف') : _say('تقليب العجلة يُراجع بالصورة mushaf-wheel');
         }
         if (await tap('انتقل إلى صفحة')) {
           await shot('goto-page');

@@ -206,7 +206,7 @@ class _MushafScreenState extends State<MushafScreen> {
     _listJumped = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _setBars(o == Orientation.portrait);
+      if (!_desktop) _setBars(o == Orientation.portrait); // على الكمبيوتر تبقى الأدوات ظاهرة
       // الرجوع رأسياً: تُفتح الصفحة نفسها التي وصل إليها القارئ في القائمة الأفقية
       if (o == Orientation.portrait && _pc.hasClients) _pc.jumpToPage(_page - 1);
     });
@@ -429,7 +429,7 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     // على الكمبيوتر النافذة عريضة دائماً: تُعامَل كالهاتف عمودياً فتبقى الأدوات ظاهرة
-    _onOrientation(_desktop ? Orientation.portrait : MediaQuery.orientationOf(context));
+    _onOrientation(_desktop ? (_land ? Orientation.landscape : Orientation.portrait) : MediaQuery.orientationOf(context));
     final s = AppScope.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyDevice());
     final dark = Theme.of(context).brightness == Brightness.dark || s.mushafNight;
@@ -475,6 +475,14 @@ class _MushafScreenState extends State<MushafScreen> {
             icon: Icon(_vertical(s) ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
             onPressed: () => setState(() => s.prefs.setBool('mushaf_vertical', !_vertical(s))),
           ),
+          // على الكمبيوتر: زر واحد يبدّل بين الصفحة كاملة (عمودي) وملء عرض النافذة (أفقي) — أمر المالك ٣٠ ديسمبر ٤:٣٢ م
+          if (_desktop)
+            IconButton(
+              key: const Key('mushafDeskLand'),
+              tooltip: _land ? 'عرض أفقي (اضغط للصفحة كاملة)' : 'الصفحة كاملة (اضغط للعرض الأفقي)',
+              icon: Icon(_land ? Icons.crop_landscape_rounded : Icons.crop_portrait_rounded),
+              onPressed: () => s.setMushafOrientation(_land ? 1 : 2),
+            ),
           IconButton(tooltip: s.ar ? 'ملء الشاشة' : 'Full screen', icon: const Icon(Icons.fullscreen_rounded), onPressed: _toggleBars),
         ],
       );
@@ -512,7 +520,16 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                 );
               })
-            : ScrollConfiguration(
+            : Listener(
+                // عجلة الفأرة على الكمبيوتر تقلّب الصفحات في التقليب الأفقي أيضاً
+                onPointerSignal: (e) {
+                  if (!_desktop || _vertical(s) || e is! PointerScrollEvent) return;
+                  final d = e.scrollDelta.dy.abs() > e.scrollDelta.dx.abs() ? e.scrollDelta.dy : e.scrollDelta.dx;
+                  if (d.abs() < 1) return;
+                  final np = (_page + (d > 0 ? 1 : -1)).clamp(1, mushafPages);
+                  if (np != _page) _animPage(np);
+                },
+                child: ScrollConfiguration(
                 // على الكمبيوتر تُقلَّب الصفحات بسحب الفأرة أيضاً
                 behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}),
                 child: PageView.builder(
@@ -522,6 +539,7 @@ class _MushafScreenState extends State<MushafScreen> {
                 onPageChanged: _onPage,
                 // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
                 itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
+              ),
               ),
               ),
       )),
@@ -892,10 +910,14 @@ class _MushafScreenState extends State<MushafScreen> {
   /// أمر المالك (٣٠ ديسمبر ٣:٣٧ م): على الكمبيوتر النافذة عريضة دائماً فكانت الصفحة تتكبّر وتُقصّ؛
   /// على الكمبيوتر تظهر الصفحة كاملة داخل النافذة (مثل الهاتف عمودياً) مهما كان شكل النافذة.
   static final bool _desktop = !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
-  bool get _land => !_desktop && MediaQuery.orientationOf(context) == Orientation.landscape;
+  // أمر المالك (٣٠ ديسمبر ٤:٣٢ م): على الكمبيوتر يختار المستخدم «أفقي» من «اتجاه المصحف» في القائمة
+  // فتملأ الصفحة عرض النافذة ويُمرَّر عليها، وإلا فالصفحة كاملة داخل النافذة
+  bool get _land => _desktop ? AppScope.of(context).mushafOrientation == 2 : MediaQuery.orientationOf(context) == Orientation.landscape;
 
   Widget _zoom(PageBoxes b, Widget child) {
-    if (_desktop || MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
+    // على الكمبيوتر بلا مكبّر: كان يأخذ سحب الفأرة فلا تتقلّب الصفحات أفقياً (التكبير بوضع «أفقي»)
+    if (_desktop) return child;
+    if (MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
     return child; // في الوضع الأفقي القائمة نفسها هي التي تُسحب
   }
 
