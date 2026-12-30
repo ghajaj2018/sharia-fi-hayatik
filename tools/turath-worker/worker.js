@@ -70,7 +70,8 @@ async function search(env, ctx, q, limit) {
   if (r.status === 401) return json({ detail: 'مفتاح مكتبة قاف غير صحيح' }, 503);
   if (r.status === 429) return json({ detail: 'بلغ البحث في كتب التراث حدّه الآن، حاول بعد قليل' }, 429);
   if (r.status === 400) return json({ results: [] });
-  if (r.status !== 200) return json({ detail: 'تعذّر الاتصال بمكتبة قاف، حاول بعد قليل' }, 502);
+  // رمز ردّ قاف (لا يكشف المفتاح) ليُعرف السبب: 403 حجب، 404 مسار، 5xx عطل عند قاف
+  if (r.status !== 200) return json({ detail: 'تعذّر الاتصال بمكتبة قاف، حاول بعد قليل', upstream: r.status }, 502);
 
   const data = await r.json();
   const out = [];
@@ -107,8 +108,8 @@ export default {
       const limit = Math.min(20, Math.max(1, parseInt(body.limit, 10) || 4));
       try {
         return await search(env, ctx, q, limit);
-      } catch (_) {
-        return json({ detail: 'تعذّر الاتصال بمكتبة قاف، حاول بعد قليل' }, 502);
+      } catch (e) {
+        return json({ detail: 'تعذّر الاتصال بمكتبة قاف، حاول بعد قليل', upstream: String((e && e.message) || e).slice(0, 120) }, 502);
       }
     }
     return json({ detail: 'غير موجود' }, 404);
