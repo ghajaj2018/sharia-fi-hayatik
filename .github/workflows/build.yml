@@ -244,6 +244,25 @@ jobs:
           if ($proc.HasExited) { Write-Output "التطبيق توقف بعد التشغيل (رمز $($proc.ExitCode)) ✗"; exit 1 }
           Write-Output "التطبيق يعمل على ويندوز بعد ٤٠ ثانية ✓ (نافذة: $($proc.MainWindowTitle))"
           Stop-Process $proc -Force
+      # أمر المالك (٣٠ ديسمبر ٣:٤٢ م): اختبار كامل لنسخة الكمبيوتر يمرّ على التطبيق كله ويصوّر كل شاشة
+      - name: اختبار نسخة الكمبيوتر الكامل
+        id: wintest
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
+        run: flutter test integration_test/windows_full_test.dart -d windows --reporter expanded
+      - name: تقرير اختبار نسخة الكمبيوتر
+        if: always()
+        shell: bash
+        run: |
+          [ -f qa-win/report.txt ] && { cat qa-win/report.txt; { echo '### اختبار نسخة الكمبيوتر'; echo '```'; cat qa-win/report.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY; } || echo "لا تقرير"
+          git config user.name "qa-bot"; git config user.email "qa-bot@users.noreply.github.com"
+          B=qa-win-${{ github.run_number }}
+          mkdir -p /tmp/qw && cp -r qa-win /tmp/qw/ 2>/dev/null || true
+          git checkout -q --orphan $B && git rm -rq --cached . >/dev/null 2>&1 || true
+          cp -r /tmp/qw/qa-win . 2>/dev/null || true
+          git add -f qa-win && git commit -qm "صور اختبار نسخة الكمبيوتر ${{ github.run_number }}" && git push -qf origin $B || echo "لا صور"
       # أمر المالك (٣٠ ديسمبر ٣:١٢ م، اختار «١»): ملف التثبيت وصورة التشغيل في إصدار تجريبي «نسخة الكمبيوتر»
       # (إصدار تجريبي pre-release: لا يصير «latest» فلا يمس تحديثات الهاتف)
       - name: رفع نسخة الكمبيوتر
