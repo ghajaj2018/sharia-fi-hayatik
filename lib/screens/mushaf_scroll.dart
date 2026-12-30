@@ -123,9 +123,23 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     super.dispose();
   }
 
+  /// أمر الشيخ وحيد (٣٠ ديسمبر ٤:٢٤ ص): «اجعل المصحف يتحرك بإصبعك إلى أعلى أو أسفل حتى أثناء تحركه»
+  /// ما دام الإصبع على الشاشة يقف التمرير التلقائي، ثم يكمل من حيث تركه الإصبع.
+  bool _dragging = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification && n.dragDetails != null) {
+      _dragging = true;
+    } else if (n is ScrollEndNotification && _dragging) {
+      _dragging = false;
+    }
+    return false;
+  }
+
   void _tick(Duration t) {
     final dt = (t - _last).inMicroseconds / 1e6;
     _last = t;
+    if (_dragging) return;
     if (!_sc.hasClients || dt <= 0 || dt > .5) return;
     final max = _sc.position.maxScrollExtent;
     final next = (_sc.offset + _speed * autoScrollStep * dt).clamp(0.0, max);
@@ -147,12 +161,15 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     });
   }
 
+  // أمر الشيخ وحيد (٣٠ ديسمبر ٤:٢٤ ص): «اجعل لمسه لأي مكان في المصحف توقفه ولمسه تحركه، مع ظهور الأيقونة
+  // عند اللمسة الأولى التي توقفه واختفاؤها عند اللمسة الثانية التي تحركه... مثل المصحف الثاني تماماً»
   void _tapPage() {
-    if (_barShown && _playing) {
+    if (_playing) {
+      _pause(); // اللمسة الأولى: يقف، وتظهر الأيقونات
+    } else {
+      _play(); // اللمسة الثانية: يتحرك، وتختفي الأيقونات
       _hideT?.cancel();
       setState(() => _barShown = false);
-    } else {
-      _showBar();
     }
   }
 
@@ -214,7 +231,10 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                 });
               }
               return Stack(children: [
-                ListView.builder(
+                NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: ListView.builder(
+                  key: const Key('mushafAutoList'),
                   controller: _sc,
                   itemCount: mushafPages,
                   itemBuilder: (context, i) {
@@ -236,6 +256,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                             ),
                     );
                   },
+                ),
                 ),
                 if (_pointer) ...[
                   Positioned(
