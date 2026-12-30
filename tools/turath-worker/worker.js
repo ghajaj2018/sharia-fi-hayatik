@@ -9,6 +9,9 @@
 //   GET  /turath/status  → {"open": true}
 //   POST /turath  {"q": "...", "limit": 4..20}  → {"results": [...]}
 
+// تنظيف المفتاح من الفراغات والأسطر والعلامات الخفية التي تدخل عند النسخ (مثل علامة الاتجاه العربية)
+const cleanKey = (k) => String(k || '').replace(/[^\x21-\x7E]/g, '');
+
 const API = 'https://api.qaf.ai/v1';
 const WEEK = 7 * 86400;
 
@@ -64,7 +67,7 @@ async function search(env, ctx, q, limit) {
 
   const r = await fetch(API + '/search', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + env.QAF_API_KEY, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + cleanKey(env.QAF_API_KEY), 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: q, limit, locale: 'ar' }),
   });
   if (r.status === 401) return json({ detail: 'مفتاح مكتبة قاف غير صحيح' }, 503);
