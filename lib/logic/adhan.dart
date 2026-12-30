@@ -115,6 +115,7 @@ class Adhan {
   // صفحة «صوتيات الشيخ وحيد بالي» (أمر المالك ٢٩ ديسمبر ١:٠٥ ص، والصورة المعتمدة): منبّه الاستيقاظ بصوت الشيخ.
   // رنّة الفجر وصلت؛ وقيام الليل والظهر والعصر تُفعَّل حين تصل رنّاتها.
   static bool wakeFajr(SharedPreferences p) => wakeOn(p, 'fajr');
+  static const suhoorBeforeMin = 45; // منبّه السحور قبل أذان الفجر بخمس وأربعين دقيقة
   static const wakeAfterMin = 5; // بعد أذان الفجر بخمس دقائق، حتى لا يتداخل مع الأذان
   static const waheedFajr = Muezzin('waheed_fajr', 'منبّه الاستيقاظ بصوت الشيخ وحيد بالي', 'Sheikh Waheed Bali wake-up', '', '', 'sa');
   static const wakeTitle = 'قم لصلاة الفجر — منبّه الشيخ وحيد بالي';
@@ -128,12 +129,15 @@ class Adhan {
     Muezzin('waheed_ring1', 'الرنّة الأولى', 'Ringtone 1', '', '', 'sa'),
     Muezzin('waheed_ring2', 'الرنّة الثانية', 'Ringtone 2', '', '', 'sa'),
     Muezzin('waheed_ring4', 'الرنّة الرابعة', 'Ringtone 4', '', '', 'sa'),
+    // الدفعة الثانية (٣٠ ديسمبر ٥:٢٧ م): «منبه السحور» و«آذان المدينة»، وحُذف المكرر
+    Muezzin('waheed_suhoor', 'منبّه السحور', 'Suhoor', '', '', 'sa'),
+    Muezzin('waheed_madinah', 'أذان المدينة', 'Madinah adhan', '', '', 'sa'),
   ];
 
   /// منبّهات الاستيقاظ بصوت الشيخ: قيام الليل والفجر والظهر والعصر، لكلٍّ رنّته (يختارها المستخدم من رنّات الشيخ)
-  static const wakeKeys = ['qiyam', 'fajr', 'dhuhr', 'asr'];
-  static const wakeNames = {'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
-  static const _wakeDefault = {'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
+  static const wakeKeys = ['suhoor', 'qiyam', 'fajr', 'dhuhr', 'asr'];
+  static const wakeNames = {'suhoor': 'السحور', 'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
+  static const _wakeDefault = {'suhoor': 'waheed_suhoor', 'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
   static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? false;
   static Muezzin wakeRing(SharedPreferences p, String k) {
     final id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
@@ -607,6 +611,14 @@ class Adhan {
         }
       }
       for (final k in prayers) {
+        // منبّه السحور يعمل ولو أُطفئ أذان الفجر
+        if (k == 'fajr' && wakeOn(p, 'suhoor')) {
+          final fa = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round()));
+          final suhoorAt = fa.subtract(const Duration(minutes: suhoorBeforeMin));
+          if (suhoorAt.isAfter(now.add(const Duration(seconds: 30)))) {
+            jobs.add((100 + d * 4, suhoorAt, wakeRing(p, 'suhoor'), wakeTitleFor('suhoor'), 'قبل أذان الفجر بـ$suhoorBeforeMin دقيقة – حسب توقيت ${place.name}'));
+          }
+        }
         if (!prayerOn(p, k)) continue;
         final at = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round()));
         final id = d * 5 + prayers.indexOf(k);

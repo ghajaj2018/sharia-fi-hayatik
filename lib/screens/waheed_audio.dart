@@ -126,7 +126,7 @@ class _WakeBodyState extends State<_WakeBody> {
                 }
               : null,
           title: Text(Adhan.wakeNames[k]!, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(k == 'qiyam' ? 'في وقت قيام الليل المختار في «الأذان والتنبيهات»' : 'بعد الأذان بـ${digits(Adhan.wakeAfterMin, true)} دقائق'),
+          subtitle: Text(k == 'suhoor' ? 'قبل أذان الفجر بـ${digits(Adhan.suhoorBeforeMin, true)} دقيقة' : k == 'qiyam' ? 'في وقت قيام الليل المختار في «الأذان والتنبيهات»' : 'بعد الأذان بـ${digits(Adhan.wakeAfterMin, true)} دقائق'),
         ),
         Row(children: [
           Expanded(

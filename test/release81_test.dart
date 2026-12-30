@@ -9,12 +9,15 @@ void main() {
     for (final m in Adhan.waheedRings) {
       expect(File('android_extra/res/raw/${m.sound}.mp3').existsSync(), isTrue, reason: m.sound);
     }
-    expect(Adhan.waheedRings.length, 7);
+    expect(Adhan.waheedRings.length, 9);
+    expect(Adhan.wakeKeys.first, 'suhoor');
   });
   test('لكل منبّه رنّته الافتراضية ويمكن تغييرها', () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
     expect(Adhan.wakeRing(p, 'qiyam').id, 'waheed_qiyam');
+    expect(Adhan.wakeRing(p, 'suhoor').id, 'waheed_suhoor');
+    expect(Adhan.wakeTitleFor('suhoor'), contains('السحور'));
     expect(Adhan.wakeRing(p, 'fajr').id, 'waheed_fajr');
     expect(Adhan.wakeRing(p, 'asr').id, 'waheed_asr');
     expect(Adhan.wakeRing(p, 'dhuhr').id, 'waheed_ring1');
