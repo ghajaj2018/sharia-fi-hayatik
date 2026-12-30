@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/gestures.dart';
@@ -508,13 +510,17 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                 );
               })
-            : PageView.builder(
+            : ScrollConfiguration(
+                // على الكمبيوتر تُقلَّب الصفحات بسحب الفأرة أيضاً
+                behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}),
+                child: PageView.builder(
                 controller: _pc,
                 scrollDirection: _vertical(s) ? Axis.vertical : Axis.horizontal,
                 itemCount: mushafPages,
                 onPageChanged: _onPage,
                 // اللمس في المساحة حول الصفحة يُظهر الأزرار أو يخفيها
                 itemBuilder: (context, i) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: _toggleBars, child: _pageView(i + 1, dark)),
+              ),
               ),
       )),
         // أمر المالك (٢٥ ديسمبر ٦:٣٥ ص والصورة المعتمدة): زر «تمرير» عائم مكتوب تحته اسمه، يُسحب بالإصبع،
@@ -881,10 +887,13 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   /// أمر المالك (٢٣ ديسمبر ١٠:٤٩ م): في الوضع الأفقي يُفعَّل «سميك» تلقائياً لتكون الحروف المكبّرة أوضح.
-  bool get _land => MediaQuery.orientationOf(context) == Orientation.landscape;
+  /// أمر المالك (٣٠ ديسمبر ٣:٣٧ م): على الكمبيوتر النافذة عريضة دائماً فكانت الصفحة تتكبّر وتُقصّ؛
+  /// على الكمبيوتر تظهر الصفحة كاملة داخل النافذة (مثل الهاتف عمودياً) مهما كان شكل النافذة.
+  static final bool _desktop = !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+  bool get _land => !_desktop && MediaQuery.orientationOf(context) == Orientation.landscape;
 
   Widget _zoom(PageBoxes b, Widget child) {
-    if (MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
+    if (_desktop || MediaQuery.orientationOf(context) != Orientation.landscape) return InteractiveViewer(maxScale: 3, child: child);
     return child; // في الوضع الأفقي القائمة نفسها هي التي تُسحب
   }
 

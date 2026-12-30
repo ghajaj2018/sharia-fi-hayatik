@@ -35,4 +35,9 @@ void main() {
     expect(st.contains('طريقة تنزيل التطبيق على الهاتف والكمبيوتر'), isTrue);
     expect(st.contains('InstallGuideScreen()'), isTrue);
   });
+  test('على الكمبيوتر تظهر صفحة المصحف كاملة ولا تُقصّ', () {
+    final src = File('lib/screens/mushaf.dart').readAsStringSync();
+    expect(src.contains('bool get _land => !_desktop &&'), isTrue);
+    expect(src.contains('PointerDeviceKind.values'), isTrue);
+  });
 }
