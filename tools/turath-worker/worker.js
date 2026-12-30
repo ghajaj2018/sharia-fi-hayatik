@@ -97,6 +97,12 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return json({});
     if (url.pathname === '/turath/status') return json({ open: !!env.QAF_API_KEY });
+    // تجربة من المتصفح مباشرة: /turath/test?q=الصبر (لمعرفة ردّ قاف عند الخطأ)
+    if (url.pathname === '/turath/test') {
+      if (!env.QAF_API_KEY) return json({ detail: 'مفتاح مكتبة قاف لم يوضع على الخادم بعد' }, 503);
+      const q = String(url.searchParams.get('q') || 'الصبر').slice(0, 300);
+      return await search(env, ctx, q, 3);
+    }
     if (url.pathname === '/turath' && request.method === 'POST') {
       if (!env.QAF_API_KEY) return json({ detail: 'مفتاح مكتبة قاف لم يوضع على الخادم بعد' }, 503);
       let body = {};
