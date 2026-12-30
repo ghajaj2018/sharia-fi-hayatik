@@ -451,7 +451,11 @@ PY
 [ -n "$PXY" ] && adb shell input tap $PXY; sleep 3; shot 27b-playing
 need "منبّه الاستيقاظ بصوت الشيخ" 27b-playing; sleep 2; shot 27c-wake; need "استمع للرنّة" 27c-wake; sleep 4
 adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && log "رنّة الشيخ تعمل بمشغّل الأذان ✓" || { log "رنّة الشيخ لم تعمل ✗"; FAIL=1; }
-adb shell am stopservice -n $PKG/.AdhanService >/dev/null 2>&1; sleep 2
+# رنّة قيام الليل (أول المنبّهات الآن) أطول من ثلاث دقائق: تُوقف بزر «إيقاف الأذان» في الإشعار كما يفعل المستخدم
+adb shell cmd statusbar expand-notifications; sleep 3; shot 27d-shade
+need "إيقاف الأذان" 27d-shade; sleep 3; adb shell cmd statusbar collapse; sleep 1
+adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && adb shell am stopservice -n $PKG/.AdhanService >/dev/null 2>&1
+adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" || log "زر «إيقاف الأذان» في الإشعار يوقف رنّة الشيخ ✓"; sleep 2
 k=0; while adb shell dumpsys activity services "$PKG" | grep -q "AdhanService" && [ $k -lt 40 ]; do sleep 2; k=$((k+1)); done
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 for k in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 700 540 1700 250; done; sleep 2; shot 23-home; alive
