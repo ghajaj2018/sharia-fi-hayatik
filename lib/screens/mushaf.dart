@@ -103,7 +103,8 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   void initState() {
     super.initState();
-    statusStripColor.value = MushafColors.blueDeep; // شريط الحالة بلون ترويسة المصحف
+    // شريط الحالة بلون ترويسة المصحف (بعد الإطار: تغييره أثناء البناء كان يُظهر خطأ في اختبار نسخة الكمبيوتر)
+    WidgetsBinding.instance.addPostFrameCallback((_) => statusStripColor.value = MushafColors.blueDeep);
     _selected = widget.focus;
     _sub = Recitation.instance.current.listen((x) {
       if (!mounted) return;
@@ -216,7 +217,7 @@ class _MushafScreenState extends State<MushafScreen> {
     _sub?.cancel();
     _pc.dispose();
     _lc.dispose();
-    statusStripColor.value = const Color(0x00000000);
+    WidgetsBinding.instance.addPostFrameCallback((_) => statusStripColor.value = const Color(0x00000000));
     SystemBars.normal();
     NativeBridge.keepScreenOn(false);
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
