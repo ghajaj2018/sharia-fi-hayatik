@@ -110,7 +110,7 @@ class Adhan {
   // والتنبيهات المنطوقة في الوضع الصامت
   static bool flipStop(SharedPreferences p) => p.getBool('adhan_flip') ?? true;
   static bool shakeStop(SharedPreferences p) => p.getBool('adhan_shake') ?? true;
-  static bool wakeOn(SharedPreferences p) => p.getBool('adhan_wake') ?? false;
+  static bool screenWakeOn(SharedPreferences p) => p.getBool('adhan_wake') ?? false;
   static bool remInSilent(SharedPreferences p) => p.getBool('rem_silent') ?? false;
   // صفحة «صوتيات الشيخ وحيد بالي» (أمر المالك ٢٩ ديسمبر ١:٠٥ ص، والصورة المعتمدة): منبّه الاستيقاظ بصوت الشيخ.
   // رنّة الفجر وصلت؛ وقيام الليل والظهر والعصر تُفعَّل حين تصل رنّاتها.
@@ -211,7 +211,7 @@ class Adhan {
     _say = sayOn(p);
     _flip = flipStop(p);
     _shake = shakeStop(p);
-    _wake = wakeOn(p);
+    _wake = screenWakeOn(p);
     _remSilent = remInSilent(p);
   }
 

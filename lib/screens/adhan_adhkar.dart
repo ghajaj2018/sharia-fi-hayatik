@@ -323,7 +323,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           const Divider(height: 1),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            value: Adhan.wakeOn(p),
+            value: Adhan.screenWakeOn(p),
             onChanged: Adhan.supported
                 ? (v) async {
                     await p.setBool('adhan_wake', v);
