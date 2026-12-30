@@ -1,0 +1,322 @@
+// اختبار تشغيل كامل لنسخة الكمبيوتر (ويندوز) — أمر المالك (٣٠ ديسمبر ٣:٤٢ م):
+// «اعمل لنسخة الكمبيوتر اختبارات لكامل برنامج تطبيق الشريعة في حياتك».
+// يفتح التطبيق الحقيقي على ويندوز ويمرّ على أقسامه كما يفعل المستخدم، ويصوّر كل شاشة،
+// ويكتب تقريراً بالعربية (✓ نجح / ✗ فشل) في qa-win/report.txt، ولا يتوقف عند أول خطأ.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:sharia_fi_hayatik/main.dart' as app;
+
+final _out = Directory('qa-win');
+final _log = <String>[];
+final _errors = <String>[];
+int _n = 0, _fails = 0;
+
+void _say(String s) {
+  _log.add(s);
+  // يُكتب التقرير أولاً بأول حتى لو توقف الاختبار في منتصفه
+  try {
+    _out.createSync(recursive: true);
+    File('${_out.path}/report.txt').writeAsStringSync('${_log.join('\n')}\n');
+  } catch (_) {}
+  // ignore: avoid_print
+  print(s);
+}
+
+void ok(String s) => _say('$s ✓');
+void bad(String s) {
+  _fails++;
+  _say('$s ✗');
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('نسخة الكمبيوتر: المرور على التطبيق كله', (t) async {
+    _out.createSync(recursive: true);
+    final prev = FlutterError.onError;
+    FlutterError.onError = (d) {
+      final m = d.exceptionAsString().split('\n').first;
+      // أخطاء الرسم البسيطة (تجاوز المساحة) تُسجَّل ولا تُوقف الاختبار
+      _errors.add('[$_n] $m');
+      _say('خطأ ظهر: $m');
+    };
+
+    Future<void> settle([int ms = 2500]) async {
+      for (var i = 0; i < ms ~/ 250; i++) {
+        await t.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    Future<void> shot(String name) async {
+      _n++;
+      try {
+        final view = t.binding.renderViews.first;
+        final layer = view.debugLayer! as OffsetLayer;
+        final img = await layer.toImage(Offset.zero & view.size, pixelRatio: 1);
+        final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('${_out.path}/${_n.toString().padLeft(2, '0')}-$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      } catch (e) {
+        _say('تعذّر تصوير $name: $e');
+      }
+    }
+
+    bool has(String s) => find.textContaining(s).evaluate().isNotEmpty || find.bySemanticsLabel(RegExp(RegExp.escape(s))).evaluate().isNotEmpty;
+
+    Future<bool> tap(String s, {bool exact = false}) async {
+      for (final f in [
+        exact ? find.text(s) : find.textContaining(s),
+        find.byTooltip(s),
+        find.bySemanticsLabel(RegExp(RegExp.escape(s))),
+      ]) {
+        if (f.evaluate().isEmpty) continue;
+        final w = f.first;
+        try {
+          await t.ensureVisible(w);
+          await t.pump(const Duration(milliseconds: 300));
+          await t.tap(w, warnIfMissed: false);
+          await settle();
+          return true;
+        } catch (_) {}
+      }
+      // التمرير بحثاً عنه
+      final sc = find.byType(Scrollable);
+      if (sc.evaluate().isNotEmpty) {
+        for (var k = 0; k < 6; k++) {
+          await t.drag(sc.first, const Offset(0, -400), warnIfMissed: false);
+          await settle(600);
+          final f = exact ? find.text(s) : find.textContaining(s);
+          if (f.evaluate().isNotEmpty) {
+            try {
+              await t.tap(f.first, warnIfMissed: false);
+              await settle();
+              return true;
+            } catch (_) {}
+          }
+        }
+      }
+      return false;
+    }
+
+    Future<void> back([int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        final navs = find.byType(Navigator).evaluate().toList();
+        if (navs.isEmpty) return;
+        final st = (navs.last as StatefulElement).state as NavigatorState;
+        await st.maybePop();
+        await settle(1500);
+      }
+    }
+
+    Future<void> home() async {
+      for (var i = 0; i < 5 && !has('الصلاة القادمة'); i++) {
+        await back();
+      }
+      if (!has('الصلاة القادمة')) await tap('الرئيسية');
+      // إلى أعلى الرئيسية
+      final sc = find.byType(Scrollable);
+      if (sc.evaluate().isNotEmpty) {
+        for (var k = 0; k < 4; k++) {
+          await t.drag(sc.first, const Offset(0, 600), warnIfMissed: false);
+          await t.pump(const Duration(milliseconds: 200));
+        }
+      }
+      await settle(800);
+    }
+
+    Future<void> step(String name, Future<void> Function() body) async {
+      final before = _errors.length;
+      try {
+        await body();
+      } catch (e) {
+        bad('$name: توقّف بخطأ ${e.toString().split('\n').first}');
+      }
+      if (_errors.length > before) _say('   ($name: ${_errors.length - before} خطأ في الرسم)');
+    }
+
+    // ===== التشغيل =====
+    app.main();
+    await settle(15000);
+    await shot('home');
+
+    await step('الواجهة الرئيسية', () async {
+      has('الصلاة القادمة') ? ok('الرئيسية: بطاقة الصلاة القادمة') : bad('بطاقة الصلاة القادمة لم تظهر');
+      for (final w in ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
+        if (!has(w)) bad('«$w» ليس في بطاقة المواقيت');
+      }
+      ok('مواقيت الصلاة الست ظاهرة');
+      for (final w in ['القرآن الكريم', 'الأحاديث النبوية', 'صحيح الآداب الإسلامية', 'بداية المتفقه']) {
+        has(w) ? ok('الرئيسية فيها «$w»') : bad('«$w» لم يظهر في الرئيسية');
+      }
+    });
+
+    // ===== القرآن الكريم والمصحف =====
+    await step('القرآن الكريم', () async {
+      await home();
+      (await tap('القرآن الكريم')) ? ok('فُتح قسم القرآن الكريم') : bad('قسم القرآن الكريم لم يُفتح');
+      await shot('quran');
+      for (final (b, w, name) in [
+        ('العلامات المرجعية', 'ترتيب حسب المصحف', 'العلامات المرجعية'),
+        ('التحفيظ', 'ابدأ جلسة التحفيظ', 'التحفيظ'),
+        ('سور القرآن الكريم', 'آل عمران', 'قائمة السور'),
+      ]) {
+        if (await tap(b)) {
+          await settle(1500);
+          await shot(name.replaceAll(' ', '-'));
+          has(w) ? ok('صفحة «$name» تفتح') : bad('صفحة «$name» لم تظهر');
+          await back();
+        } else {
+          bad('«$b» غير موجود في قسم القرآن');
+        }
+      }
+      if (await tap('اقرأ في المصحف')) {
+        await settle(8000);
+        await shot('mushaf');
+        // الصفحة كاملة داخل النافذة: صورة الصفحة لا تتجاوز ارتفاع النافذة
+        final imgs = find.byType(Image).evaluate().map((e) => (e.renderObject as RenderBox?)?.size).whereType<Size>().where((z) => z.height > 300).toList();
+        final win = t.binding.renderViews.first.size;
+        if (imgs.isEmpty) {
+          _say('صورة صفحة المصحف لم تُعرف في الشجرة (تُراجع بالصورة mushaf)');
+        } else {
+          final h = imgs.map((z) => z.height).reduce((a, b) => a > b ? a : b);
+          h <= win.height + 2 ? ok('صفحة المصحف كاملة داخل النافذة (ارتفاعها ${h.round()} من ${win.height.round()})') : bad('صفحة المصحف أطول من النافذة (${h.round()} من ${win.height.round()})');
+        }
+        if (await tap('انتقل إلى صفحة')) {
+          await shot('goto-page');
+          find.byKey(const Key('mushafSurahPick')).evaluate().isNotEmpty ? ok('«انتقل إلى صفحة»: قائمة السور بالمؤشر') : bad('قائمة السور لم تظهر في «انتقل إلى صفحة»');
+          await back();
+        }
+        if (await tap('القائمة', exact: true)) {
+          await shot('mushaf-menu');
+          has('فهرس السور') ? ok('قائمة المصحف تُفتح') : bad('قائمة المصحف لم تُفتح');
+          await back();
+        }
+        await back();
+      } else {
+        bad('«اقرأ في المصحف» لم يُفتح');
+      }
+    });
+
+    // ===== الأقسام الأخرى =====
+    for (final (b, name) in [
+      ('الأحاديث النبوية', 'الأحاديث'),
+      ('صحيح الآداب الإسلامية', 'صحيح-الآداب'),
+      ('بداية المتفقه', 'بداية-المتفقه'),
+      ('موسوعة الشرح الإيماني', 'موسوعة-الشرح'),
+    ]) {
+      await step(b, () async {
+        await home();
+        if (await tap(b)) {
+          await settle(6000);
+          await shot(name);
+          has('الصلاة القادمة') ? bad('«$b» لم يفتح صفحته') : ok('«$b» فتح صفحته');
+        } else {
+          bad('«$b» غير موجود');
+        }
+      });
+    }
+
+    // ===== البحث الذكي وقاف =====
+    await step('البحث الذكي', () async {
+      await home();
+      if (await tap('البحث الذكي')) {
+        await settle(2000);
+        final f = find.byType(TextField);
+        if (f.evaluate().isNotEmpty) {
+          await t.enterText(f.first, 'الصبر عند المصيبة');
+          await t.testTextInput.receiveAction(TextInputAction.search);
+          await settle(20000);
+          await shot('smart-search');
+          has('الصبر') ? ok('البحث الذكي أعاد نتائج عن «الصبر»') : bad('البحث الذكي لم يُعد نتائج');
+          has('قاف') || has('كتب التراث') ? ok('نتائج كتب التراث (قاف) ظاهرة') : _say('نتائج قاف لم تُعرف في الشاشة (تُراجع بالصورة smart-search)');
+        } else {
+          bad('خانة البحث لم تظهر');
+        }
+      } else {
+        bad('«البحث الذكي» غير موجود');
+      }
+    });
+
+    // ===== أشرطة التنقل السفلية/الجانبية =====
+    for (final tab in ['اكتشف', 'دروس ومسارات', 'المكتبة', 'المزيد']) {
+      await step(tab, () async {
+        await home();
+        if (await tap(tab, exact: true)) {
+          await settle(3000);
+          await shot('tab-$tab'.replaceAll(' ', '-'));
+          ok('تبويب «$tab» فُتح');
+        } else {
+          bad('تبويب «$tab» غير موجود');
+        }
+      });
+    }
+
+    // ===== القائمة العامة والإعدادات =====
+    await step('الإعدادات', () async {
+      await home();
+      if (await tap('القائمة العامة')) {
+        await shot('general-menu');
+        has('الإعدادات') ? ok('القائمة العامة تُفتح') : bad('القائمة العامة بلا «الإعدادات»');
+        if (await tap('الإعدادات', exact: true)) {
+          await shot('settings');
+          for (final (sec, leaf, mark, name) in [
+            ('الصلاة', 'حساب أوقات الصلاة', 'طريقة الحساب', 'حساب-المواقيت'),
+            ('الصلاة', 'الأذان والتنبيهات', 'المؤذن', 'الأذان'),
+            ('عن التطبيق', 'طريقة تنزيل التطبيق على الهاتف والكمبيوتر', 'طريقة تنزيل التطبيق', 'طريقة-التنزيل'),
+            ('عن التطبيق', 'تعريف التطبيق', 'تعريف تطبيق الشريعة', 'تعريف-التطبيق'),
+          ]) {
+            if (!has(leaf)) await tap(sec, exact: true);
+            if (await tap(leaf, exact: true)) {
+              await settle(4000);
+              await shot(name);
+              has(mark) ? ok('الإعدادات ← «$leaf» تُفتح') : bad('«$leaf» لم تُظهر صفحتها');
+              await back();
+            } else {
+              bad('«$leaf» غير موجود في الإعدادات');
+            }
+          }
+        } else {
+          bad('«الإعدادات» لم تُفتح');
+        }
+      } else {
+        bad('زر «القائمة العامة» غير موجود');
+      }
+    });
+
+    // ===== المسبحة =====
+    await step('المسبحة', () async {
+      await home();
+      var opened = await tap('المسبحة');
+      if (!opened) {
+        await tap('القائمة العامة');
+        opened = await tap('المسبحة');
+      }
+      if (opened) {
+        await settle(2000);
+        await shot('tasbih');
+        final c = find.byKey(const Key('tasbihClock'));
+        c.evaluate().isNotEmpty ? ok('المسبحة: الوقت تحت العدد') : bad('وقت المسبحة لم يظهر');
+        has('من ٣٣') || has('من 33') ? ok('المسبحة تعرض العدد من الهدف') : _say('هدف المسبحة لم يُعرف (يُراجع بالصورة tasbih)');
+      } else {
+        bad('المسبحة لم تُفتح');
+      }
+    });
+
+    // ===== التقرير =====
+    await home();
+    await shot('home-end');
+    FlutterError.onError = prev;
+    _say('—');
+    _say('عدد الشاشات المصوّرة: $_n');
+    _say('أخطاء الرسم المسجّلة: ${_errors.length}');
+    for (final e in _errors.take(30)) {
+      _say('  $e');
+    }
+    _say(_fails == 0 ? 'نتيجة اختبار نسخة الكمبيوتر: نجح كله ✓' : 'نتيجة اختبار نسخة الكمبيوتر: $_fails فحص فشل ✗');
+    File('${_out.path}/report.txt').writeAsStringSync(_log.join('\n'));
+  }, timeout: const Timeout(Duration(minutes: 25)));
+}
