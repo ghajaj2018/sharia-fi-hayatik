@@ -145,7 +145,7 @@ class Adhan {
   static const qiyamWakeBody = 'قال رسول الله ﷺ: «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ» متفق عليه (البخاري ١١٤٥، مسلم ٧٥٨).';
   static const wakeNames = {'jumuah': 'التبكير إلى صلاة الجمعة', 'suhoor': 'السحور', 'qiyam': 'قيام الليل', 'fajr': 'صلاة الفجر', 'dhuhr': 'صلاة الظهر', 'asr': 'صلاة العصر'};
   static const _wakeDefault = {'jumuah': 'waheed_ring2', 'suhoor': 'waheed_suhoor', 'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
-  static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? !wakeTimed.contains(k);
+  static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? !(wakeTimed.contains(k) || k == 'suhoor'); // السحور يفتحه المستخدم حين يصوم (أمر المالك ٧:١٧ م)
   static Muezzin wakeRing(SharedPreferences p, String k) {
     final id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
     return waheedRings.firstWhere((m) => m.id == id, orElse: () => waheedRings.firstWhere((m) => m.id == _wakeDefault[k]));

@@ -36,7 +36,8 @@ void main() {
   test('أمر الشيخ: قيام الليل والجمعة بساعة يضبطها المستخدم، والبقية تعمل للجميع', () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
-    for (final k in ['suhoor', 'fajr', 'dhuhr', 'asr']) expect(Adhan.wakeOn(p, k), isTrue, reason: k);
+    expect(Adhan.wakeOn(p, 'suhoor'), isFalse);
+    for (final k in ['fajr', 'dhuhr', 'asr']) expect(Adhan.wakeOn(p, k), isTrue, reason: k);
     expect(Adhan.wakeOn(p, 'qiyam'), isFalse);
     expect(Adhan.wakeOn(p, 'jumuah'), isFalse);
     expect(Adhan.wakeMin(p, 'qiyam'), 180);
