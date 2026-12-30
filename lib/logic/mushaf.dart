@@ -12,6 +12,19 @@ const mushafPages = 604;
 
 int startPageOf(int surah) => surahStartPage[(surah - 1).clamp(0, 113)];
 
+/// السورة التي تقع فيها الصفحة (آخر سورة تبدأ في هذه الصفحة أو قبلها).
+int surahAtPage(int page) {
+  var su = 1;
+  for (var i = 0; i < 114; i++) {
+    if (surahStartPage[i] <= page) su = i + 1;
+  }
+  return su;
+}
+
+/// هل الصفحة داخل السورة (من صفحة بدايتها إلى صفحة بداية التي بعدها).
+bool pageInSurah(int surah, int page) =>
+    startPageOf(surah) <= page && (surah >= 114 || page <= startPageOf(surah + 1));
+
 /// الصفحة التقريبية لسورة وآية قبل تنزيل الصفحات: صفحة بداية السورة.
 int approxPage(int surah) => startPageOf(surah);
 

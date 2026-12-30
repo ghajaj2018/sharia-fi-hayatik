@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -772,34 +773,69 @@ class _MushafScreenState extends State<MushafScreen> {
     );
   }
 
+  /// أمر الشيخ وحيد (٣٠ ديسمبر ٢:٤٩ م): في «انتقل إلى صفحة» تكون قائمة السور واقفة على آخر سورة
+  /// بحث عنها المستخدم (أو سورة الصفحة الحالية)، وعليها مؤشر ظاهر، لا على «الفاتحة» كل مرة.
+  static const _lastSurahKey = 'mushaf_last_surah';
+
   Future<void> _pickPage() async {
     final s = AppScope.of(context);
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final last = prefs.getInt(_lastSurahKey);
+    var sel = (last != null && pageInSurah(last, _page)) ? last : surahAtPage(_page);
+    var picked = false;
     final ctl = TextEditingController(text: '$_page');
+    final green = Theme.of(context).colorScheme.primary;
     final v = await showDialog<int>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(s.t('goPage')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: ctl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${s.t('page')} (1–604)')),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            isExpanded: true,
-            decoration: InputDecoration(labelText: s.t('orSurah')),
-            items: [for (final x in s.repo.surahs) DropdownMenuItem(value: startPageOf(x.number), child: Text('${digits(x.number, s.ar)}. ${x.name(s.ar)}'))],
-            onChanged: (p) => ctl.text = '$p',
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(s.t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, int.tryParse(ctl.text)), child: Text(s.t('go'))),
-        ],
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(s.t('goPage')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: ctl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${s.t('page')} (1–604)')),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<int>(
+              key: const Key('mushafSurahPick'),
+              isExpanded: true,
+              initialValue: sel,
+              decoration: InputDecoration(labelText: s.t('orSurah')),
+              items: [
+                for (final x in s.repo.surahs)
+                  DropdownMenuItem(
+                    value: x.number,
+                    child: Row(children: [
+                      Expanded(
+                        child: Text('${digits(x.number, s.ar)}. ${x.name(s.ar)}',
+                            style: x.number == sel ? TextStyle(color: green, fontWeight: FontWeight.w800) : null),
+                      ),
+                      if (x.number == sel) Icon(Icons.bookmark, color: green, size: 20),
+                    ]),
+                  ),
+              ],
+              onChanged: (su) {
+                if (su == null) return;
+                setD(() {
+                  sel = su;
+                  picked = true;
+                });
+                ctl.text = '${startPageOf(su)}';
+              },
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(s.t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(c, int.tryParse(ctl.text)), child: Text(s.t('go'))),
+          ],
+        ),
       ),
     );
-    if (v != null && v >= 1 && v <= mushafPages) _goPage(v);
+    if (v != null && v >= 1 && v <= mushafPages) {
+      // يُحفظ آخر بحث: السورة المختارة، أو سورة الصفحة المكتوبة
+      prefs.setInt(_lastSurahKey, picked && pageInSurah(sel, v) ? sel : surahAtPage(v));
+      _goPage(v);
+    }
   }
 
-  /// أمر المالك (٢٣ ديسمبر ٧:٢٦ م): عند تدوير الهاتف أفقياً كانت الصفحة صغيرة في الوسط.
-  /// في الوضع الأفقي تملأ الصفحة عرض الشاشة بنسبتها الأصلية (الصورة نفسها لا تُمسّ)، ويُمرَّر عليها لأعلى ولأسفل.
   /// أمر المالك (٢٣ ديسمبر ١٠:٤٩ م): في الوضع الأفقي يُفعَّل «سميك» تلقائياً لتكون الحروف المكبّرة أوضح.
   bool get _land => MediaQuery.orientationOf(context) == Orientation.landscape;
 
