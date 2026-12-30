@@ -478,9 +478,12 @@ class _TasbihScreenState extends State<TasbihScreen> {
                               child: MergeSemantics(
                                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                                   Text(digits(c, true), style: TextStyle(fontSize: d * .3 * fs.clamp(.8, 1.2), fontWeight: FontWeight.w900, color: th.number, height: 1.1)),
-                                  Directionality(
-                                    textDirection: TextDirection.ltr,
-                                    child: Text(_elapsed, key: const Key('tasbihClock'), style: TextStyle(color: th.number.withValues(alpha: .9), fontSize: 24 * fs, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                                  // الوقت خارج قراءة قارئ الشاشة حتى لا يقطع «العدد من الهدف» ولا يُقرأ كل ثانية
+                                  ExcludeSemantics(
+                                    child: Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: Text(_elapsed, key: const Key('tasbihClock'), style: TextStyle(color: th.number.withValues(alpha: .9), fontSize: 24 * fs, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                                    ),
                                   ),
                                   Text(it.target > 0 ? 'من ${digits(it.target, true)}' : 'عدّ مفتوح', style: TextStyle(color: th.number.withValues(alpha: .8), fontSize: 18 * fs)),
                                   if (done) const Text('تمّ ✓', style: TextStyle(color: Color(0xFFE9C46A), fontWeight: FontWeight.w800, fontSize: 17)),

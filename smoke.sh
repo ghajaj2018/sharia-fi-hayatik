@@ -740,7 +740,7 @@ need "الأذان" 120-home; sleep 4; shot 121-adhan
 k=0; until grep -q -E "رُتّب|تجربة الأذان" $OUT/121-adhan.xml || [ $k -ge 15 ]; do sleep 2; shot 121-adhan; k=$((k+1)); done
 sleep 15  # تنتظر الصفحة حتى ينتهي ترتيب تنبيهات الأذان فلا تضيع حركات التمرير
 # البحث عن زر «جرّب الصامت» نزولاً ثم صعوداً (قد يكون فوق موضع الصفحة)، والسحب من طرف الشاشة حتى لا يحرّك شريط مستوى الصوت
-k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 40 ]; do if [ $k -lt 14 ]; then adb shell input swipe 1060 1700 1060 1000 700; else adb shell input swipe 1060 900 1060 1600 700; fi; sleep 3; shot 122-silent; k=$((k+1)); done
+k=0; until grep -q "جرّب الصامت لمدة دقيقة" $OUT/122-silent.xml 2>/dev/null || [ $k -ge 50 ]; do if [ $k -lt 28 ]; then adb shell input swipe 1060 1700 1060 1000 700; else adb shell input swipe 1060 900 1060 1600 700; fi; sleep 3; shot 122-silent; k=$((k+1)); done
 # حتى لا يكون الزر تحت شريط التنقل: تمرير إضافي ثم صورة جديدة
 adb shell input swipe 540 1500 540 1100 400; sleep 1; shot 122-silent
 B=$(adb shell settings get global mode_ringer | tr -d '\r')
@@ -938,6 +938,9 @@ if [ -f apk/lite-x86_64.apk ]; then
   adb shell input swipe 540 1600 540 700 400; sleep 2; shot 64b-lite-downloads
 fi
 adb logcat -d > $OUT/logcat.txt
-if grep -E "FATAL EXCEPTION|E/flutter" $OUT/logcat.txt > $OUT/errors.txt; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
+# أعطال تطبيقنا وحده: انهيار برامج المحاكي نفسه (مثل بحث جوجل) لا يُحسب على التطبيق
+grep -A2 "FATAL EXCEPTION" $OUT/logcat.txt | grep "Process: org.waqf" > $OUT/errors.txt
+grep "E/flutter" $OUT/logcat.txt >> $OUT/errors.txt
+if [ -s $OUT/errors.txt ]; then log "أخطاء في السجل ✗ ($(wc -l < $OUT/errors.txt) سطر)"; FAIL=1; else log "لا أعطال في السجل ✓"; fi
 [ $FAIL = 0 ] && log SMOKE_OK || log SMOKE_FAIL
 exit $FAIL
