@@ -34,6 +34,43 @@ Name: "arabic"; MessagesFile: "Arabic.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 #endif
 
+; أهم رسائل المثبّت بالعربية ومن اليمين لليسار
+[LangOptions]
+RightToLeft=yes
+
+[Messages]
+SetupAppTitle=تثبيت
+SetupWindowTitle=تثبيت - %1
+ButtonBack=< &السابق
+ButtonNext=&التالي >
+ButtonInstall=&تثبيت
+ButtonOK=موافق
+ButtonCancel=إلغاء
+ButtonYes=&نعم
+ButtonNo=&لا
+ButtonFinish=&إنهاء
+ButtonBrowse=&استعراض...
+WelcomeLabel1=مرحباً بك في تثبيت [name]
+WelcomeLabel2=سيُثبَّت [name/ver] على جهازك.%n%nاضغط «التالي» للمتابعة.
+WizardSelectDir=مكان التثبيت
+SelectDirDesc=أين يُثبَّت [name]؟
+SelectDirLabel3=سيُثبَّت [name] في المجلد التالي.
+SelectDirBrowseLabel=اضغط «التالي» للمتابعة، أو «استعراض» لاختيار مجلد آخر.
+WizardSelectTasks=خيارات إضافية
+SelectTasksDesc=ما الذي يُضاف أيضاً؟
+SelectTasksLabel2=اختر ما تريد، ثم اضغط «التالي».
+WizardReady=جاهز للتثبيت
+ReadyLabel1=التثبيت جاهز لوضع [name] على جهازك.
+ReadyLabel2a=اضغط «تثبيت» للبدء.
+WizardInstalling=جارٍ التثبيت
+InstallingLabel=انتظر قليلاً حتى يُثبَّت [name] على جهازك.
+FinishedHeadingLabel=اكتمل تثبيت [name]
+FinishedLabelNoIcons=ثُبّت [name] على جهازك.
+FinishedLabel=ثُبّت [name] على جهازك، ويُفتح من أيقونته.
+ClickFinish=اضغط «إنهاء» لإغلاق التثبيت.
+ExitSetupTitle=إلغاء التثبيت
+ExitSetupMessage=لم يكتمل التثبيت. هل تريد الخروج؟
+
 [Tasks]
 Name: "desktopicon"; Description: "أيقونة على سطح المكتب"; GroupDescription: "اختصارات:"
 
