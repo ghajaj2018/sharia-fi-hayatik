@@ -40,7 +40,8 @@ void main() {
     _out.createSync(recursive: true);
     final prev = FlutterError.onError;
     FlutterError.onError = (d) {
-      final m = d.exceptionAsString().split('\n').first;
+      final where = d.stack.toString().split('\n').firstWhere((l) => l.contains('package:sharia_fi_hayatik'), orElse: () => '');
+      final m = '${d.exceptionAsString().split('\n').first} ${where.trim()}';
       // أخطاء الرسم البسيطة (تجاوز المساحة) تُسجَّل ولا تُوقف الاختبار
       _errors.add('[$_n] $m');
       _say('خطأ ظهر: $m');
@@ -177,7 +178,10 @@ void main() {
         await settle(8000);
         await shot('mushaf');
         // الصفحة كاملة داخل النافذة: صورة الصفحة لا تتجاوز ارتفاع النافذة
-        final imgs = find.byType(Image).evaluate().map((e) => (e.renderObject as RenderBox?)?.size).whereType<Size>().where((z) => z.height > 300).toList();
+        final imgs = find.byType(Image).evaluate().map((e) => e.renderObject).whereType<RenderBox>().where((r) => r.hasSize && r.attached).map((r) {
+          final a = r.localToGlobal(Offset.zero), b = r.localToGlobal(r.size.bottomRight(Offset.zero));
+          return Size((b.dx - a.dx).abs(), (b.dy - a.dy).abs());
+        }).where((z) => z.height > 300).toList();
         final win = t.binding.renderViews.first.size;
         if (imgs.isEmpty) {
           _say('صورة صفحة المصحف لم تُعرف في الشجرة (تُراجع بالصورة mushaf)');
@@ -214,6 +218,9 @@ void main() {
           await settle(6000);
           await shot(name);
           has('الصلاة القادمة') ? bad('«$b» لم يفتح صفحته') : ok('«$b» فتح صفحته');
+        if (b == 'بداية المتفقه') {
+          find.byKey(const Key('desktopBookOpen')).evaluate().isNotEmpty ? ok('«بداية المتفقه» على الكمبيوتر: زر فتح النسخة التفاعلية في المتصفح') : bad('زر النسخة التفاعلية للكمبيوتر لم يظهر');
+        }
         } else {
           bad('«$b» غير موجود');
         }
@@ -261,7 +268,9 @@ void main() {
       if (await tap('القائمة العامة')) {
         await shot('general-menu');
         has('الإعدادات') ? ok('القائمة العامة تُفتح') : bad('القائمة العامة بلا «الإعدادات»');
-        if (await tap('الإعدادات', exact: true)) {
+        await tap('الإعدادات', exact: true);
+        if (await tap('إعدادات التطبيق')) {
+          await settle(2000);
           await shot('settings');
           for (final (sec, leaf, mark, name) in [
             ('الصلاة', 'حساب أوقات الصلاة', 'طريقة الحساب', 'حساب-المواقيت'),

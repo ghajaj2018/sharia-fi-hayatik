@@ -427,7 +427,8 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   Widget build(BuildContext context) {
-    _onOrientation(MediaQuery.orientationOf(context));
+    // على الكمبيوتر النافذة عريضة دائماً: تُعامَل كالهاتف عمودياً فتبقى الأدوات ظاهرة
+    _onOrientation(_desktop ? Orientation.portrait : MediaQuery.orientationOf(context));
     final s = AppScope.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyDevice());
     final dark = Theme.of(context).brightness == Brightness.dark || s.mushafNight;
