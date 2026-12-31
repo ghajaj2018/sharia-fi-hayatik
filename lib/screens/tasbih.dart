@@ -15,6 +15,19 @@ import 'tasbih_settings.dart';
 /// حجم خط الذكر حسب طوله، ثم يُضرب في حجم المستخدم (تكبير/تصغير)
 double tasbihTextSize(int len) => len <= 40 ? 30 : len <= 120 ? 24 : len <= 260 ? 19 : 16;
 
+/// متى ينبّه العدّاد (بلاغ المالك ٣١ ديسمبر ٧:٠٣ م: «تنبيهات المسبحة غير دقيقة في التنبيه ٣٣ و١٠٠ و١٠٠٠ حسب ما يريد المستخدم»):
+/// - الإتمام: عند بلوغ العدد الذي اختاره المستخدم بالضبط، ثم عند كل مضاعف له إن استمر (٣٣، ٦٦، ٩٩… لمن اختار ٣٣).
+/// - العدّ المفتوح: تنبيه عند كل ٣٣ وعند كل ١٠٠.
+/// - عدد مختار أكبر: تنبيه ١٠٠ عند كل مئة قبل الإتمام (مثل ١٠٠٠)، وتنبيه ٣٣ عند كل ٣٣ إن كان العدد من مضاعفات ٣٣ (مثل ٩٩)؛
+///   ولا يُخلط تنبيه ٣٣ بعدد ١٠٠ أو ١٠٠٠.
+({bool end, bool m33, bool m100}) tasbihMarks(int target, int c) {
+  if (c <= 0) return (end: false, m33: false, m100: false);
+  if (target <= 0) return (end: false, m33: c % 33 == 0, m100: c % 100 == 0);
+  final end = c % target == 0;
+  if (end) return (end: true, m33: false, m100: false);
+  return (end: false, m33: target % 33 == 0 && target > 33 && c % 33 == 0, m100: target > 100 && c % 100 == 0);
+}
+
 /// ذكر في المسبحة. [target] = 0 يعني عدّاً مفتوحاً بلا نهاية.
 class TasbihItem {
   final String id, text;
@@ -127,6 +140,11 @@ class _TasbihScreenState extends State<TasbihScreen> {
     _items = _st.items();
     _cur = _items.any((x) => x.id == _st.current) ? _st.current! : _items.first.id;
     NativeBridge.keepScreenOn(_keep);
+    // تُحمَّل الأصوات مسبقاً ليخرج التنبيه في لحظة الضغطة نفسها دون تأخير (بلاغ المالك ٣١ ديسمبر ٧:٠٣ م)
+    for (final n in const ['bead', 'c33', 'c100', 'done']) {
+      final pl = _snds.putIfAbsent(n, AudioPlayer.new);
+      pl.setAsset('assets/tasbih/$n.wav').catchError((_) => null);
+    }
   }
 
   // أمر المالك (٣٠ ديسمبر ٦:٥٩ ص): «اريد التوقيت تحت العد» — مدة التسبيح من أول ضغطة، ويرجع إلى الصفر مع «تصفير» أو تغيير الذكر
@@ -188,14 +206,15 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final it = _item;
     _st.add(it.id, 1);
     final c = _st.count(it.id);
-    final end = it.target > 0 && c == it.target;
     final t = TasbihPrefs(_p);
-    final mark = c % 33 == 0 || c % 100 == 0;
+    final m = tasbihMarks(it.target, c);
+    final end = m.end;
+    final mark = m.m33 || m.m100;
     if (end && t.sDone) {
       _play('done');
-    } else if (c % 100 == 0 && t.s100) {
+    } else if (m.m100 && t.s100) {
       _play('c100');
-    } else if (c % 33 == 0 && t.s33) {
+    } else if (m.m33 && t.s33) {
       _play('c33');
     } else if (t.bead) {
       _play('bead');
@@ -207,7 +226,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     } else if (t.vibAll) {
       HapticFeedback.selectionClick();
     }
-    if (end) toast(context, 'أتممت ${digits(it.target, true)} ✓ بارك الله فيك');
+    if (end) toast(context, c == it.target ? 'أتممت ${digits(it.target, true)} ✓ بارك الله فيك' : 'أتممت ${digits(c ~/ it.target, true)} مرات من ${digits(it.target, true)} ✓');
     setState(() {});
   }
 

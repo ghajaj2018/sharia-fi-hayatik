@@ -57,11 +57,14 @@ object AdhanPlayer {
         val arr = try { JSONArray(jobs ?: "[]") } catch (e: Exception) { JSONArray() }
         val now = System.currentTimeMillis()
         var n = 0
-        for (i in 0 until minOf(arr.length(), MAX)) {
+        // بلاغ المالك (٣١ ديسمبر ٧:٠٢ م): «تنبيهات المسبحة غير دقيقة» — كانت أول ١٢٠ مهمة في القائمة (ومنها ما مضى) تحجز الخانات،
+        // فلا يُرتَّب ما بعدها حتى يُفتح التطبيق. الآن تُرتَّب أقرب ١٢٠ مهمة قادمة، ويُعاد الترتيب بعد كل تنبيه (نافذة متدحرجة).
+        for (i in 0 until arr.length()) {
+            if (n >= MAX) break
             val j = arr.getJSONObject(i)
             val at = j.getLong("at")
             if (at <= now) continue
-            set(am, at, pi(c, i, j))
+            set(am, at, pi(c, n, j))
             n++
         }
         return n
@@ -141,7 +144,7 @@ class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         try {
             when (i.action) {
-                AdhanPlayer.PLAY -> AdhanPlayer.start(c, i.getStringExtra("job") ?: "{}")
+                AdhanPlayer.PLAY -> { AdhanPlayer.start(c, i.getStringExtra("job") ?: "{}"); AdhanPlayer.rearm(c) }
                 AdhanPlayer.STOP -> AdhanPlayer.stop(c)
                 Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, "android.intent.action.QUICKBOOT_POWERON" -> AdhanPlayer.rearm(c)
             }
