@@ -69,6 +69,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// تقييم التطبيق: من ١ إلى ٥ نجوم مع رأي اختياري، يُرسل بالبريد ويُحفظ آخر تقييم على الهاتف.
+  static Future<void> _rate(BuildContext context, AppState s) async {
+    var stars = s.prefs.getInt('app_rating') ?? 0;
+    final note = TextEditingController();
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('قيّم تطبيق الشريعة في حياتك', textAlign: TextAlign.center),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  key: Key('rateStar$i'),
+                  tooltip: '${digits(i, true)} من ٥',
+                  onPressed: () => set(() => stars = i),
+                  icon: Icon(i <= stars ? Icons.star_rounded : Icons.star_border_rounded, size: 36, color: const Color(0xFFF9A825)),
+                ),
+            ]),
+            Text(stars == 0 ? 'اضغط النجوم' : ['', 'ضعيف', 'مقبول', 'جيد', 'جيد جداً', 'ممتاز'][stars], style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            TextField(controller: note, maxLines: 3, maxLength: 500, decoration: const InputDecoration(hintText: 'رأيك أو اقتراحك (اختياري)', border: OutlineInputBorder())),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            FilledButton(key: const Key('rateSend'), onPressed: stars == 0 ? null : () => Navigator.pop(c, true), child: const Text('أرسل التقييم')),
+          ],
+        ),
+      ),
+    );
+    if (send != true || stars == 0) return;
+    await s.prefs.setInt('app_rating', stars);
+    final body = 'التقييم: ${'★' * stars}${'☆' * (5 - stars)} (${digits(stars, true)} من ٥)\n'
+        '${note.text.trim().isEmpty ? '' : 'الرأي: ${note.text.trim()}\n'}\n'
+        'الإصدار ${appRelease > 0 ? appRelease : AppConfig.version} (البناء $appBuild)${Flavor.lite ? ' – نسخة الهواتف القديمة' : ''}';
+    final ok = await launchUrl(
+        Uri(scheme: 'mailto', path: AppConfig.contactEmail, query: 'subject=${Uri.encodeComponent('تقييم التطبيق ${digits(stars, true)} من ٥ – ${AppConfig.nameAr}')}&body=${Uri.encodeComponent(body)}'),
+        mode: LaunchMode.externalApplication);
+    if (!context.mounted) return;
+    if (!ok) await Clipboard.setData(ClipboardData(text: '${AppConfig.contactEmail}\n$body'));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'جزاك الله خيراً على تقييمك' : 'نُسخ تقييمك والبريد، الصقهما في تطبيق البريد')));
+    }
+  }
+
   static Future<void> _exit(BuildContext context, AppState s) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -241,6 +286,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
                   ])), sub: s.ar ? 'رقم الإصدار، ونسخ رابط التحميل، وإزالة التثبيت' : null),
         ]),
+      // أمر المالك (٣١ ديسمبر ٨:٤٠ ص): «ضع تقييم للتطبيق في قائمة الإعدادات»
+      _Branch(Icons.star_rounded, 0xFFF9A825, s.ar ? 'قيّم التطبيق' : 'Rate the app', [
+        _Leaf(Icons.star_rate_rounded, s.ar ? 'ضع تقييمك بالنجوم واكتب رأيك' : 'Give stars and your opinion', (c) => _rate(c, s), sub: s.ar ? 'يصل تقييمك إلى القائمين على التطبيق' : null),
+      ]),
       // «اتصل بنا» (أمر المالك ٥ ديسمبر) صار قسم «تواصل معنا»: البريد، والبلاغ عن خطأ، واقتراح ميزة
       _Branch(Icons.mail_rounded, 0xFFE57373, s.ar ? 'تواصل معنا' : 'Contact us', [
         _Leaf(Icons.email_rounded, s.ar ? 'راسلنا بالبريد' : 'Email us', (c) => _mail(c, s, AppConfig.nameAr), sub: AppConfig.contactEmail),

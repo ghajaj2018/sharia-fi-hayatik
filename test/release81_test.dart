@@ -61,4 +61,10 @@ void main() {
     expect(src.contains("'نسخ الآية وتفسيرها'"), isTrue);
     expect(src.contains(r"cp('$text $ref$tf'"), isTrue);
   });
+  test('أمر المالك ٣١ ديسمبر: «قيّم التطبيق» في الإعدادات', () {
+    final src = File('lib/screens/settings.dart').readAsStringSync();
+    expect(src.contains("'قيّم التطبيق'"), isTrue);
+    expect(src.contains("Key('rateStar\$i')"), isTrue);
+    expect(src.contains("Key('rateSend')"), isTrue);
+  });
 }
