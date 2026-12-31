@@ -1,3 +1,4 @@
+import 'dart:async';
 // اختبار تشغيل كامل لنسخة الكمبيوتر (ويندوز) — أمر المالك (٣٠ ديسمبر ٣:٤٢ م):
 // «اعمل لنسخة الكمبيوتر اختبارات لكامل برنامج تطبيق الشريعة في حياتك».
 // يفتح التطبيق الحقيقي على ويندوز ويمرّ على أقسامه كما يفعل المستخدم، ويصوّر كل شاشة،
@@ -11,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:sharia_fi_hayatik/main.dart' as app;
 
 final _out = Directory('qa-win');
@@ -363,6 +365,26 @@ void main() {
       }
       await check('التفسير', () => tap('التفسير', exact: true), goBack: true);
       await check('أستمع لقارئ', () => tap('أستمع لقارئ'));
+      // بلاغ المالك (٣١ ديسمبر ٩:٢٠ ص): «القران لم يشتغل على الكمبيوتر يظل بهذا لسماع للقراء» — تشغيل صوت فعلي
+      {
+        final pl = AudioPlayer();
+        try {
+          final d = await pl.setUrl('https://cdn.mp3quran.net/audio/abdulwali-arkani/r1/001.mp3').timeout(const Duration(seconds: 40));
+          await pl.setVolume(0);
+          unawaited(pl.play());
+          await Future<void>.delayed(const Duration(seconds: 6));
+          final pos = pl.position;
+          if (d != null && pos > const Duration(seconds: 1)) {
+            ok('تلاوة القارئ تعمل على الكمبيوتر (المدة ${d.inSeconds} ث، وتقدّم التشغيل ${pos.inSeconds} ث)');
+          } else {
+            bad('تلاوة القارئ لا تتقدّم على الكمبيوتر (المدة $d، الموضع $pos)');
+          }
+        } catch (e) {
+          bad('تلاوة القارئ لا تعمل على الكمبيوتر: $e');
+        } finally {
+          await pl.dispose();
+        }
+      }
       await check('أقرأ بنفسي', () => tap('أقرأ بنفسي'));
       await check('التمرير التلقائي', () => tapTip('القراءة بالتمرير التلقائي'), goBack: true);
       await check('إخفاء الأدوات', () => tap('إخفاء الأدوات'));

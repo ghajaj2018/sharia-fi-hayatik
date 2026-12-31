@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,6 +20,8 @@ import 'screens/tools.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // الكمبيوتر: تشغيل الصوت (التلاوة والأذان والدروس) عبر media_kit
+  if (Platform.isWindows) JustAudioMediaKit.ensureInitialized(windows: true, linux: false);
   final repo = Repository();
   await repo.load();
   final prefs = await SharedPreferences.getInstance();
