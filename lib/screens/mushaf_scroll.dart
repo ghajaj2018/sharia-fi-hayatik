@@ -346,9 +346,10 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                       width: 300,
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xF20E3B5C),
+                        color: const Color(0xF5F4F9FD), // فاتح (أمر المالك ٣١ ديسمبر ١١:٢٨ ص)
+                        border: Border.all(color: const Color(0xFFBFD7EA)),
                         borderRadius: BorderRadius.circular(22),
-                        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 4))],
+                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -367,14 +368,14 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           Expanded(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               ExcludeSemantics(
-                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Color(0xFF0E3B5C), fontWeight: FontWeight.w800, fontSize: 13)),
                               ),
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
                                   trackHeight: 5,
                                   activeTrackColor: const Color(0xFFF2C14E),
-                                  inactiveTrackColor: Colors.white24,
-                                  thumbColor: Colors.white,
+                                  inactiveTrackColor: const Color(0xFFD5E3EF),
+                                  thumbColor: const Color(0xFF2B6C9E),
                                   overlayShape: SliderComponentShape.noOverlay,
                                 ),
                                 child: Slider(
@@ -407,11 +408,11 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
 
   Widget _small(IconData i, String tip, VoidCallback f) => Column(mainAxisSize: MainAxisSize.min, children: [
         Material(
-          color: const Color(0x33FFFFFF),
+          color: const Color(0xFFDCEAF6),
           shape: const CircleBorder(),
-          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, icon: Icon(i, color: Colors.white, size: 22)),
+          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, icon: Icon(i, color: const Color(0xFF0E3B5C), size: 22)),
         ),
-        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 11, fontWeight: FontWeight.w700))),
       ]);
 
   // أمر المالك (الصورة المعتمدة ٢٥ ديسمبر): تحت كل زر اسمه
@@ -419,15 +420,15 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Material(
-            color: big ? Colors.white : const Color(0x33FFFFFF),
+            color: big ? const Color(0xFF2B6C9E) : const Color(0xFFDCEAF6),
             shape: const CircleBorder(),
             child: IconButton(
               tooltip: tip,
               onPressed: f,
-              icon: Icon(i, color: big ? const Color(0xFF0E3B5C) : Colors.white, size: big ? 38 : 24),
+              icon: Icon(i, color: big ? Colors.white : const Color(0xFF0E3B5C), size: big ? 38 : 24),
             ),
           ),
-          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 11, fontWeight: FontWeight.w700))),
         ]),
       );
 }
