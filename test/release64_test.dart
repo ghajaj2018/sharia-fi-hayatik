@@ -95,12 +95,12 @@ void main() {
 
   test('طلب الشيخ وحيد: التنبيهات تُقال بالصوت «الآن حان وقت…»', () {
     final a = File('lib/logic/adhan.dart').readAsStringSync();
-    for (final k in ['sayOn', '_speakAt(du, duhaTitle)', '_speakAt(sr, sunriseTitle)', "'say': fusha(title)"]) {
+    for (final k in ['sayOn', '_speakAt(du, duhaTitle)', '_speakAt(sr, sunriseTitle)', 'alertSoundFor(title)']) {
       expect(a.contains(k), isTrue, reason: k);
     }
     final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
     expect(k.contains('TextToSpeech'), isTrue);
-    expect(File('lib/screens/adhan_adhkar.dart').readAsStringSync().contains('التنبيهات بالصوت'), isTrue);
+    expect(File('lib/screens/adhan_adhkar.dart').readAsStringSync().contains('رنّة الشيخ وحيد مع التنبيهات'), isTrue);
   });
 
   test('بطاقتك بنفسك، وشاشة تصميم البطاقة المنظّمة (أوامر المالك ٢٥ ديسمبر ٦:٥٦ م و٧:٠١ م)', () {

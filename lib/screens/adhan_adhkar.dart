@@ -306,20 +306,34 @@ class _AdhanScreenState extends State<AdhanScreen> {
                     await _apply();
                   }
                 : null,
-            title: const Text('التنبيهات بالصوت', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('صوت رجل بالعربية الفصحى: «الآنَ حانَ وَقْتُ صَلاةِ الضُّحى» وهكذا في كل التنبيهات'),
+            title: const Text('رنّة الشيخ وحيد مع التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('بدل الناطق الآلي: رنّة من رنّات الشيخ وحيد مع تنبيهات الشروق والضحى وآخر ساعة الجمعة والورد والكهف والملك والتحفيظ والأذكار، وقيام الليل برنّته'),
           ),
-          // أمر المالك (٢٧ ديسمبر ١٢:٠٢ م): «اريد في التنبيهات صوت رجل لما يضع صوت انثى»
+          // أمر المالك (٣١ ديسمبر ٨:٤٦ ص): «نزل التنبيهات اللي ارسلها الشيخ وحيد بدلا منه»
           if (Adhan.sayOn(p))
-            ListTile(
-              key: const Key('ttsVoicePick'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF0E5A32)),
-              title: const Text('صوت التنبيهات', style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('صوت رجل فقط، وتستطيع أن تجرّب أصوات الرجال وتختار'),
-              trailing: const Icon(Icons.chevron_left_rounded),
-              onTap: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const _VoicePicker()),
-            ),
+            Row(children: [
+              const Icon(Icons.music_note_rounded, color: Color(0xFF0E5A32)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButton<String>(
+                  key: const Key('alertRing'),
+                  isExpanded: true,
+                  value: Adhan.alertRingId(p),
+                  items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+                  onChanged: (v) async {
+                    if (v == null) return;
+                    await p.setString('alert_ring', v);
+                    setState(() {});
+                    await _apply();
+                  },
+                ),
+              ),
+              IconButton(
+                tooltip: 'استمع للرنّة',
+                icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0E5A32)),
+                onPressed: () => Adhan.testWake(p, 'fajr', Adhan.alertRing(p)),
+              ),
+            ]),
           const Divider(height: 1),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

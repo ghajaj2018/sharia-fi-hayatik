@@ -170,10 +170,17 @@ class Adhan {
     _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': sound, 'say': '', 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
   }
 
-  static void _speakAt(DateTime at, String title, [String? say]) {
-    if (!_say) return;
-    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': '', 'say': say ?? fusha(title), 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+  // أمر المالك (٣١ ديسمبر ٨:٤٦ ص): «نزل التنبيهات اللي ارسلها الشيخ وحيد بدلا منه» — بدل الناطق الآلي
+  // تُسمع رنّة الشيخ وحيد مع كل تنبيه: قيام الليل برنّة قيام الليل، وسائر التنبيهات والأذكار بالرنّة التي يختارها المستخدم.
+  static String alertRingId(SharedPreferences p) {
+    final id = p.getString('alert_ring') ?? 'waheed_ring1';
+    return waheedRings.any((m) => m.id == id) ? id : 'waheed_ring1';
   }
+  static Muezzin alertRing(SharedPreferences p) => waheedRings.firstWhere((m) => m.id == alertRingId(p));
+  static String _alertSnd = 'adhan_waheed_ring1';
+  static String alertSoundFor(String title) => title == qiyamTitle ? 'adhan_waheed_qiyam' : _alertSnd;
+
+  static void _speakAt(DateTime at, String title, [String? say]) => _soundAt(at, title, alertSoundFor(title));
 
   // أمر المالك (٢٨ ديسمبر ٥:٢٣ م): «اريد في التنبيهات صوت رجل يتكلم باللغة العربية الفصحى».
   // النص المنطوق مشكول كاملاً حتى ينطقه محرك الكلام بالفصحى لا باللهجة.
@@ -187,13 +194,6 @@ class Adhan {
   };
   static String fusha(String t) => t.split(' ').map((w) => _vowel[w] ?? w).join(' ');
 
-  /// كل العبارات الثابتة التي تُنطق في التنبيهات، وتُسجَّل سلفاً بصوت رجل بالفصحى (tools/make_voices.py).
-  static List<String> spokenPhrases() => {
-        for (final k in prayers) fusha('الآن حان وقت صلاة ${prayerAr[k]}'),
-        fusha(fridayTitle), fusha(sunriseTitle), fusha(duhaTitle), fusha(qiyamTitle),
-        for (final r in reminders) fusha(remTitle(r.$1, r.$2)),
-        for (final d in dhikrChoices) d.$2,
-      }.toList();
 
   /// المدة منطوقة بالفصحى (التمييز والإعراب صحيحان): «بَقِيَ عَشْرُ دَقائِقَ».
   static String minsSay(int m) => switch (m) {
@@ -224,6 +224,7 @@ class Adhan {
     _vib = vibrate(p);
     _level = level(p);
     _say = sayOn(p);
+    _alertSnd = alertRing(p).sound;
     _flip = flipStop(p);
     _shake = shakeStop(p);
     _wake = screenWakeOn(p);
@@ -524,7 +525,7 @@ class Adhan {
     final say = dhkSay(p);
     for (final (i, (at, text)) in dhkTimes(p, DateTime.now()).indexed) {
       await _plugin.zonedSchedule(_dhkBase + i, dhkTitle, text, tz.TZDateTime.from(at.toUtc(), tz.UTC), _dhkDetails, androidScheduleMode: mode);
-      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': _alertSnd, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -544,7 +545,7 @@ class Adhan {
     await _plugin.show(_dhkBase + _dhkMax, dhkTitle, text, _dhkDetails);
     if (dhkSay(p)) {
       loadOpts(p);
-      await NativeBridge.adhanNow({'sound': '', 'say': text, 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+      await NativeBridge.adhanNow({'sound': _alertSnd, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -729,7 +730,6 @@ class Adhan {
         'sound': m.sound,
         'title': title,
         'body': body,
-        if (_say && title.startsWith('الآن حان')) 'say': fusha(title),
         'alarm': _inSilent,
         'flip': _flip,
         'shake': _shake,

@@ -153,7 +153,7 @@ class _DhikrRemindersScreenState extends State<DhikrRemindersScreen> {
             if (v && Adhan.supported) await Adhan.requestPermissions();
             ch(() => p.setBool('dhk_on', v));
           }),
-          _sw('نطق الذكر بصوت رجل', null, Adhan.dhkSay(p), (v) => ch(() => p.setBool('dhk_say', v))),
+          _sw('رنّة الشيخ وحيد مع الذكر', 'الرنّة التي اخترتها في «الأذان والتنبيهات»', Adhan.dhkSay(p), (v) => ch(() => p.setBool('dhk_say', v))),
         ]),
         _title('كل كم يذكّرني؟'),
         _box([

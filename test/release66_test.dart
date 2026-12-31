@@ -59,7 +59,7 @@ void main() {
       expect(m.contains(c), isTrue, reason: c);
     }
     final a = File('lib/screens/adhan_adhkar.dart').readAsStringSync();
-    expect(a.contains('صوت التنبيهات'), isTrue);
+    expect(a.contains('رنّة الشيخ وحيد مع التنبيهات'), isTrue);
     expect(a.contains('class _VoicePicker'), isTrue);
   });
 }
