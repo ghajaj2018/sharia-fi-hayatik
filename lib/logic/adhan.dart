@@ -187,6 +187,14 @@ class Adhan {
   };
   static String fusha(String t) => t.split(' ').map((w) => _vowel[w] ?? w).join(' ');
 
+  /// كل العبارات الثابتة التي تُنطق في التنبيهات، وتُسجَّل سلفاً بصوت رجل بالفصحى (tools/make_voices.py).
+  static List<String> spokenPhrases() => {
+        for (final k in prayers) fusha('الآن حان وقت صلاة ${prayerAr[k]}'),
+        fusha(fridayTitle), fusha(sunriseTitle), fusha(duhaTitle), fusha(qiyamTitle),
+        for (final r in reminders) fusha(remTitle(r.$1, r.$2)),
+        for (final d in dhikrChoices) d.$2,
+      }.toList();
+
   /// المدة منطوقة بالفصحى (التمييز والإعراب صحيحان): «بَقِيَ عَشْرُ دَقائِقَ».
   static String minsSay(int m) => switch (m) {
         1 => 'دَقِيقَةٌ واحِدَةٌ',

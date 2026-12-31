@@ -285,7 +285,34 @@ class AdhanService : Service() {
     private var tts: android.speech.tts.TextToSpeech? = null
 
     /** يقول [text] بالعربية بمحرك الكلام في الهاتف، ثم ينفّذ [then] (ولو تعذّر الكلام). */
+    /** اسم الملف المسجَّل لعبارة منطوقة: say_ وأول ١٢ حرفاً من بصمة MD5 للنص (يطابق tools/make_voices.py) */
+    private fun clipFor(text: String): Int = try {
+        val md = java.security.MessageDigest.getInstance("MD5").digest(text.toByteArray(Charsets.UTF_8))
+        val hex = md.joinToString("") { "%02x".format(it) }
+        resources.getIdentifier("say_" + hex.substring(0, 12), "raw", packageName)
+    } catch (e: Exception) { 0 }
+
     private fun speak(text: String, attrs: AudioAttributes, then: () -> Unit) {
+        // أمر المالك (٣١ ديسمبر ٨:٤٤ ص): «اريد صوت رجل قراءة عربية فصحى» — العبارات الثابتة مسجّلة سلفاً بصوت رجل فصيح،
+        // فلا تتوقف على محرك الكلام في الهاتف (كان ينطقها بلهجة)؛ وما لم يُسجَّل (أذكار يضيفها المستخدم) يبقى بمحرك الكلام.
+        val clip = clipFor(text)
+        if (clip != 0) {
+            try {
+                val fd = resources.openRawResourceFd(clip)
+                val p = MediaPlayer()
+                p.setAudioAttributes(attrs)
+                p.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                fd.close()
+                var done = false
+                val fin = { if (!done) { done = true; try { p.release() } catch (e: Exception) {}; if (mp === p) mp = null; then() } }
+                p.setOnCompletionListener { fin() }
+                p.setOnErrorListener { _, _, _ -> fin(); true }
+                p.prepare()
+                p.start()
+                mp = p
+                return
+            } catch (e: Exception) {}
+        }
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         var done = false
         val fin = { h.post { if (!done) { done = true; then() } } }
