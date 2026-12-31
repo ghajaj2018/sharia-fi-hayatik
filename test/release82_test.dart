@@ -65,4 +65,10 @@ void main() {
     expect(k.contains('val say = ""'), isTrue);
     expect(k.contains('j.optString("say"'), isFalse);
   });
+  test('أمر المالك ٣١ ديسمبر ١١:٢٥ ص: شريط التمرير الجديد (إنهاء وتشغيل والمؤشر، وشريط السرعة)', () {
+    final src = File('lib/screens/mushaf_scroll.dart').readAsStringSync();
+    for (final k in ["Key('scrollBar')", "Key('scrollSpeed')", "'أسرع'", "'أبطأ'", "'تشغيل'", "'إيقاف'", 'Icons.visibility_off_rounded']) {
+      expect(src.contains(k), isTrue, reason: k);
+    }
+  });
 }

@@ -339,21 +339,60 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           ));
                       _showBar();
                     },
+                    // أمر المالك (٣١ ديسمبر ١١:٢٥ ص): «غيّر شكل أيقونة التمرير بشكل أفضل وأسهل» —
+                    // صفّ للتحكم (إنهاء، تشغيل كبير، المؤشر) وتحته شريط السرعة بين «أبطأ» و«أسرع» مع رقمها
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      decoration: BoxDecoration(color: const Color(0xEE2B6C9E), borderRadius: BorderRadius.circular(32)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        _btn(Icons.add_rounded, 'أسرع', () => _setSpeed(_speed + 1)),
-                        _btn(Icons.stop_rounded, 'إيقاف', _stop),
-                        _btn(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, _playing ? 'إيقاف مؤقت' : 'تشغيل', () => _playing ? _pause() : _play(), big: true),
-                        _btn(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
-                        _btn(_pointer ? Icons.horizontal_rule_rounded : Icons.straighten_rounded, _pointer ? 'إخفاء المؤشر' : 'إظهار المؤشر', () {
-                          setState(() => _pointer = !_pointer);
-                          _s.prefs.setBool('scrollPointer', _pointer);
-                          if (_pointer) WidgetsBinding.instance.addPostFrameCallback((_) => _updatePointer());
-                          _showBar();
-                        }),
+                      key: const Key('scrollBar'),
+                      width: 300,
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xF20E3B5C),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 4))],
+                      ),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                          _btn(Icons.stop_rounded, 'إيقاف', _stop),
+                          _btn(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, _playing ? 'إيقاف مؤقت' : 'تشغيل', () => _playing ? _pause() : _play(), big: true),
+                          _btn(_pointer ? Icons.visibility_off_rounded : Icons.visibility_rounded, _pointer ? 'إخفاء المؤشر' : 'إظهار المؤشر', () {
+                            setState(() => _pointer = !_pointer);
+                            _s.prefs.setBool('scrollPointer', _pointer);
+                            if (_pointer) WidgetsBinding.instance.addPostFrameCallback((_) => _updatePointer());
+                            _showBar();
+                          }),
+                        ]),
+                        const SizedBox(height: 4),
+                        Row(children: [
+                          _small(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
+                          Expanded(
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              ExcludeSemantics(
+                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                              ),
+                              SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 5,
+                                  activeTrackColor: const Color(0xFFF2C14E),
+                                  inactiveTrackColor: Colors.white24,
+                                  thumbColor: Colors.white,
+                                  overlayShape: SliderComponentShape.noOverlay,
+                                ),
+                                child: Slider(
+                                  key: const Key('scrollSpeed'),
+                                  min: 1,
+                                  max: 15,
+                                  divisions: 14,
+                                  value: _speed.toDouble(),
+                                  semanticFormatterCallback: (v) => 'السرعة ${v.round()}',
+                                  onChanged: (v) => _setSpeed(v.round()),
+                                ),
+                              ),
+                            ]),
+                          ),
+                          _small(Icons.add_rounded, 'أسرع', () => _setSpeed(_speed + 1)),
+                        ]),
                       ]),
+                    ),
                     ),
                     ),
                     ),
@@ -366,6 +405,15 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
     );
   }
 
+  Widget _small(IconData i, String tip, VoidCallback f) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Material(
+          color: const Color(0x33FFFFFF),
+          shape: const CircleBorder(),
+          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, icon: Icon(i, color: Colors.white, size: 22)),
+        ),
+        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+      ]);
+
   // أمر المالك (الصورة المعتمدة ٢٥ ديسمبر): تحت كل زر اسمه
   Widget _btn(IconData i, String tip, VoidCallback f, {bool big = false}) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -376,7 +424,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
             child: IconButton(
               tooltip: tip,
               onPressed: f,
-              icon: Icon(i, color: big ? const Color(0xFF2B6C9E) : Colors.white, size: big ? 30 : 24),
+              icon: Icon(i, color: big ? const Color(0xFF0E3B5C) : Colors.white, size: big ? 38 : 24),
             ),
           ),
           ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
