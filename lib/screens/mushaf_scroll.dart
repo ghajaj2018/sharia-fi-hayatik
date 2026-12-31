@@ -399,7 +399,6 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                     ),
                     ),
                     ),
-                    ),
                   ),
                 ),
               ]);
