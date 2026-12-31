@@ -56,4 +56,9 @@ void main() {
     expect(src.contains("'نسخ متن الحديث فقط'"), isTrue);
     expect(src.contains("'نسخ شرح الحديث'"), isTrue);
   });
+  test('أمر الشيخ وحيد ٣١ ديسمبر ٦:٤٤ ص: زر النسخ ينسخ الآية وتفسيرها', () {
+    final src = File('lib/screens/quran.dart').readAsStringSync();
+    expect(src.contains("'نسخ الآية وتفسيرها'"), isTrue);
+    expect(src.contains(r"cp('$text $ref$tf'"), isTrue);
+  });
 }

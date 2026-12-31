@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../config.dart';
 import '../state.dart';
 import '../util/arabic.dart';
@@ -387,7 +388,44 @@ class AyahScreen extends StatelessWidget {
         if (ayah < last) OutlinedButton(onPressed: () => open(ayah + 1), child: Text(s.t('next'))),
         FavButton('ayah:$surah:$ayah'),
         LaterButton('ayah:$surah:$ayah'),
-        CopyButton('$text [${name.nameAr}: $ayah]'),
+        // أمر الشيخ وحيد (٣١ ديسمبر ٦:٤٤ ص): «كلمة نسخ تنسخ الآية ولا تنسخ التفسير… اريدها تنسخ تفسيرها أيضاً»
+        OutlinedButton.icon(
+          key: const Key('ayahCopy'),
+          icon: const Icon(Icons.copy),
+          label: Text(s.t('share')),
+          onPressed: () {
+            final ref = '[${name.nameAr}: $ayah]';
+            final tf = t == null
+                ? ''
+                : [
+                    '\n\n${t.source == Manar.source ? 'خلاصة التفسير' : s.t('tafsir')}:\n${t.tafsir}',
+                    if (t.message.isNotEmpty) '\n\n${t.source == Manar.source ? 'رسالة الآية إليك' : s.t('msg')}:\n${t.message}',
+                    if (t.applications.isNotEmpty) '\n\n${t.source == Manar.source ? 'كيف نطبّق هذه الآية في حياتنا العملية؟' : s.t('app')}\n${[for (var i = 0; i < t.applications.length; i++) '${i + 1}. ${t.applications[i]}'].join('\n')}',
+                    '\n\n${s.t('src')}: ${t.source}',
+                  ].join();
+            void cp(String x, String what) {
+              Clipboard.setData(ClipboardData(text: '$x\n— تطبيق الشريعة في حياتك'));
+              toast(context, 'نُسخ $what');
+            }
+            if (tf.isEmpty) return cp('$text $ref', 'الآية');
+            showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (c) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(key: const Key('ayahCopyWithTafsir'), leading: const Icon(Icons.menu_book_rounded), title: const Text('نسخ الآية وتفسيرها'), onTap: () {
+                    Navigator.pop(c);
+                    cp('$text $ref$tf', 'الآية وتفسيرها');
+                  }),
+                  ListTile(leading: const Icon(Icons.format_quote_rounded), title: const Text('نسخ الآية فقط'), onTap: () {
+                    Navigator.pop(c);
+                    cp('$text $ref', 'الآية');
+                  }),
+                ]),
+              ),
+            );
+          },
+        ),
         OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('back'))),
       ]),
     ]);
