@@ -50,4 +50,10 @@ void main() {
     final src = File('lib/screens/waheed_audio.dart').readAsStringSync();
     expect(src.contains("wake_\${k}_time"), isTrue);
   });
+  test('أمر الشيخ وحيد ٣١ ديسمبر: لا نسخ لكتاب الشرح كاملاً، بل حديث أو شرح حديث', () {
+    final src = File('lib/screens/bukhari_sharh.dart').readAsStringSync();
+    expect(src.contains('المادة كاملة'), isFalse);
+    expect(src.contains("'نسخ متن الحديث فقط'"), isTrue);
+    expect(src.contains("'نسخ شرح الحديث'"), isTrue);
+  });
 }

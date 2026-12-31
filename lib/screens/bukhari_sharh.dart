@@ -551,13 +551,12 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
     final cite = '[${BukhariSharh.title} — ${BukhariSharh.by} • تطبيق الشريعة في حياتك]';
     String txt(Iterable<Object> ps, bool withT) => ps.map((p) => withT ? bkText(p) : _plainAr(bkText(p))).join('\n');
     String matn(bool withT) => u == null ? '' : txt(u.head, withT);
-    String all(bool withT) => u == null ? '' : txt([...u.head, if (u.mark != null) u.mark!, ...u.sharh], withT);
     void copy(String t, String what) {
       Clipboard.setData(ClipboardData(text: '$t\n\n$cite'));
       toast(context, 'نُسخ $what');
     }
 
-    // النسخ المرن (تقرير الشيخ وحيد): المتن وحده، أو عنصر من الشرح، أو المادة كاملة بالتشكيل أو بدونه
+    // النسخ المرن: متن الحديث، أو عنصر من الشرح، أو شرح الحديث — ولا نسخ للكتاب كاملاً (أمر الشيخ ٣١ ديسمبر)
     void copyMenu() => showModalBottomSheet<void>(
           context: context,
           showDragHandle: true,
@@ -574,14 +573,12 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                   Navigator.pop(c);
                   copy('${x.title}\n${txt(x.paras, tashkeel)}', x.tab);
                 }),
-              ListTile(leading: const Icon(Icons.copy_all_rounded), title: const Text('نسخ المادة كاملة بالتشكيل'), onTap: () {
-                Navigator.pop(c);
-                copy(all(true), 'المادة كاملة بالتشكيل');
-              }),
-              ListTile(leading: const Icon(Icons.text_fields_rounded), title: const Text('نسخ المادة كاملة بدون تشكيل'), onTap: () {
-                Navigator.pop(c);
-                copy(all(false), 'المادة كاملة بدون تشكيل');
-              }),
+              // أمر الشيخ وحيد (٣١ ديسمبر ٦:٣٧ ص): لا يُنسخ الكتاب كاملاً، وإنما حديث أو شرح حديث فقط
+              if (isHadith && u != null && (u.mark != null || u.sharh.isNotEmpty))
+                ListTile(leading: const Icon(Icons.notes_rounded), title: const Text('نسخ شرح الحديث'), onTap: () {
+                  Navigator.pop(c);
+                  copy(txt([if (u.mark != null) u.mark!, ...u.sharh], tashkeel), 'شرح الحديث');
+                }),
             ]),
           ),
         );
@@ -659,9 +656,10 @@ class _BukhariUnitScreenState extends State<BukhariUnitScreen> {
                   Navigator.pop(c);
                   go(context, DawahCardScreen(words: matnWords(matn(true))!, source: 'صحيح البخاري ${_numsAr(row!.nums)}'));
                 }),
+              if (isHadith)
               ListTile(leading: const Icon(Icons.short_text_rounded), title: const Text('مشاركة كنص'), onTap: () {
                 Navigator.pop(c);
-                final t = isHadith ? matn(tashkeel) : all(tashkeel);
+                final t = matn(tashkeel);
                 NativeBridge.shareText('$t\n\n$cite');
               }),
             ]),
