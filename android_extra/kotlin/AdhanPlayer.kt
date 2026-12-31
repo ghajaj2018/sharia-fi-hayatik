@@ -162,7 +162,8 @@ class AdhanService : Service() {
         val j = try { JSONObject(i?.getStringExtra("job") ?: "{}") } catch (e: Exception) { JSONObject() }
         // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيه يُقال بالصوت «الآن حان وقت…». تنبيه الكلام وحده (بلا أذان)
         // له إشعاره من التطبيق، فيُزال إشعار هذه الخدمة بعد الكلام.
-        val say = j.optString("say", "")
+        // أمر المالك (٣١ ديسمبر): لا نداء آلياً أبداً — حتى المواعيد المحفوظة من إصدارات سابقة لا تُنطق
+        val say = ""
         quiet = j.optBoolean("quiet", false)
         val n = AdhanPlayer.notification(this, j, true)
         if (Build.VERSION.SDK_INT >= 29) startForeground(8393, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(8393, n)

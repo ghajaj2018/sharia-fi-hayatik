@@ -60,4 +60,9 @@ void main() {
       expect(seen.length >= want, isTrue, reason: 'كل الأذكار تتناوب: ${seen.length}');
     });
   }
+  test('لا نداء آلياً حتى في المواعيد المحفوظة من إصدارات سابقة', () {
+    final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
+    expect(k.contains('val say = ""'), isTrue);
+    expect(k.contains('j.optString("say"'), isFalse);
+  });
 }

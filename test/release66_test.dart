@@ -60,6 +60,6 @@ void main() {
     }
     final a = File('lib/screens/adhan_adhkar.dart').readAsStringSync();
     expect(a.contains('رنّة الشيخ وحيد مع التنبيهات'), isTrue);
-    expect(a.contains('class _VoicePicker'), isTrue);
+    expect(a.contains('class _VoicePicker'), isFalse); // أُزيل اختيار صوت الناطق (٣١ ديسمبر): لا نداء آلياً
   });
 }
