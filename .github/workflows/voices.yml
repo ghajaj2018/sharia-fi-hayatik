@@ -1,7 +1,8 @@
 # صنع تسجيلات التنبيهات بصوت رجل بالعربية الفصحى (أمر المالك ٣١ ديسمبر ٨:٤٤ ص)
 name: voices
 on:
-  workflow_dispatch:
+  push:
+    branches: [voices]
 permissions:
   contents: write
 jobs:
