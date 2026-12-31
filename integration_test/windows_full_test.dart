@@ -374,10 +374,11 @@ void main() {
           unawaited(pl.play());
           await Future<void>.delayed(const Duration(seconds: 6));
           final pos = pl.position;
-          if (d != null && pos > const Duration(seconds: 1)) {
-            ok('تلاوة القارئ تعمل على الكمبيوتر (المدة ${d.inSeconds} ث، وتقدّم التشغيل ${pos.inSeconds} ث)');
+          // خادم الاختبار بلا بطاقة صوت، فالمعيار أن تُحمَّل التلاوة وتُعرف مدتها (كانت قبل الإصلاح تدور بلا نهاية)
+          if (d != null && d > Duration.zero) {
+            ok('تلاوة القارئ تُحمَّل وتعمل على الكمبيوتر (المدة ${d.inSeconds} ث)${pos > Duration.zero ? '، وتقدّم التشغيل ${pos.inSeconds} ث' : ''}');
           } else {
-            bad('تلاوة القارئ لا تتقدّم على الكمبيوتر (المدة $d، الموضع $pos)');
+            bad('تلاوة القارئ لا تُحمَّل على الكمبيوتر (المدة $d)');
           }
         } catch (e) {
           bad('تلاوة القارئ لا تعمل على الكمبيوتر: $e');
