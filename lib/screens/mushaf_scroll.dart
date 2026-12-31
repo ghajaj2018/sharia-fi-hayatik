@@ -343,12 +343,12 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                     // صفّ للتحكم (إنهاء، تشغيل كبير، المؤشر) وتحته شريط السرعة بين «أبطأ» و«أسرع» مع رقمها
                     child: Container(
                       key: const Key('scrollBar'),
-                      width: 300,
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                      width: 230, // أصغر (أمر المالك ٣١ ديسمبر ١١:٣٠ ص)، ويختفي ويظهر كما كان
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 2),
                       decoration: BoxDecoration(
                         color: const Color(0xF5F4F9FD), // فاتح (أمر المالك ٣١ ديسمبر ١١:٢٨ ص)
                         border: Border.all(color: const Color(0xFFBFD7EA)),
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(18),
                         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -362,17 +362,18 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                             _showBar();
                           }),
                         ]),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Row(children: [
                           _small(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
                           Expanded(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               ExcludeSemantics(
-                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Color(0xFF0E3B5C), fontWeight: FontWeight.w800, fontSize: 13)),
+                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Color(0xFF0E3B5C), fontWeight: FontWeight.w800, fontSize: 11)),
                               ),
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 5,
+                                  trackHeight: 4,
+                                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
                                   activeTrackColor: const Color(0xFFF2C14E),
                                   inactiveTrackColor: const Color(0xFFD5E3EF),
                                   thumbColor: const Color(0xFF2B6C9E),
@@ -410,14 +411,14 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
         Material(
           color: const Color(0xFFDCEAF6),
           shape: const CircleBorder(),
-          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, icon: Icon(i, color: const Color(0xFF0E3B5C), size: 22)),
+          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(i, color: const Color(0xFF0E3B5C), size: 18)),
         ),
-        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 11, fontWeight: FontWeight.w700))),
+        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
       ]);
 
   // أمر المالك (الصورة المعتمدة ٢٥ ديسمبر): تحت كل زر اسمه
   Widget _btn(IconData i, String tip, VoidCallback f, {bool big = false}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Material(
             color: big ? const Color(0xFF2B6C9E) : const Color(0xFFDCEAF6),
@@ -425,10 +426,12 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
             child: IconButton(
               tooltip: tip,
               onPressed: f,
-              icon: Icon(i, color: big ? Colors.white : const Color(0xFF0E3B5C), size: big ? 38 : 24),
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(width: big ? 46 : 34, height: big ? 46 : 34),
+              icon: Icon(i, color: big ? Colors.white : const Color(0xFF0E3B5C), size: big ? 28 : 19),
             ),
           ),
-          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 11, fontWeight: FontWeight.w700))),
+          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
         ]),
       );
 }
