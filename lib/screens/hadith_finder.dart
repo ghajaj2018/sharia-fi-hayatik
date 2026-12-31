@@ -376,21 +376,11 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
         ],
         if (_sharhBusy && _sharhKind == 'sci') const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         if (_sharhNote != null) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_sharhNote!, style: TextStyle(color: Theme.of(context).hintColor))),
-        if (_sharhText != null) Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText(_sharhText!, style: const TextStyle(fontSize: 17, height: 1.9)))),
+        if (_sharhText != null) ...paletteParagraphs(_sharhText!), // فقرات ملوّنة (دليل ألوان الشيخ وحيد)
         if (_sharhLink != null) Text(_sharhLink!, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
         if (_imani != null)
-          for (final (k, line) in imaniSteps)
-            if ('${_imani![k] ?? ''}'.trim().isNotEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(line.replaceFirst('تم وضع ', ''), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1B5E20))),
-                    const SizedBox(height: 6),
-                    SelectableText('${_imani![k]}', style: const TextStyle(fontSize: 17, height: 1.9)),
-                  ]),
-                ),
-              ),
+          for (final (i, (k, line)) in imaniSteps.indexed)
+            if ('${_imani![k] ?? ''}'.trim().isNotEmpty) PaletteBlock(index: i, title: line.replaceFirst('تم وضع ', ''), text: '${_imani![k]}'),
       ],
     ]);
   }

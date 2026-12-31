@@ -172,13 +172,8 @@ class _SmartSearchScreenState extends State<SmartSearchScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
-            Icon(Icons.auto_awesome_rounded, color: SectionColors.heading, size: 20),
-            SizedBox(width: 6),
-            Expanded(child: Text('الجواب من مكتبة التطبيق', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: SectionColors.heading))),
-          ]),
-          const SizedBox(height: 6),
-          SelectableText('${a['answer']}', style: const TextStyle(fontSize: 16, height: 1.9)),
+          // أمر الشيخ وحيد (٣١ ديسمبر ١١:٤٨ ص): كل فقرة من الجواب في خلفية لون مختلف، بخط كبير واضح
+          ...paletteParagraphs('${a['answer']}', firstTitle: 'الجواب من مكتبة التطبيق'),
           if (cited.isNotEmpty) ...[
             const Divider(height: 18),
             Text('المراجع:', style: TextStyle(color: hint, fontWeight: FontWeight.w700)),

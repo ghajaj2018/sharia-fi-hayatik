@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hijri/hijri_calendar.dart';
 import '../config.dart';
 import '../logic/prayer.dart';
+import '../logic/adhan.dart';
 import '../logic/places.dart';
 import '../state.dart';
 import '../util/arabic.dart';
@@ -631,7 +632,11 @@ class PrayerScreen extends StatelessWidget {
         tone: Tone.green,
         child: Column(children: [
           for (final k in order)
-            Container(
+            // أمر الشيخ وحيد (٣١ ديسمبر ١١:٣٦ ص): «تلمس أي صلاة يفتح لك خيارات التنبيه لهذه الصلاة»
+            InkWell(
+              key: Key('prayerRow_$k'),
+              onTap: () => showPrayerAlarms(context, k),
+              child: Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
               decoration: BoxDecoration(
                 color: k == next ? const Color(0x221B6B3F) : null,
@@ -640,15 +645,111 @@ class PrayerScreen extends StatelessWidget {
               child: Row(children: [
                 Expanded(child: Text('${s.t('p_$k')}${k == next ? '  (${s.t('nextP')})' : ''}', style: TextStyle(fontSize: 17, fontWeight: k == next ? FontWeight.w800 : FontWeight.w500))),
                 Text(fmtHour(t[k]!, s.ar), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+                const SizedBox(width: 6),
+                Icon(Adhan.prayerAlarms(s.prefs, k).isNotEmpty ? Icons.alarm_on_rounded : Icons.alarm_add_rounded, size: 20, color: const Color(0xFF1B6B3F)),
               ]),
             ),
+            ),
         ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 6),
+        child: Text('المس أي صلاة لضبط منبّهاتها بصوت الشيخ وحيد', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
       ),
       const PlacePicker(),
       const SizedBox(height: 4),
       Text(s.t('prayerNote'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
     ]);
   }
+}
+
+/// منبّهات صلاة واحدة (أمر الشيخ وحيد ٣١ ديسمبر): قبلها بساعة أو نصف ساعة أو ربع ساعة، وعندها، وبعدها بمدة يحددها المستخدم،
+/// ولكل صلاة رنّتها من رنّات الشيخ، ويمكن إغلاق كل منبّه وحده.
+Future<void> showPrayerAlarms(BuildContext context, String k) async {
+  final s = AppScope.of(context);
+  final p = s.prefs;
+  final name = Adhan.prayerName(k);
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) => StatefulBuilder(builder: (c, set) {
+      final on = Adhan.prayerAlarms(p, k);
+      final after = Adhan.alarmAfter(p, k);
+      Future<void> toggle(int o, bool v) async {
+        final x = Set<int>.from(on);
+        v ? x.add(o) : x.remove(o);
+        await Adhan.setPrayerAlarms(p, k, x);
+        if (o == 0 && k != 'sunrise') await p.setBool('adhan_$k', v);
+        set(() {});
+        await Adhan.reschedule(p, currentPlace(s));
+      }
+      Widget sw(int o, String label) => SwitchListTile(
+            key: Key('palarm_${k}_$o'),
+            contentPadding: EdgeInsets.zero,
+            value: o == 0 && k != 'sunrise' ? Adhan.prayerOn(p, k) : on.contains(o),
+            title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            onChanged: (v) => toggle(o, v),
+          );
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('منبّهات $name', textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0E5A32))),
+            const SizedBox(height: 6),
+            for (final b in Adhan.alarmBefore) sw(-b, 'قبل ${k == 'sunrise' ? 'الشروق' : Adhan.prayerAr[k]!} ${b == 60 ? 'بساعة' : b == 30 ? 'بنصف ساعة' : 'بربع ساعة'}'),
+            sw(0, k == 'sunrise' ? 'عند الشروق' : 'عند أذان ${Adhan.prayerAr[k]!} (الأذان)'),
+            Row(children: [
+              Expanded(child: sw(after, 'بعد ${k == 'sunrise' ? 'الشروق' : 'الأذان'} بمدة تختارها')),
+            ]),
+            Row(children: [
+              const Text('المدة بعد الأذان: ', style: TextStyle(fontWeight: FontWeight.w700)),
+              DropdownButton<int>(
+                key: Key('palarm_${k}_after'),
+                value: after,
+                items: [for (final m in Adhan.alarmAfterChoices) DropdownMenuItem(value: m, child: Text('${digits(m, true)} دقيقة'))],
+                onChanged: (m) async {
+                  if (m == null) return;
+                  final x = Set<int>.from(on);
+                  final had = x.remove(after);
+                  if (had) x.add(m);
+                  await p.setInt('palarm_${k}_after', m);
+                  await Adhan.setPrayerAlarms(p, k, x);
+                  set(() {});
+                  await Adhan.reschedule(p, currentPlace(s));
+                },
+              ),
+            ]),
+            const Divider(),
+            const Text('رنّة المنبّه (بصوت الشيخ وحيد):', style: TextStyle(fontWeight: FontWeight.w800)),
+            Row(children: [
+              Expanded(
+                child: DropdownButton<String>(
+                  key: Key('palarm_${k}_ring'),
+                  isExpanded: true,
+                  value: Adhan.prayerAlarmRingId(p, k),
+                  items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+                  onChanged: (v) async {
+                    if (v == null) return;
+                    await p.setString('palarm_${k}_ring', v);
+                    set(() {});
+                    await Adhan.reschedule(p, currentPlace(s));
+                  },
+                ),
+              ),
+              IconButton(
+                tooltip: 'استمع للرنّة',
+                icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0E5A32), size: 32),
+                onPressed: () => Adhan.testWake(p, 'fajr', Adhan.prayerAlarmRing(p, k)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Text('تعمل المنبّهات ولو أُغلق التطبيق، ويوقفها المستخدم من الإشعار أو بقلب الهاتف.', style: TextStyle(fontSize: 12.5, color: Theme.of(c).hintColor)),
+          ]),
+        ),
+      );
+    }),
+  );
 }
 
 // ========== القبلة ==========

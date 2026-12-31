@@ -115,6 +115,30 @@ class Adhan {
   // صفحة «صوتيات الشيخ وحيد بالي» (أمر المالك ٢٩ ديسمبر ١:٠٥ ص، والصورة المعتمدة): منبّه الاستيقاظ بصوت الشيخ.
   // رنّة الفجر وصلت؛ وقيام الليل والظهر والعصر تُفعَّل حين تصل رنّاتها.
   static bool wakeFajr(SharedPreferences p) => wakeOn(p, 'fajr');
+  // أمر الشيخ وحيد (٣١ ديسمبر ١١:٣٦ ص): «تلمس أي صلاة يفتح لك خيارات التنبيه لهذه الصلاة» —
+  // لكل صلاة (والشروق) أكثر من منبّه: قبلها بساعة أو بنصف ساعة أو بربع ساعة، وعندها، وبعدها بمدة يحددها المستخدم،
+  // بتسجيل من رنّات الشيخ يختاره المستخدم لكل صلاة.
+  static const prayerAlarmKeys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  static const alarmBefore = [60, 30, 15];
+  static const alarmAfterChoices = [5, 10, 15, 20, 30, 45, 60];
+  static Set<int> prayerAlarms(SharedPreferences p, String k) =>
+      {for (final x in p.getStringList('palarm_$k') ?? const <String>[]) if (int.tryParse(x) != null) int.parse(x)};
+  static Future<void> setPrayerAlarms(SharedPreferences p, String k, Set<int> v) =>
+      p.setStringList('palarm_$k', [for (final x in (v.toList()..sort())) '$x']);
+  static int alarmAfter(SharedPreferences p, String k) => p.getInt('palarm_${k}_after') ?? 10;
+  static const _palarmDefault = {'fajr': 'waheed_fajr', 'asr': 'waheed_asr'};
+  static String prayerAlarmRingId(SharedPreferences p, String k) {
+    final id = p.getString('palarm_${k}_ring') ?? _palarmDefault[k] ?? 'waheed_ring1';
+    return waheedRings.any((m) => m.id == id) ? id : 'waheed_ring1';
+  }
+  static Muezzin prayerAlarmRing(SharedPreferences p, String k) => waheedRings.firstWhere((m) => m.id == prayerAlarmRingId(p, k));
+  static String prayerName(String k) => k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}';
+  static String alarmTitle(String k, int o) => o < 0
+      ? 'بقي ${_mins(-o)} على ${k == 'sunrise' ? 'الشروق' : 'أذان ${prayerAr[k]}'}'
+      : o == 0
+          ? 'الآن حان وقت ${k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}'}'
+          : 'مضى ${_mins(o)} على ${k == 'sunrise' ? 'الشروق' : 'أذان ${prayerAr[k]}'}';
+
   static const suhoorBeforeMin = 45; // منبّه السحور قبل أذان الفجر بخمس وأربعين دقيقة
   static const wakeAfterMin = 5; // بعد أذان الفجر بخمس دقائق، حتى لا يتداخل مع الأذان
   static const waheedFajr = Muezzin('waheed_fajr', 'منبّه الاستيقاظ بصوت الشيخ وحيد بالي', 'Sheikh Waheed Bali wake-up', '', '', 'sa');
@@ -566,7 +590,7 @@ class Adhan {
     // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
-    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_)').hasMatch(k)).toList()..sort();
+    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_|palarm_)').hasMatch(k)).toList()..sort();
     final sig = jsonEncode(["v2-native", today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
     if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
@@ -631,6 +655,18 @@ class Adhan {
       if (day.weekday == DateTime.friday && wakeOn(p, 'jumuah')) {
         final at = localAt(wakeMin(p, 'jumuah'));
         if (at.isAfter(now.add(const Duration(seconds: 30)))) jobs.add((97, at, wakeRing(p, 'jumuah'), wakeTitleFor('jumuah'), 'حان وقت التبكير إلى صلاة الجمعة'));
+      }
+      // منبّهات كل صلاة كما اختارها المستخدم (عند الأذان للصلوات هو الأذان نفسه)
+      for (final (ki, k) in prayerAlarmKeys.indexed) {
+        final offs = prayerAlarms(p, k).where((o) => o != 0 || k == 'sunrise').toList()..sort();
+        if (offs.isEmpty) continue;
+        final base = DateTime.utc(day.year, day.month, day.day).add(Duration(minutes: ((t[k]! - place.tz) * 60).round()));
+        for (final (oi, o) in offs.take(6).indexed) {
+          final at = base.add(Duration(minutes: o));
+          if (at.isAfter(now.add(const Duration(seconds: 30)))) {
+            jobs.add((200 + d * 40 + ki * 6 + oi, at, prayerAlarmRing(p, k), alarmTitle(k, o), 'منبّه ${prayerName(k)} – حسب توقيت ${place.name}'));
+          }
+        }
       }
       for (final k in prayers) {
         // منبّه السحور يعمل ولو أُطفئ أذان الفجر

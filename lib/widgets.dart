@@ -378,3 +378,62 @@ class CreditFooter extends StatelessWidget {
     );
   }
 }
+
+/// دليل الألوان الذي أرسله الشيخ وحيد (٣١ ديسمبر ١١:٤٨ ص): «اعمل لإجابات الذكاء خلفيات مختلفة… كل إجابة في خلفية…
+/// الخط كبير واضح، وخلفياته مختلفة، فقرات ملونة جاذبة للبصر، لافتة للقارئ، تجذبه للقراءة» — اثنا عشر لوناً بثلاث درجات (فاتح، متوسط، داكن).
+class SheikhColors {
+  static const all = <(String, Color, Color, Color)>[
+    ('الأزرق', Color(0xFFEAF2FF), Color(0xFF4472C4), Color(0xFF17365D)),
+    ('الأخضر', Color(0xFFE2F0D9), Color(0xFF70AD47), Color(0xFF385723)),
+    ('البرتقالي', Color(0xFFFCE4D6), Color(0xFFED7D31), Color(0xFFA84300)),
+    ('البنفسجي', Color(0xFFE4DFEC), Color(0xFF8064A2), Color(0xFF4B3869)),
+    ('الفيروزي', Color(0xFFDDF1F4), Color(0xFF4BACC6), Color(0xFF0E6B78)),
+    ('الوردي', Color(0xFFF4CCCC), Color(0xFFE6A0B4), Color(0xFFA64D79)),
+    ('السماوي', Color(0xFFDDEBF7), Color(0xFF5B9BD5), Color(0xFF1C4587)),
+    ('البني', Color(0xFFEADCC8), Color(0xFFA67C52), Color(0xFF654321)),
+    ('الأصفر', Color(0xFFFFF2CC), Color(0xFFFFD966), Color(0xFFBF9000)),
+    ('الأحمر', Color(0xFFFCE4D6), Color(0xFFC00000), Color(0xFF7F0000)),
+    ('الرمادي', Color(0xFFF2F2F2), Color(0xFFA6A6A6), Color(0xFF404040)),
+    ('الأسود', Color(0xFFD9D9D9), Color(0xFF666666), Color(0xFF111111)),
+  ];
+}
+
+/// فقرة ملوّنة من إجابات الذكاء: خلفية فاتحة من دليل الشيخ، وشريط بلونها الداكن، وعنوان على خلفية داكنة، وخط كبير واضح.
+class PaletteBlock extends StatelessWidget {
+  final int index;
+  final String? title;
+  final String text;
+  const PaletteBlock({super.key, required this.index, required this.text, this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final (_, light, mid, dark) = SheikhColors.all[index % SheikhColors.all.length];
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: light,
+        borderRadius: BorderRadius.circular(16),
+        border: BorderDirectional(start: BorderSide(color: mid, width: 6)),
+        boxShadow: [BoxShadow(color: dark.withValues(alpha: .12), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (title != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(color: dark, borderRadius: const BorderRadiusDirectional.only(topEnd: Radius.circular(14))),
+            child: Text(title!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: SelectableText(text.trim(), style: const TextStyle(fontSize: 19, height: 1.9, color: Color(0xFF1B1F1D), fontWeight: FontWeight.w500)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// يقسم نص الإجابة فقرات (عند السطر الفارغ) ويجعل كل فقرة في خلفية لون مختلف.
+List<Widget> paletteParagraphs(String text, {int start = 0, String? firstTitle}) {
+  final parts = text.split(RegExp(r'\n\s*\n')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+  return [for (final (i, x) in parts.indexed) PaletteBlock(index: start + i, text: x, title: i == 0 ? firstTitle : null)];
+}
