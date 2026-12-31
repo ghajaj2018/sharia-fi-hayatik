@@ -20,7 +20,8 @@ void main() {
     expect(Adhan.alarmTitle('sunrise', 0), contains('الشروق'));
     expect(Adhan.prayerAlarmRing(p, 'fajr').id, 'waheed_fajr');
     expect(Adhan.prayerAlarmRing(p, 'asr').id, 'waheed_asr');
-    expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_ring1');
+    expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_suhoor');
+    expect({for (final k in Adhan.prayerAlarmKeys) Adhan.prayerAlarmRing(p, k).id}.length, 6); // لكل صلاة رنّة مختلفة
     await p.setString('palarm_isha_ring', 'waheed_madinah');
     expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_madinah');
     expect(Adhan.alarmAfter(p, 'dhuhr'), 10);

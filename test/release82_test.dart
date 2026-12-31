@@ -14,18 +14,24 @@ void main() {
       Adhan.sunriseTitle, Adhan.duhaTitle, Adhan.fridayTitle,
       for (final r in Adhan.reminders) Adhan.remTitle(r.$1, r.$2),
     ];
+    // أمر المالك (٣١ ديسمبر ٢:٤٦ م): «نوّع التنبيهات» — الافتراضي منوّع: لكل تنبيه رنّة مختلفة
+    expect(Adhan.alertRingId(p), Adhan.alertMixed);
+    final sounds = {for (final t in titles) Adhan.alertSoundFor(t)};
+    expect(sounds.length >= 4, isTrue, reason: '$sounds');
     for (final t in titles) {
-      expect(Adhan.alertSoundFor(t), 'adhan_waheed_ring1', reason: t);
-      expect(File('android_extra/res/raw/${Adhan.alertSoundFor(t)}.mp3').existsSync(), isTrue);
+      expect(File('android_extra/res/raw/${Adhan.alertSoundFor(t)}.mp3').existsSync(), isTrue, reason: t);
     }
+    expect(Adhan.alertSoundFor(Adhan.sunriseTitle), 'adhan_waheed_ring2');
+    expect({for (var i = 0; i < 8; i++) Adhan.dhikrSoundAt(i)}.length, 4);
     expect(Adhan.alertSoundFor(Adhan.qiyamTitle), 'adhan_waheed_qiyam');
     for (final m in Adhan.waheedRings) {
       await p.setString('alert_ring', m.id);
       Adhan.loadOpts(p);
       expect(Adhan.alertSoundFor(Adhan.duhaTitle), m.sound);
+      expect(Adhan.dhikrSoundAt(3), m.sound);
     }
     await p.setString('alert_ring', 'غير موجود');
-    expect(Adhan.alertRingId(p), 'waheed_ring1');
+    expect(Adhan.alertRingId(p), Adhan.alertMixed);
   });
 
   test('لا ناطق آلياً في التنبيهات بعد اليوم', () {

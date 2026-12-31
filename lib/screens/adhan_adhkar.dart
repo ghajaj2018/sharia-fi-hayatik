@@ -319,7 +319,10 @@ class _AdhanScreenState extends State<AdhanScreen> {
                   key: const Key('alertRing'),
                   isExpanded: true,
                   value: Adhan.alertRingId(p),
-                  items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+                  items: [
+                    const DropdownMenuItem(value: Adhan.alertMixed, child: Text('منوّعة: لكل تنبيه رنّة مختلفة')),
+                    for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text('${m.ar} للجميع')),
+                  ],
                   onChanged: (v) async {
                     if (v == null) return;
                     await p.setString('alert_ring', v);

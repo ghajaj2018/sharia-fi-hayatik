@@ -126,7 +126,7 @@ class Adhan {
   static Future<void> setPrayerAlarms(SharedPreferences p, String k, Set<int> v) =>
       p.setStringList('palarm_$k', [for (final x in (v.toList()..sort())) '$x']);
   static int alarmAfter(SharedPreferences p, String k) => p.getInt('palarm_${k}_after') ?? 10;
-  static const _palarmDefault = {'fajr': 'waheed_fajr', 'asr': 'waheed_asr'};
+  static const _palarmDefault = {'fajr': 'waheed_fajr', 'sunrise': 'waheed_ring2', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr', 'maghrib': 'waheed_ring4', 'isha': 'waheed_suhoor'};
   static String prayerAlarmRingId(SharedPreferences p, String k) {
     final id = p.getString('palarm_${k}_ring') ?? _palarmDefault[k] ?? 'waheed_ring1';
     return waheedRings.any((m) => m.id == id) ? id : 'waheed_ring1';
@@ -196,13 +196,36 @@ class Adhan {
 
   // أمر المالك (٣١ ديسمبر ٨:٤٦ ص): «نزل التنبيهات اللي ارسلها الشيخ وحيد بدلا منه» — بدل الناطق الآلي
   // تُسمع رنّة الشيخ وحيد مع كل تنبيه: قيام الليل برنّة قيام الليل، وسائر التنبيهات والأذكار بالرنّة التي يختارها المستخدم.
+  // أمر المالك (٣١ ديسمبر ٢:٤٦ م): «نوّع التنبيهات للشيخ وحيد، عندك تنبيهات كثيرة» —
+  // «منوّعة» (الافتراضي): لكل تنبيه رنّة مختلفة من رنّات الشيخ، وتتناوب رنّات الأذكار؛ أو رنّة واحدة يختارها المستخدم للجميع.
+  static const alertMixed = 'mixed';
   static String alertRingId(SharedPreferences p) {
-    final id = p.getString('alert_ring') ?? 'waheed_ring1';
-    return waheedRings.any((m) => m.id == id) ? id : 'waheed_ring1';
+    final id = p.getString('alert_ring') ?? alertMixed;
+    return id == alertMixed || waheedRings.any((m) => m.id == id) ? id : alertMixed;
   }
-  static Muezzin alertRing(SharedPreferences p) => waheedRings.firstWhere((m) => m.id == alertRingId(p));
+  static const _alertByTitle = {
+    sunriseTitle: 'waheed_ring2',
+    duhaTitle: 'waheed_ring4',
+    fridayTitle: 'waheed_asr',
+  };
+  static const _remRing = {'wird': 'waheed_ring2', 'kahf': 'waheed_ring4', 'mulk': 'waheed_ring1', 'hifz': 'waheed_asr'};
+  static const dhikrRings = ['waheed_ring1', 'waheed_ring2', 'waheed_ring4', 'waheed_asr'];
+  static String _snd(String id) => 'adhan_$id';
+  static bool _mixed = true;
+  static Muezzin alertRing(SharedPreferences p) => waheedRings.firstWhere((m) => m.id == (alertRingId(p) == alertMixed ? 'waheed_ring1' : alertRingId(p)));
   static String _alertSnd = 'adhan_waheed_ring1';
-  static String alertSoundFor(String title) => title == qiyamTitle ? 'adhan_waheed_qiyam' : _alertSnd;
+  static String alertSoundFor(String title) {
+    if (title == qiyamTitle) return 'adhan_waheed_qiyam';
+    if (!_mixed) return _alertSnd;
+    final t = _alertByTitle[title];
+    if (t != null) return _snd(t);
+    for (final r in reminders) {
+      if (title == remTitle(r.$1, r.$2)) return _snd(_remRing[r.$1] ?? 'waheed_ring1');
+    }
+    return _alertSnd;
+  }
+  /// رنّة الذكر رقم i: تتناوب رنّات الشيخ القصيرة في الوضع «منوّعة»
+  static String dhikrSoundAt(int i) => _mixed ? _snd(dhikrRings[i % dhikrRings.length]) : _alertSnd;
 
   static void _speakAt(DateTime at, String title, [String? say]) => _soundAt(at, title, alertSoundFor(title));
 
@@ -248,6 +271,7 @@ class Adhan {
     _vib = vibrate(p);
     _level = level(p);
     _say = sayOn(p);
+    _mixed = alertRingId(p) == alertMixed;
     _alertSnd = alertRing(p).sound;
     _flip = flipStop(p);
     _shake = shakeStop(p);
@@ -549,7 +573,7 @@ class Adhan {
     final say = dhkSay(p);
     for (final (i, (at, text)) in dhkTimes(p, DateTime.now()).indexed) {
       await _plugin.zonedSchedule(_dhkBase + i, dhkTitle, text, tz.TZDateTime.from(at.toUtc(), tz.UTC), _dhkDetails, androidScheduleMode: mode);
-      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': _alertSnd, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': dhikrSoundAt(i), 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
