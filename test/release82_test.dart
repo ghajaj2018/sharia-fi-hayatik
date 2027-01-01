@@ -22,9 +22,9 @@ void main() {
       expect(File('android_extra/res/raw/${Adhan.alertSoundFor(t)}.mp3').existsSync(), isTrue, reason: t);
     }
     expect(Adhan.alertSoundFor(Adhan.sunriseTitle), 'adhan_waheed_ring2');
-    expect({for (var i = 0; i < 8; i++) Adhan.dhikrSoundAt(i)}.length, 4);
+    expect({for (var i = 0; i < 8; i++) Adhan.dhikrSoundAt(i)}.length, 3);
     expect(Adhan.alertSoundFor(Adhan.qiyamTitle), 'adhan_waheed_qiyam');
-    for (final m in Adhan.waheedRings) {
+    for (final m in Adhan.ringsFor('')) {
       await p.setString('alert_ring', m.id);
       Adhan.loadOpts(p);
       expect(Adhan.alertSoundFor(Adhan.duhaTitle), m.sound);

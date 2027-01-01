@@ -158,7 +158,7 @@ class _WakeBodyState extends State<_WakeBody> {
               key: Key('wake_${k}_ring'),
               isExpanded: true,
               value: ring.id,
-              items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+              items: [for (final m in Adhan.ringsFor(k)) DropdownMenuItem(value: m.id, child: Text(m.ar))],
               onChanged: (id) async {
                 if (id == null) return;
                 await p.setString('wake_${k}_ring', id);

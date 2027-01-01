@@ -20,10 +20,11 @@ void main() {
     expect(Adhan.alarmTitle('sunrise', 0), contains('الشروق'));
     expect(Adhan.prayerAlarmRing(p, 'fajr').id, 'waheed_fajr');
     expect(Adhan.prayerAlarmRing(p, 'asr').id, 'waheed_asr');
-    expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_suhoor');
-    expect({for (final k in Adhan.prayerAlarmKeys) Adhan.prayerAlarmRing(p, k).id}.length, 6); // لكل صلاة رنّة مختلفة
+    expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_ring2');
     await p.setString('palarm_isha_ring', 'waheed_madinah');
     expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_madinah');
+    await p.setString('palarm_isha_ring', 'waheed_fajr'); // نداء الفجر لا يصلح للعشاء
+    expect(Adhan.prayerAlarmRing(p, 'isha').id, 'waheed_ring2');
     expect(Adhan.alarmAfter(p, 'dhuhr'), 10);
   });
 
@@ -58,5 +59,27 @@ void main() {
     expect(Adhan.preTitle(60, 'isha'), 'باقي ساعة على صلاة العشاء');
     expect(Adhan.preTitle(15, 'sunrise'), 'باقي ربع ساعة على الشروق');
     expect(Adhan.alarmTitle('asr', -15), 'باقي ربع ساعة على صلاة العصر');
+  });
+  test('بلاغ المالك ١ يناير ٢٠٢٧ ٣:٠٣ م: كل نداء في وقته', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await SharedPreferences.getInstance();
+    expect(Adhan.ringFits('waheed_fajr', 'fajr'), isTrue);
+    for (final k in ['dhuhr', 'asr', 'maghrib', 'isha', 'sunrise', 'qiyam', 'suhoor', 'jumuah', '']) {
+      expect(Adhan.ringFits('waheed_fajr', k), isFalse, reason: k);
+    }
+    expect(Adhan.ringFits('waheed_asr', 'fajr'), isFalse);
+    expect(Adhan.ringFits('waheed_suhoor', 'isha'), isFalse);
+    expect(Adhan.ringFits('waheed_qiyam', 'fajr'), isFalse);
+    expect(Adhan.ringsFor('').map((m) => m.id).toSet(), {'waheed_ring1', 'waheed_ring2', 'waheed_ring4'});
+    Adhan.loadOpts(p);
+    final titles = [Adhan.sunriseTitle, Adhan.duhaTitle, Adhan.fridayTitle, for (final r in Adhan.reminders) Adhan.remTitle(r.$1, r.$2)];
+    for (final t in titles) {
+      expect(Adhan.generalRings.map((x) => 'adhan_$x'), contains(Adhan.alertSoundFor(t)), reason: t);
+    }
+    for (var i = 0; i < 13; i++) {
+      expect(Adhan.generalRings.map((x) => 'adhan_$x'), contains(Adhan.dhikrSoundAt(i)));
+    }
+    await p.setString('wake_dhuhr_ring', 'waheed_fajr');
+    expect(Adhan.wakeRing(p, 'dhuhr').id, 'waheed_ring1');
   });
 }

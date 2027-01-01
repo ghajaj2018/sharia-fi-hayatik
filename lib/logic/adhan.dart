@@ -126,10 +126,26 @@ class Adhan {
   static Future<void> setPrayerAlarms(SharedPreferences p, String k, Set<int> v) =>
       p.setStringList('palarm_$k', [for (final x in (v.toList()..sort())) '$x']);
   static int alarmAfter(SharedPreferences p, String k) => p.getInt('palarm_${k}_after') ?? 10;
-  static const _palarmDefault = {'fajr': 'waheed_fajr', 'sunrise': 'waheed_ring2', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr', 'maghrib': 'waheed_ring4', 'isha': 'waheed_suhoor'};
+  static const _palarmDefault = {'fajr': 'waheed_fajr', 'sunrise': 'waheed_ring2', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr', 'maghrib': 'waheed_ring4', 'isha': 'waheed_ring2'};
+  // بلاغ المالك (١ يناير ٢٠٢٧ ٣:٠٣ م): «أسمع نداءات الشيخ لصلاة الفجر الآن… كل نداء يكون في وقته» —
+  // فُرِّغت الرنّات فتبيّن مضمونها: «قم يا عبد الله إلى صلاة الفجر» للفجر وحده، و«إلى صلاة العصر» للعصر وحده،
+  // وقيام الليل لقيام الليل، والسحور للسحور؛ والأولى والثانية والرابعة مواعظ عامة تصلح لأي وقت، وأذان المدينة أذان.
+  static const generalRings = ['waheed_ring1', 'waheed_ring2', 'waheed_ring4'];
+  static const _ringOnlyFor = {
+    'waheed_fajr': {'fajr'},
+    'waheed_asr': {'asr'},
+    'waheed_qiyam': {'qiyam'},
+    'waheed_qiyam2': {'qiyam'},
+    'waheed_suhoor': {'suhoor'},
+    'waheed_madinah': {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'},
+  };
+  /// هل تصلح الرنّة لهذا الوقت؟ (k: اسم الصلاة أو qiyam أو suhoor أو jumuah أو '' لتنبيه عام)
+  static bool ringFits(String id, String k) => !_ringOnlyFor.containsKey(id) || _ringOnlyFor[id]!.contains(k);
+  /// الرنّات التي تصلح لهذا الوقت وحده
+  static List<Muezzin> ringsFor(String k) => [for (final m in waheedRings) if (ringFits(m.id, k)) m];
   static String prayerAlarmRingId(SharedPreferences p, String k) {
     final id = p.getString('palarm_${k}_ring') ?? _palarmDefault[k] ?? 'waheed_ring1';
-    return waheedRings.any((m) => m.id == id) ? id : 'waheed_ring1';
+    return waheedRings.any((m) => m.id == id) && ringFits(id, k) ? id : (_palarmDefault[k] ?? 'waheed_ring1');
   }
   static Muezzin prayerAlarmRing(SharedPreferences p, String k) => waheedRings.firstWhere((m) => m.id == prayerAlarmRingId(p, k));
   static String prayerName(String k) => k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}';
@@ -171,7 +187,8 @@ class Adhan {
   static const _wakeDefault = {'jumuah': 'waheed_ring2', 'suhoor': 'waheed_suhoor', 'qiyam': 'waheed_qiyam', 'fajr': 'waheed_fajr', 'dhuhr': 'waheed_ring1', 'asr': 'waheed_asr'};
   static bool wakeOn(SharedPreferences p, String k) => p.getBool('wake_$k') ?? !(wakeTimed.contains(k) || k == 'suhoor'); // السحور يفتحه المستخدم حين يصوم (أمر المالك ٧:١٧ م)
   static Muezzin wakeRing(SharedPreferences p, String k) {
-    final id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
+    var id = p.getString('wake_${k}_ring') ?? _wakeDefault[k]!;
+    if (!ringFits(id, k)) id = _wakeDefault[k]!;
     return waheedRings.firstWhere((m) => m.id == id, orElse: () => waheedRings.firstWhere((m) => m.id == _wakeDefault[k]));
   }
 
@@ -223,15 +240,15 @@ class Adhan {
   static const alertMixed = 'mixed';
   static String alertRingId(SharedPreferences p) {
     final id = p.getString('alert_ring') ?? alertMixed;
-    return id == alertMixed || waheedRings.any((m) => m.id == id) ? id : alertMixed;
+    return id == alertMixed || generalRings.contains(id) ? id : alertMixed; // للتنبيهات العامة رنّات المواعظ العامة وحدها
   }
   static const _alertByTitle = {
     sunriseTitle: 'waheed_ring2',
     duhaTitle: 'waheed_ring4',
-    fridayTitle: 'waheed_asr',
+    fridayTitle: 'waheed_ring1',
   };
-  static const _remRing = {'wird': 'waheed_ring2', 'kahf': 'waheed_ring4', 'mulk': 'waheed_ring1', 'hifz': 'waheed_asr'};
-  static const dhikrRings = ['waheed_ring1', 'waheed_ring2', 'waheed_ring4', 'waheed_asr'];
+  static const _remRing = {'wird': 'waheed_ring2', 'kahf': 'waheed_ring4', 'mulk': 'waheed_ring1', 'hifz': 'waheed_ring2'};
+  static const dhikrRings = generalRings; // لا رنّة خاصة بصلاة بعينها مع الأذكار
   static String _snd(String id) => 'adhan_$id';
   static bool _mixed = true;
   static Muezzin alertRing(SharedPreferences p) => waheedRings.firstWhere((m) => m.id == (alertRingId(p) == alertMixed ? 'waheed_ring1' : alertRingId(p)));

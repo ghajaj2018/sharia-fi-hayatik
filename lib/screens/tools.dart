@@ -728,7 +728,7 @@ Future<void> showPrayerAlarms(BuildContext context, String k) async {
                   key: Key('palarm_${k}_ring'),
                   isExpanded: true,
                   value: Adhan.prayerAlarmRingId(p, k),
-                  items: [for (final m in Adhan.waheedRings) DropdownMenuItem(value: m.id, child: Text(m.ar))],
+                  items: [for (final m in Adhan.ringsFor(k)) DropdownMenuItem(value: m.id, child: Text(m.ar))],
                   onChanged: (v) async {
                     if (v == null) return;
                     await p.setString('palarm_${k}_ring', v);
