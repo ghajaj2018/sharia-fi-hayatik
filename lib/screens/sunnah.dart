@@ -166,7 +166,8 @@ class _BooksScreenState extends State<BooksScreen> {
               body: [
                 if (sh != null && (sh.text ?? '').isNotEmpty) ...[head('شرح الحديث', Icons.menu_book_rounded), Text(sh.text!, style: txt)],
                 if (sh != null && sh.apply.isNotEmpty) ...[head('التطبيق العملي: كيف نعمل بهذا الحديث؟', Icons.directions_run_rounded), points(sh.apply)],
-                // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: «شرح الحديث وتطبيقه العملي يُضافان قريباً»
+                if (sh == null || ((sh.text ?? '').isEmpty && sh.apply.isEmpty))
+                  Text('شرح الحديث وتطبيقه العملي يُضافان قريباً بإذن الله.', style: TextStyle(color: hint, fontSize: 13.5)),
               ],
             );
           }),
@@ -193,7 +194,7 @@ class BookScreen extends StatelessWidget {
     final s = AppScope.of(context);
     final list = s.repo.hadiths.where((h) => h.book == bookId).toList();
     return AppPage(title: s.repo.book(bookId).name(s.ar), icon: Icons.library_books_rounded, children: [
-      // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: «أحاديث هذا الكتاب تُضاف في النسخة الكاملة»
+      if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(s.t('noH'), textAlign: TextAlign.center)),
       for (final h in list) HadithRow(h),
     ]);
   }
