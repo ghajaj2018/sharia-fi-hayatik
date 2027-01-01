@@ -493,5 +493,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧٩:</b> تنبيه الشروق بصوت الشيخ «الآن حان وقت الشروق… أشرقت الشمس»؛ وخمسة أذكار جديدة بصوته في تذكير الأذكار (سبحان الله والحمد لله ولا إله إلا الله والله أكبر، رب اغفر لي وتب علي…، اللهم إني ظلمت نفسي…، اللهم عليك توكلت، يا حي يا قيوم…) ونصها كما قاله؛ وشريط التمرير: «أسرع +» يميناً و«أبطأ −» يساراً وشريط السرعة يزيد نحو اليمين، ودوائر زرقاء ممتلئة واضحة، وخط التعريف أسود سميك. وكل نداء للشيخ في وقته وحده: نداء الفجر للفجر، والعصر للعصر، وقيام الليل لقيامه، والسحور للسحور؛ والتنبيهات العامة والأذكار بالمواعظ العامة. وأُضيفت النسخة التفاعلية الكاملة المشكّلة من «صحيح الآداب الإسلامية» (٤٠ باباً، ٤٣٢ أدباً بأدلتها، ٧٦٤ حاشية)، تفتحها بطاقة الرئيسية، ويبقى فهرس الكتاب السابق في القائمة. ويضمّ هذا الإصدار كل ما في الإصدار ٧٨.",
   "en_order": "Owner: put everything exactly as the Sheikh said in the recording; auto-scroll control: faster (+) on the right, slower (−) on the left, clearer circles like Play; bold black labels; then «publish 79»; owner: the Sheikh's Fajr call is heard at other times — each call must be at its own time; owner approved rebuilding v79 with the fix. + Sheikh Waheed (1 Jan, 4:36 pm): the fully voweled interactive edition of «Sahih al-Adab al-Islamiyya».",
   "en_done": "<b>Published in v79:</b> sunrise alert in the Sheikh's voice («now is sunrise… the sun has risen»); five more dhikr phrases in his voice with text as he said them; auto-scroll control with faster on the right and slower on the left, solid blue circles and bold black labels. Each Sheikh call plays only at its own time (Fajr call for Fajr, Asr call for Asr, night prayer and suhoor calls for theirs); general alerts and dhikr use the general admonition rings. Added the complete, fully voweled interactive edition of «Sahih al-Adab al-Islamiyya» (40 chapters, 432 etiquettes with evidence, 764 footnotes), opened from the home card; the previous book index stays in the menu. This release also includes everything in v78."
+ },
+ {
+  "date": [
+   1,
+   1
+  ],
+  "version": 80,
+  "ar_order": "ملاحظات ابن الشيخ وحيد على نسخة الماك، وأوامر المالك (١ يناير ١٠:٠٢–١١:٠٢ م): حذف ما عليه دوائر، وقناة الفتاوى، ولا يُكتب في التطبيق مصدر المعلومة، ونداء الفجر في غير وقته.",
+  "ar_done": "<b>نُشر في الإصدار ٨٠:</b> حُذف من «قنوات الشيخ وحيد» سطر «أرسلها الشيخ بنفسه · تُفتح في تطبيقها» وبطاقتا «البث المباشر» و«اسأل الشيخ (ask.fm)»؛ وأُضيفت «قناة الفتاوى» بجانب يوتيوب في أول القنوات؛ وبعد كل تحديث تُعاد التنبيهات بقواعد الإصدار الجديد فوراً، فلا يُسمع نداء الفجر في غير وقته بعد التحديث؛ ورابط نسخة الكمبيوتر الثابت لا يأخذ إلا الإصدار المنشور.",
+  "en_order": "Notes from Sheikh Waheed's son on the Mac build and the owner's orders (1 Jan, 10:02–11:02 pm): remove the circled items, add the Fatawa channel, never show source notes in the app, and the Fajr call heard at the wrong time.",
+  "en_done": "<b>Published in v80:</b> removed the line «sent by the Sheikh himself · opens in its app» and the Live broadcast and ask.fm cards from the Sheikh's channels; added the «Fatawa channel» next to YouTube at the top; after every update alerts are rescheduled at once under the new release's rules, so the Fajr call no longer sounds at the wrong time after updating; the fixed computer download link now takes only the published release."
  }
 ]
