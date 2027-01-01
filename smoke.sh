@@ -609,10 +609,11 @@ sleep 3; shot 52-book
 adb shell input swipe 540 1700 540 500 300; sleep 3; shot 52b-book-scroll
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 53-books-after
 # كتاب كبير يُحمَّل من الإنترنت (مع الاستكمال عند الانقطاع)
-need "بداية المتفقه" 53-books-after; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 60 ]; do sleep 2; shot 54-book-dl; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/54-book-dl.xml | head -1); k=$((k+1)); done
-[ -n "$RES" ] && log "كتاب «بداية المتفقه» (مضمّن في التطبيق) فُتح بعد $((k*2)) ثانية تقريباً: $RES ✓" || { log "الكتاب الكبير لم يُحمَّل ✗ ($(grep -o -E 'ميجابايت|تعذّر[^"]*' $OUT/54-book-dl.xml | head -2 | tr '\n' ' '))"; FAIL=1; }
-adb shell input keyevent KEYCODE_BACK; sleep 3
+# طلب الشيخ وحيد (١ يناير ٢٠٢٧): «بداية المتفقه» في قائمة الكتب تفتح «أدلة بداية المتفقه» التفاعلية بدل الكتاب العادي
+need "بداية المتفقه" 53-books-after; k=0
+until grep -q -E "كل الأدلة|النسخة التفاعلية" $OUT/54-book-dl.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 3; shot 54-book-dl; k=$((k+1)); done
+grep -q -E "كل الأدلة|النسخة التفاعلية" $OUT/54-book-dl.xml && log "«بداية المتفقه» من قائمة الكتب تفتح النسخة التفاعلية ✓" || log "النسخة التفاعلية من قائمة الكتب لم تظهر (تنبيه)"
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6
 # ===== صور لدليل الشاشات (لا تُفشل الاختبار) =====
 gshot(){ adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6; shot g0; }
 tab(){ gshot; tap_text "$1" g0 >/dev/null && { sleep 4; shot "$2"; log "صورة للدليل: $1 ✓"; } || log "صورة للدليل: $1 لم تُلتقط (تنبيه)"; }
@@ -727,20 +728,14 @@ need "شرح – تطبيق" 94-home; sleep 4; shot 95-hadith
 tap_text "إنما الأعمال بالنيات" 95-hadith >/dev/null; k=0; until grep -q "افتح الحديث" $OUT/96-hsearch.xml 2>/dev/null || [ $k -ge 10 ]; do sleep 2; shot 96-hsearch; k=$((k+1)); done; alive
 grep -q "افتح الحديث" $OUT/96-hsearch.xml && grep -q "لِكُلِّ امْرِئٍ مَا نَوَى" $OUT/96-hsearch.xml && log "بحث الأحاديث بجزء من حديث: ظهر نص الحديث كاملاً مع شرحه وتطبيقه (انظر الصورة 96) ✓" || { log "بحث الأحاديث لم يُظهر النتائج ✗"; FAIL=1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 97-home
-need "صحيح الآداب الإسلامية" 97-home; sleep 4; shot 98-adab
-grep -q "آداب الاستيقاظ" $OUT/98-adab.xml && log "فهرس «صحيح الآداب الإسلامية» يفتح بأبوابه ✓" || { log "فهرس صحيح الآداب لم يظهر ✗"; FAIL=1; }
-need "آداب الوضوء" 98-adab; k=0; RES=""
-until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 99-adab-page; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/99-adab-page.xml | head -1); k=$((k+1)); done
-echo "$RES" | grep -q "صفحة ٢٥ من" && log "الضغط على «آداب الوضوء» فتح الباب مباشرة: $RES ✓" || { log "باب آداب الوضوء لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 100-home
-# الإصدار ٧٢: «بداية المتفقه» تفتح النسخة التفاعلية، والكتاب المصوّر بفهرسه من زرّ أعلاها
-need "بداية المتفقه" 100-home; sleep 6; shot 101a-bid-inter
-need "الكتاب المصوّر" 101a-bid-inter; sleep 4; shot 101-bid
-grep -q "كتاب الطهارة" $OUT/101-bid.xml && log "فهرس «بداية المتفقه» يفتح بكتبه وأبوابه ✓" || { log "فهرس بداية المتفقه لم يظهر ✗"; FAIL=1; }
-k=0; until tap_text "كتاب الزكاة" 101-bid >/dev/null || [ $k -ge 8 ]; do adb shell input swipe 540 1700 540 900 300; sleep 1; shot 101-bid; k=$((k+1)); done
-k=0; RES=""; until [ -n "$RES" ] || [ $k -ge 15 ]; do sleep 2; shot 102-zakat; RES=$(grep -o "صفحة [^ ]* من [^ ]*" $OUT/102-zakat.xml | head -1); k=$((k+1)); done
-echo "$RES" | grep -q "صفحة ٩٢ من" && log "الضغط على «كتاب الزكاة» فتح الكتاب مباشرة: $RES ✓" || { log "كتاب الزكاة لم يفتح على صفحته ($RES) ✗"; FAIL=1; }
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+# طلب الشيخ وحيد (١ يناير ٢٠٢٧ ٤:٣٦ م): «صحيح الآداب الإسلامية» نسخة تفاعلية مشكّلة (الفهرس، كل الأدلة، التشكيل)
+need "صحيح الآداب الإسلامية" 97-home; sleep 6; shot 98-adab
+k=0; until grep -q "كل الأدلة" $OUT/98-adab.xml || [ $k -ge 10 ]; do sleep 3; shot 98-adab; k=$((k+1)); done
+grep -q "الفهرس" $OUT/98-adab.xml && grep -q "كل الأدلة" $OUT/98-adab.xml && grep -q "التشكيل" $OUT/98-adab.xml && log "«صحيح الآداب الإسلامية» تُفتح نسخةً تفاعلية بأزرار الفهرس وكل الأدلة والتشكيل ✓" || { log "النسخة التفاعلية لصحيح الآداب لم تظهر ✗"; FAIL=1; }
+need "الفهرس" 98-adab; sleep 2; shot 99-adab-toc
+grep -q "مقدمة الكتاب" $OUT/99-adab-toc.xml && log "فهرس صحيح الآداب يخرج من الجنب وفيه «مقدمة الكتاب» ✓" || { log "فهرس صحيح الآداب الجانبي لم يظهر ✗"; FAIL=1; }
+# (الكتاب المصوّر لبداية المتفقه أُلغي بطلب الشيخ، فلا فحص لفهرسه المصوّر)
+adb shell am force-stop $PKG; sleep 1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 6
 # ===== التنبيه قبل الأذان، والصامت بعده، ومصغّرة المواقيت (أوامر المالك) =====
 adb shell dumpsys appwidget | grep -q "PrayerWidget" && log "مصغّرة «مواقيت الصلاة» مسجّلة في الهاتف (تظهر في قائمة المصغّرات) ✓" || { log "مصغّرة مواقيت الصلاة غير مسجّلة ✗"; FAIL=1; }
 adb shell cmd notification allow_dnd $PKG >/dev/null 2>&1

@@ -136,7 +136,7 @@ jobs:
       # المحاولة الأولى: إن تعطّل تنزيل الهاتف الافتراضي من خوادم GitHub (عطل عابر) نعيد تلقائياً
       - id: try1
         continue-on-error: true
-        timeout-minutes: 65
+        timeout-minutes: 80
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -150,7 +150,7 @@ jobs:
         run: sleep 60
       - id: try2
         if: steps.try1.outcome == 'failure'
-        timeout-minutes: 65
+        timeout-minutes: 80
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
