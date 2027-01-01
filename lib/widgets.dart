@@ -258,7 +258,8 @@ class SampleNote extends StatelessWidget {
   const SampleNote({super.key});
   @override
   // تظهر مع المادة التجريبية المدمجة فقط، وتختفي حين تصل مادة معتمدة من الخادم
-  Widget build(BuildContext context) => AppScope.of(context).repo.contentVersion != 'bundled'
+  // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة — «محتوى تجريبي للعرض…» لا تظهر
+  Widget build(BuildContext context) => true
       ? const SizedBox.shrink()
       : Container(
         margin: const EdgeInsets.symmetric(vertical: 10),
