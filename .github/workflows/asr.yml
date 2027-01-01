@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install faster-whisper numpy && sudo apt-get install -y ffmpeg >/dev/null
-      - run: python3 tools/asr/asr.py tools/asr/part.mp3 tools/asr/asr.json large-v3
+      - run: python3 tools/asr/asr.py tools/asr/part.mp3 tools/asr/asr.json medium
       - run: |
           git config user.name asr-bot; git config user.email asr-bot@users.noreply.github.com
           git checkout -b asr-out
