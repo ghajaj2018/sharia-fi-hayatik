@@ -98,6 +98,7 @@ List<_Branch> _branches(AppState s) => [
         _Leaf(Icons.library_books_rounded, 0xFF6D4C41, 'الكتب الستة', (h) => _go(h, const SixBooksScreen())),
       ]),
       _Branch(Icons.local_florist_rounded, 0xFF6A3FA0, 'صحيح الآداب الإسلامية', [
+        _Leaf(Icons.touch_app_rounded, 0xFF6A3FA0, 'النسخة التفاعلية المشكّلة', (h) => _go(h, adabInteractive)),
         _Leaf(Icons.list_alt_rounded, 0xFF6A3FA0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '27'))),
       ]),
       // طلب الشيخ وحيد (١ يناير ٢٠٢٧): النسخة التفاعلية بأدلتها مكان الكتاب العادي

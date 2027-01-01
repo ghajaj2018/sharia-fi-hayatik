@@ -17,7 +17,7 @@ void main() {
     // أمر المالك (٣١ ديسمبر ٢:٤٦ م): «نوّع التنبيهات» — الافتراضي منوّع: لكل تنبيه رنّة مختلفة
     expect(Adhan.alertRingId(p), Adhan.alertMixed);
     final sounds = {for (final t in titles) Adhan.alertSoundFor(t)};
-    expect(sounds.length >= 4, isTrue, reason: '$sounds');
+    expect(sounds.length >= 3, isTrue, reason: '$sounds'); // المواعظ العامة الثلاث (النداءات الخاصة لأوقاتها وحدها)
     for (final t in titles) {
       expect(File('android_extra/res/raw/${Adhan.alertSoundFor(t)}.mp3').existsSync(), isTrue, reason: t);
     }

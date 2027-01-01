@@ -131,4 +131,6 @@ class _InteractiveBookScreenState extends State<InteractiveBookScreen> {
   }
 }
 
+// طلب الشيخ وحيد (١ يناير ٢٠٢٧ ٤:٣٦ م): النسخة التفاعلية المشكّلة من «صحيح الآداب الإسلامية»
+const adabInteractive = InteractiveBookScreen(id: '27', title: 'صحيح الآداب الإسلامية', asset: 'assets/books/interactive/adab.html');
 const bidayaInteractive = InteractiveBookScreen(id: '01', title: 'بداية المتفقه', asset: 'assets/books/interactive/bidaya.html');

@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                     // الأيقونات الرئيسية الأربع بأمر الشيخ وحيد بالي
                     _It(Icons.menu_book_rounded, 0xFF0E7A45, s.ar ? 'القرآن الكريم' : s.t('secQ'), () => go(context, const SurahIndexScreen()), sub: s.ar ? 'تفسير – تطبيق' : null, art: 'assets/art/isl_quran.png'),
                     _It(Icons.auto_stories_rounded, 0xFF8A5A14, s.ar ? 'الأحاديث النبوية' : s.t('secS'), () => go(context, const BooksScreen()), sub: s.ar ? 'شرح – تطبيق' : null, art: 'assets/art/isl_hadith.png'),
-                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, const BookIndexScreen(id: '27')), sub: s.ar ? 'فهرس الكتاب' : null, art: 'assets/art/isl_adab.png'),
+                    _It(Icons.local_florist_rounded, 0xFF6A3FA0, s.ar ? 'صحيح الآداب الإسلامية' : 'Islamic etiquette', () => go(context, adabInteractive), sub: s.ar ? 'نسخة تفاعلية' : null, art: 'assets/art/isl_adab.png'),
                     _It(Icons.balance_rounded, 0xFF1565C0, s.ar ? 'بداية المتفقه' : 'Bidayat al-Mutafaqqih', () => go(context, bidayaInteractive), sub: s.ar ? 'نسخة تفاعلية' : null, art: 'assets/art/isl_bidaya.png'),
                   ]),
                   const SizedBox(height: 10),
