@@ -460,5 +460,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧٦:</b> أُلغي النداء الآلي نهائياً (حتى المواعيد المحفوظة من الإصدارات السابقة لا تُنطق) وأُزيلت نافذة اختيار الناطق؛ شريط التمرير بشكل جديد فاتح وأصغر (إيقاف، تشغيل، إخفاء المؤشر بأيقونة العين، وشريط سرعة يُسحب بين «أبطأ» و«أسرع»)؛ في «مواقيت الصلاة» تُلمس أي صلاة أو الشروق فتُفتح منبّهاتها: قبلها بساعة وبنصف ساعة وبربع ساعة، وعندها، وبعدها بمدة يختارها المستخدم، ولكل صلاة رنّتها من رنّات الشيخ؛ إجابات الذكاء (البحث الذكي، والشرح الإيماني والعلمي) فقرات ملوّنة بألوان دليل الشيخ الاثني عشر وخط كبير؛ تنويع رنّات الشيخ: لكل تنبيه ولكل صلاة رنّة مختلفة، وتتناوب رنّات الأذكار؛ ونسخة الكمبيوتر تشغّل التلاوة.",
   "en_order": "Owner: the automatic voice is still there in v75 — remove it; the Quran does not play on the computer; redesign the auto-scroll control (lighter, smaller, same auto-hide). Sheikh Waheed: tap any prayer to set its alarms (1 h, 30 min, 15 min before, at adhan, after a chosen time), a recording per prayer, several alarms per prayer; AI answers in colored paragraph backgrounds with a large clear font (his color guide). Owner: vary the Sheikh's alert sounds; then «publish 76».",
   "en_done": "<b>Published in v76:</b> text-to-speech removed completely (even for alarms saved by older versions) and the voice picker removed; new light, smaller auto-scroll bar; per-prayer alarms opened by tapping a prayer in Prayer Times (before 60/30/15 min, at adhan, after N min, ring per prayer); AI answers shown as colored paragraphs from the Sheikh's 12-color guide with a large font; varied Sheikh rings per alert and per prayer, rotating rings for dhikr; Quran recitation plays on the Windows version."
+ },
+ {
+  "date": [
+   1,
+   1
+  ],
+  "version": 77,
+  "ar_order": "«تنبيهات المسبحة الالكترونيه غير دقيقه في النبيه ٣٣ و١٠٠ و١٠٠٠ حسب ما يريد المستخدم»؛ ثم «انشر ٧٧».",
+  "ar_done": "<b>نُشر في الإصدار ٧٧:</b> تنبيهات المسبحة تتبع العدد الذي يختاره المستخدم بالضبط: تنبيه الإتمام عند العدد نفسه ثم عند كل مضاعف له (٣٣، ٦٦، ٩٩…)، ولا يرنّ تنبيه ٣٣ لمن اختار ١٠٠، ولمن اختار ١٠٠٠ تنبيه عند كل مئة، وفي العدّ المفتوح عند كل ٣٣ وكل ١٠٠؛ والأصوات تُحمَّل عند فتح المسبحة فتخرج مع الضغطة نفسها. واختبارات للأعداد ٣ و٧ و١٠ و٣٣ و٩٩ و١٠٠ و١٠٠٠ والعدّ المفتوح.",
+  "en_order": "Owner: the electronic tasbih alerts at 33, 100 and 1000 are not accurate to the count the user chooses; then «publish 77».",
+  "en_done": "<b>Published in v77:</b> tasbih alerts follow the user's chosen count exactly (completion at the count and each multiple; no 33-alert for a 100 target; every hundred for 1000; every 33 and 100 in open count); sounds preloaded so they play on the tap itself; tests for 3, 7, 10, 33, 99, 100, 1000 and open count."
  }
 ]

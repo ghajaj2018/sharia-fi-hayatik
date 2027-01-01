@@ -19,9 +19,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TR = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 TA = str.maketrans('0123456789', '٠١٢٣٤٥٦٧٨٩')
-MON = {'نوفمبر': 11, 'ديسمبر': 12}
-MON_AR = {11: 'نوفمبر', 12: 'ديسمبر'}
-MON_EN = {11: 'Nov', 12: 'Dec'}
+MON = {'نوفمبر': 11, 'ديسمبر': 12, 'يناير': 13, 'فبراير': 14, 'مارس': 15}
+# الأشهر بعد ديسمبر ٢٠٢٦ تُرقَّم ١٣ فما بعد (يناير ٢٠٢٧ = ١٣) ليبقى الترتيب صحيحاً
+MON_AR = {11: 'نوفمبر', 12: 'ديسمبر', 13: 'يناير', 14: 'فبراير', 15: 'مارس'}
+MON_EN = {11: 'Nov', 12: 'Dec', 13: 'Jan', 14: 'Feb', 15: 'Mar'}
+
+
+def nd(d):
+    """تاريخ [شهر، يوم] من ملفات JSON: الشهر أقل من ١١ يعني سنة ٢٠٢٧"""
+    return (d[0] + 12 if d[0] < 11 else d[0], d[1])
+
+
+def yr_ar(m):
+    return '٢٠٢٧' if m > 12 else '٢٠٢٦'
+
+
+def yr_en(m):
+    return '2027' if m > 12 else '2026'
 # الإصدار الجاري اختباره (لم يُنشر بعد)
 IN_TEST = set()
 MERGED = {62: 63, 52: 53}
@@ -39,12 +53,12 @@ def parse_orders():
     for ln in body.split('\n')[1:]:
         t = ln.translate(TR)
         if ln.startswith('### '):
-            m = re.search(r'(\d{1,2})\s*(نوفمبر|ديسمبر)', t)
+            m = re.search(r'(\d{1,2})\s*(نوفمبر|ديسمبر|يناير|فبراير|مارس)', t)
             if m:
                 cur = (MON[m.group(2)], int(m.group(1)))
             out.append([cur, 'h', ln[4:].strip()])
         elif ln.startswith('- '):
-            m = re.match(r'- \*\*(\d{1,2})\s*(نوفمبر|ديسمبر)', t)
+            m = re.match(r'- \*\*(\d{1,2})\s*(نوفمبر|ديسمبر|يناير|فبراير|مارس)', t)
             if m:
                 cur = (MON[m.group(2)], int(m.group(1)))
             out.append([cur, 'b', ln[2:].strip()])
@@ -63,8 +77,8 @@ def md(t):
 def main():
     orders = parse_orders()
     done = json.loads((ROOT / 'docs/record-done.json').read_text())
-    pub = {int(k): tuple(v) for k, v in json.loads((ROOT / 'docs/record-published.json').read_text()).items()}
-    days = sorted({o[0] for o in orders} | {tuple(d['date']) for d in done})
+    pub = {int(k): nd(v) for k, v in json.loads((ROOT / 'docs/record-published.json').read_text()).items()}
+    days = sorted({o[0] for o in orders} | {nd(d['date']) for d in done})
     by_day_pub = {}
     for v, d in pub.items():
         by_day_pub.setdefault(d, []).append(v)
@@ -91,7 +105,7 @@ def main():
     def first_day(v):
         if v in pub:
             return pub[v]
-        ds = [tuple(d['date']) for d in done if d['version'] == v]
+        ds = [nd(d['date']) for d in done if d['version'] == v]
         return min(ds) if ds else None
 
     o = ['''<!DOCTYPE html>
@@ -118,20 +132,20 @@ ul{margin:2px 0 6px;padding-inline-start:18px}li{margin:2px 0}
 ''']
     for v in versions:
         d = first_day(v)
-        ds = f'{ar(d[1])} {MON_AR[d[0]]} ٢٠٢٦' if d else '—'
+        ds = f'{ar(d[1])} {MON_AR[d[0]]} {yr_ar(d[0])}' if d else '—'
         o.append(f'<tr><td>الإصدار {ar(v)}</td><td>{ds}</td><td>{status_ar(v)}</td></tr>\n')
     o.append('</table>\n<h2>الأوامر والتنفيذ يوماً بيوم</h2>\n')
     for day in days:
         vs = sorted(by_day_pub.get(day, []))
         vt = ('  — نُشر فيه: ' + '، '.join(f'الإصدار {ar(v)}' for v in vs)) if vs else ''
-        o.append(f'<h3>{ar(day[1])} {MON_AR[day[0]]} ٢٠٢٦{vt}</h3>\n<div class="day">\n')
+        o.append(f'<h3>{ar(day[1])} {MON_AR[day[0]]} {yr_ar(day[0])}{vt}</h3>\n<div class="day">\n')
         items = [x for x in orders if x[0] == day]
         if items:
             o.append('<h4>أوامر المالك (بنصّها)</h4>\n<ul>\n')
             for _, kind, text in items:
                 o.append(f'<li>{"<b>" + md(text) + "</b>" if kind == "h" else md(text)}</li>\n')
             o.append('</ul>\n')
-        rows = [d for d in done if tuple(d['date']) == day]
+        rows = [d for d in done if nd(d['date']) == day]
         if rows:
             o.append('<h4>ما نُفّذ والاختبار</h4>\n<table><tr><th>الإصدار</th><th>ما نُفّذ والاختبار</th></tr>\n')
             for d in rows:
@@ -142,13 +156,13 @@ ul{margin:2px 0 6px;padding-inline-start:18px}li{margin:2px 0}
     o.append('<h2 class="en">In English — version index</h2>\n<table class="en" dir="ltr"><tr><th>Version</th><th>Date</th><th>Status</th></tr>\n')
     for v in versions:
         d = first_day(v)
-        ds = f'{d[1]} {MON_EN[d[0]]} 2026' if d else '—'
+        ds = f'{d[1]} {MON_EN[d[0]]} {yr_en(d[0])}' if d else '—'
         o.append(f'<tr><td>Version {v}</td><td>{ds}</td><td>{status_en(v)}</td></tr>\n')
     o.append('</table>\n<h2 class="en">In English — what was done, by date and version</h2>\n')
     o.append('<p class="note en">The owner’s orders are recorded word for word in Arabic above; this part translates what was done.</p>\n')
     o.append('<table class="en" dir="ltr"><tr><th>Date</th><th>Version</th><th>Order</th><th>What was done and testing</th></tr>\n')
     for d in done:
-        o.append(f'<tr><td>{d["date"][1]} {MON_EN[d["date"][0]]} 2026</td><td>{d["version"]}</td><td>{d["en_order"]}</td><td>{d["en_done"]}</td></tr>\n')
+        o.append(f'<tr><td>{d["date"][1]} {MON_EN[nd(d["date"])[0]]} {yr_en(nd(d["date"])[0])}</td><td>{d["version"]}</td><td>{d["en_order"]}</td><td>{d["en_done"]}</td></tr>\n')
     o.append('</table>\n</body></html>\n')
     (ROOT / 'docs/record.html').write_text(''.join(o))
     print('days', len(days), 'orders', len(orders), 'done', len(done))
