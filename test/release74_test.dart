@@ -7,7 +7,7 @@ void main() {
     expect(h.contains('googleapis'), isFalse, reason: 'الخطوط من التطبيق لا من الإنترنت');
     expect(h.contains("../../fonts/Amiri-Bold.ttf"), isTrue);
     expect(h.contains('id="toggleSidebar"'), isTrue, reason: 'زر الفهرس الجانبي');
-    expect(h.contains('أقسامُ المياهِ'), isTrue);
+    expect(h.replaceAll(RegExp('[\u064B-\u0652]'), '').contains('أقسام المياه'), isTrue);
     for (final f in ['Amiri-Bold.ttf', 'Cairo-Black.ttf', 'NotoNaskhArabic-Bold.ttf']) {
       expect(File('assets/fonts/$f').existsSync(), isTrue, reason: f);
     }

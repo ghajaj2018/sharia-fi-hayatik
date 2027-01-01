@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import 'book_index.dart';
 
 /// النسخة التفاعلية من كتب الشيخ وحيد — أمر الشيخ (٢٩ ديسمبر ٥:٣٣ ص):
 /// «اجعل بداية المتفقه فى نسخة تفاعلية والضوابط فى مربعات هندسية ملونة والخط كبير واضح...
@@ -72,12 +71,6 @@ class _DesktopBookState extends State<InteractiveBookScreen> {
                 icon: const Icon(Icons.open_in_new_rounded),
                 label: const Text('افتح النسخة التفاعلية في المتصفح'),
               ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookIndexScreen(id: widget.id))),
-                icon: const Icon(Icons.menu_book_rounded),
-                label: const Text('الكتاب المصوّر (صفحات المجلد)'),
-              ),
             ]),
           ),
         ),
@@ -127,13 +120,6 @@ class _InteractiveBookScreenState extends State<InteractiveBookScreen> {
             backgroundColor: const Color(0xFF072920),
             foregroundColor: Colors.white,
             title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-            actions: [
-              IconButton(
-                tooltip: 'الكتاب المصوّر (صفحات المجلد)',
-                icon: const Icon(Icons.menu_book_rounded),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookIndexScreen(id: widget.id))),
-              ),
-            ],
           ),
           body: Stack(children: [
             WebViewWidget(controller: _c),

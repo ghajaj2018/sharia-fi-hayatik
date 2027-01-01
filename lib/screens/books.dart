@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'interactive_book.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,7 +65,9 @@ class _WaheedBooksScreenState extends State<WaheedBooksScreen> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () async {
-                    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => BookReaderScreen(book: b)));
+                    // طلب الشيخ وحيد (١ يناير ٢٠٢٧ ١١:١٩ ص): «تم تحويل كتاب بداية المتفقه إلى كتاب تفاعلي مع ذكر الأدلة على كل نقطة…
+                    // أستأذنك تضعه مكان الكتاب العادي وتحذف العادي» — «بداية المتفقه» يفتح النسخة التفاعلية بأدلتها
+                    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => b.id == '01' ? bidayaInteractive : BookReaderScreen(book: b)));
                     _load();
                   },
                   child: ExcludeSemantics(

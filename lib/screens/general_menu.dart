@@ -100,10 +100,8 @@ List<_Branch> _branches(AppState s) => [
       _Branch(Icons.local_florist_rounded, 0xFF6A3FA0, 'صحيح الآداب الإسلامية', [
         _Leaf(Icons.list_alt_rounded, 0xFF6A3FA0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '27'))),
       ]),
-      _Branch(Icons.balance_rounded, 0xFF1565C0, 'بداية المتفقه', [
-        _Leaf(Icons.auto_stories_rounded, 0xFF1565C0, 'النسخة التفاعلية', (h) => _go(h, bidayaInteractive)),
-        _Leaf(Icons.list_alt_rounded, 0xFF1565C0, 'فهرس الكتاب', (h) => _go(h, const BookIndexScreen(id: '01'))),
-      ]),
+      // طلب الشيخ وحيد (١ يناير ٢٠٢٧): النسخة التفاعلية بأدلتها مكان الكتاب العادي
+      _Branch(Icons.balance_rounded, 0xFF1565C0, 'بداية المتفقه', const [], open: (h) => _go(h, bidayaInteractive)),
       _Branch(Icons.psychology_alt_rounded, 0xFFC9A227, 'البحث الذكي', const [], open: (h) => _go(h, const SmartSearchScreen())),
       _Branch(Icons.local_library_rounded, 0xFF1E7F4F, 'بحث في كتب التراث', const [], open: (h) => _go(h, const TurathSearchScreen())),
       _Branch(Icons.access_time_filled_rounded, 0xFF00897B, 'الصلاة', [

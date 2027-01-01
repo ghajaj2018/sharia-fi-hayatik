@@ -1,4 +1,5 @@
 // بلاغ المالك (٣١ ديسمبر ٧:٠٣ م): «تنبيهات المسبحة الالكترونية غير دقيقة في التنبيه ٣٣ و١٠٠ و١٠٠٠ حسب ما يريد المستخدم»
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/screens/tasbih.dart';
 
@@ -33,5 +34,14 @@ void main() {
     expect(ends(10, 20), [10, 20]);
     expect(m33(99, 99), [33, 66]);
     expect(ends(99, 99), [99]);
+  });
+  test('طلب الشيخ وحيد ١ يناير ٢٠٢٧: «أدلة بداية المتفقه» التفاعلية مكان الكتاب العادي', () {
+    final h = File('assets/books/interactive/bidaya.html').readAsStringSync();
+    expect(h.contains('أدلة بداية المتفقه'), isTrue);
+    expect(h.contains('googleapis'), isFalse);
+    expect(File('lib/screens/books.dart').readAsStringSync().contains("b.id == '01' ? bidayaInteractive"), isTrue);
+    final menu = File('lib/screens/general_menu.dart').readAsStringSync();
+    expect(menu.contains("BookIndexScreen(id: '01')"), isFalse);
+    expect(File('lib/screens/interactive_book.dart').readAsStringSync().contains('الكتاب المصوّر'), isFalse);
   });
 }
