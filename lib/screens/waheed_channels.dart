@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets.dart';
 import 'waheed_audio.dart';
 
-/// قنوات الشيخ وحيد بالي الرسمية — أرسلها الشيخ بنفسه (أمر المالك ٢٦ ديسمبر ٧:١٠ ص، والموافقة على الصورة ٧:٥٦ ص).
+/// قنوات الشيخ وحيد بالي الرسمية (أمر المالك ٢٦ ديسمبر ٧:١٠ ص، والموافقة على الصورة ٧:٥٦ ص).
 /// «جوجل بلس» لم يُضف لأن جوجل أغلقته نهائياً سنة ٢٠١٩.
 const waheedChannels = <(String, String, IconData, int)>[
   ('يوتيوب', 'https://www.youtube.com/c/wahidbaly', Icons.smart_display_rounded, 0xFFD32F2F),
@@ -16,7 +16,7 @@ const waheedChannels = <(String, String, IconData, int)>[
   ('تويتر (إكس)', 'https://twitter.com/wahidbaly', Icons.alternate_email_rounded, 0xFF111111),
   ('انستجرام', 'https://www.instagram.com/wahidbaly', Icons.camera_alt_rounded, 0xFFC2185B),
   ('ساوند كلاود', 'https://m.soundcloud.com/wahidbaly', Icons.cloud_rounded, 0xFFEF6C00),
-  // أمر المالك (١ يناير ٢٠٢٧ ١٠:١٦ م، بملاحظات ابن الشيخ وحيد): حُذف «البث المباشر» و«اسأل الشيخ (ask.fm)»
+  // أمر المالك (١ يناير ٢٠٢٧ ١٠:١٦ م، بملاحظات ابن الشيخ وحيد): حُذف «البث المباشر» و«اسأل الشيخ»
 ];
 
 class WaheedChannelsScreen extends StatelessWidget {
