@@ -503,6 +503,54 @@ void main() {
       }
     });
 
+    // ===== صور الملاحظات (طلب المالك ١ يناير ٢٠٢٧ ١٠:٥٠ م: «اعطني صورة هذه الستة اشياء في التطبيق») =====
+    Future<void> toBottom([int n = 8]) async {
+      final sc = find.byType(Scrollable);
+      if (sc.evaluate().isEmpty) return;
+      for (var k = 0; k < n; k++) {
+        await t.drag(sc.first, const Offset(0, -500), warnIfMissed: false);
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      await settle(1200);
+    }
+    await step('صور الملاحظات', () async {
+      await home();
+      if (await tap('الأحاديث النبوية')) {
+        await settle(3000);
+        final f = find.byType(TextField);
+        if (f.evaluate().isNotEmpty) {
+          await t.enterText(f.first, 'الكلمة الطيبة صدقة');
+          await t.testTextInput.receiveAction(TextInputAction.search);
+          await settle(15000);
+          await shot('note-hadith-search');
+          for (var k = 0; k < 10 && !has('يُضافان قريباً'); k++) {
+            final sc = find.byType(Scrollable);
+            if (sc.evaluate().isEmpty) break;
+            await t.drag(sc.first, const Offset(0, -450), warnIfMissed: false);
+            await settle(700);
+          }
+          await shot('note-2-soon');
+          _say(has('يُضافان قريباً') ? 'صورة الملاحظة ٢ «يُضافان قريباً» ✓' : 'الملاحظة ٢ لم تظهر في نتائج البحث (تُراجع بالصورة)');
+          await t.enterText(f.first, '');
+          await settle(1500);
+        }
+        if (await tap('عمر بن الخطاب')) {
+          await settle(3000);
+          await toBottom();
+          await shot('note-1-sample');
+          _say(has('محتوى تجريبي للعرض') ? 'صورة الملاحظة ١ «محتوى تجريبي للعرض» ✓' : 'الملاحظة ١ لم تظهر في صفحة الحديث (تُراجع بالصورة)');
+        }
+      }
+      await home();
+      if (await tap('المزيد', exact: true)) {
+        if (await tap('التحميل دون إنترنت')) {
+          await settle(3000);
+          await shot('note-6-downloads');
+          _say(has('التحميل متاح في تطبيق الهاتف') ? 'صورة الملاحظة ٦ «التحميل متاح في تطبيق الهاتف» ✓' : 'الملاحظة ٦ لم تظهر (تُراجع بالصورة)');
+        }
+      }
+    });
+
     // ===== التقرير =====
     await home();
     await shot('home-end');
