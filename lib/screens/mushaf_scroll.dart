@@ -369,7 +369,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           Expanded(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               ExcludeSemantics(
-                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 12) // خط التعريف سميك أسود (أمر المالك ١ يناير ٢٠٢٧ ٢:٥٣ م)),
+                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 12)), // خط التعريف سميك أسود (أمر المالك ١ يناير ٢٠٢٧ ٢:٥٣ م)
                               ),
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
