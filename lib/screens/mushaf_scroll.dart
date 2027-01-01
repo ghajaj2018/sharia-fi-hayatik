@@ -363,8 +363,9 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           }),
                         ]),
                         const SizedBox(height: 2),
+                        // أمر المالك (١ يناير ٢٠٢٧ ٢:٥٠ م): «أسرع» مع + على اليمين و«أبطأ» مع − على اليسار، والدوائر واضحة مثل «تشغيل»
                         Row(children: [
-                          _small(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
+                          _small(Icons.add_rounded, 'أسرع', () => _setSpeed(_speed + 1)),
                           Expanded(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               ExcludeSemantics(
@@ -379,7 +380,10 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                                   thumbColor: const Color(0xFF2B6C9E),
                                   overlayShape: SliderComponentShape.noOverlay,
                                 ),
-                                child: Slider(
+                                child: Directionality(
+                                  // الأبطأ يساراً والأسرع يميناً، مثل الزرّين
+                                  textDirection: TextDirection.ltr,
+                                  child: Slider(
                                   key: const Key('scrollSpeed'),
                                   min: 1,
                                   max: 15,
@@ -388,10 +392,11 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                                   semanticFormatterCallback: (v) => 'السرعة ${v.round()}',
                                   onChanged: (v) => _setSpeed(v.round()),
                                 ),
+                                ),
                               ),
                             ]),
                           ),
-                          _small(Icons.add_rounded, 'أسرع', () => _setSpeed(_speed + 1)),
+                          _small(Icons.remove_rounded, 'أبطأ', () => _setSpeed(_speed - 1)),
                         ]),
                       ]),
                     ),
@@ -408,9 +413,9 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
 
   Widget _small(IconData i, String tip, VoidCallback f) => Column(mainAxisSize: MainAxisSize.min, children: [
         Material(
-          color: const Color(0xFFDCEAF6),
+          color: const Color(0xFF4A86B8),
           shape: const CircleBorder(),
-          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(i, color: const Color(0xFF0E3B5C), size: 18)),
+          child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(i, color: Colors.white, size: 20)),
         ),
         ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
       ]);
@@ -420,14 +425,14 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Material(
-            color: big ? const Color(0xFF2B6C9E) : const Color(0xFFDCEAF6),
+            color: big ? const Color(0xFF2B6C9E) : const Color(0xFF4A86B8),
             shape: const CircleBorder(),
             child: IconButton(
               tooltip: tip,
               onPressed: f,
               padding: EdgeInsets.zero,
               constraints: BoxConstraints.tightFor(width: big ? 46 : 34, height: big ? 46 : 34),
-              icon: Icon(i, color: big ? Colors.white : const Color(0xFF0E3B5C), size: big ? 28 : 19),
+              icon: Icon(i, color: Colors.white, size: big ? 28 : 20),
             ),
           ),
           ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
