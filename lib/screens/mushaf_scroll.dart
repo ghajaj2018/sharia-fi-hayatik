@@ -369,7 +369,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
                           Expanded(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               ExcludeSemantics(
-                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Color(0xFF0E3B5C), fontWeight: FontWeight.w800, fontSize: 11)),
+                                child: Text('السرعة ${digits(_speed, true)}', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 12) // خط التعريف سميك أسود (أمر المالك ١ يناير ٢٠٢٧ ٢:٥٣ م)),
                               ),
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
@@ -417,7 +417,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
           shape: const CircleBorder(),
           child: IconButton(tooltip: tip, onPressed: f, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(i, color: Colors.white, size: 20)),
         ),
-        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
+        ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900))),
       ]);
 
   // أمر المالك (الصورة المعتمدة ٢٥ ديسمبر): تحت كل زر اسمه
@@ -435,7 +435,7 @@ class _MushafAutoScrollState extends State<MushafAutoScrollScreen> with SingleTi
               icon: Icon(i, color: Colors.white, size: big ? 28 : 20),
             ),
           ),
-          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Color(0xFF0E3B5C), fontSize: 9.5, fontWeight: FontWeight.w700))),
+          ExcludeSemantics(child: Text(tip, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900))),
         ]),
       );
 }
