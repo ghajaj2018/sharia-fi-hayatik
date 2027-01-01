@@ -1,0 +1,65 @@
+# نسخة الماك (أمر المالك ١ يناير ٢٠٢٧ ٦:٥٨ م، بطلب ابن الشيخ وحيد): تُبنى على خادم ماك وتُرفع إلى «mac-preview»
+name: build-mac
+on:
+  push:
+    branches: [mac]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: إنشاء ملفات المنصة
+        run: flutter create . --org org.waqf --project-name sharia_fi_hayatik --platforms=macos
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons -f icons-macos.yaml
+      # إذن الإنترنت والموقع داخل صندوق الحماية في الماك، واسم التطبيق بالعربية، وأقل نظام ماك مدعوم ١١
+      - name: الأذونات والاسم
+        run: |
+          for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.network.client bool true" "$f" || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.personal-information.location bool true" "$f" || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.files.downloads.read-write bool true" "$f" || true
+          done
+          P=macos/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string الشريعة في حياتك" $P || /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName الشريعة في حياتك" $P
+          /usr/libexec/PlistBuddy -c "Add :NSLocationUsageDescription string لحساب أوقات الصلاة واتجاه القبلة" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string لحساب أوقات الصلاة واتجاه القبلة" $P || true
+          sed -i '' 's/MACOSX_DEPLOYMENT_TARGET = 10\.[0-9]*;/MACOSX_DEPLOYMENT_TARGET = 11.0;/g' macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/^platform :osx, .*/platform :osx, '11.0'/" macos/Podfile
+          grep -n "platform :osx" macos/Podfile
+      # ملاحظة ابن الشيخ وحيد (١ يناير ٢٠٢٧): زر «رجوع» أعلى الصفحة لا يستجيب — شريط عنوان الماك الشفاف كان فوق رأس الصفحة فيأخذ الضغطة؛
+      # فصار للنافذة شريط عنوان مستقل باسم التطبيق، والمحتوى كله تحته
+      - name: شريط عنوان مستقل للنافذة
+        run: |
+          F=macos/Runner/MainFlutterWindow.swift
+          perl -0pi -e 's/(RegisterGeneratedPlugins\(registry: flutterViewController\)\n)/$1    self.styleMask.remove(.fullSizeContentView)\n    self.titlebarAppearsTransparent = false\n    self.titleVisibility = .visible\n    self.title = "الشريعة في حياتك"\n    self.minSize = NSSize(width: 420, height: 600)\n/' $F
+          cat $F
+          grep -q "fullSizeContentView" $F
+      - run: flutter build macos --release
+      - name: ملف التثبيت (dmg)
+        run: |
+          v=$(tr -d '[:space:]' < release.txt)
+          mkdir -p dmg dist
+          cp -R build/macos/Build/Products/Release/sharia_fi_hayatik.app "dmg/الشريعة في حياتك.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "الشريعة في حياتك" -srcfolder dmg -ov -format UDZO dist/sharia-fi-hayatik-mac.dmg
+          ls -la dist
+      # فحص تشغيل: فتح التطبيق ٤٠ ثانية والتأكد أنه لم يتوقف، مع صورة للشاشة
+      - name: فحص تشغيل نسخة الماك
+        run: |
+          open "dmg/الشريعة في حياتك.app"; sleep 40
+          screencapture -x dist/mac-home.png || true
+          pgrep -f sharia_fi_hayatik && echo "التطبيق يعمل على الماك بعد ٤٠ ثانية ✓" || { echo "التطبيق توقف على الماك ✗"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sharia-fi-hayatik-mac, path: dist/ }
+      - name: الرفع إلى «mac-preview»
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view mac-preview >/dev/null 2>&1 || gh release create mac-preview --prerelease --title "نسخة الماك للتجربة" --notes "نسخة الماك للتجربة قبل النشر"
+          gh release upload mac-preview dist/sharia-fi-hayatik-mac.dmg --clobber
