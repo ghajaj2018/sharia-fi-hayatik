@@ -207,7 +207,8 @@ class Adhan {
     if (title == qiyamTitle) return 'adhan_say_qiyam';
     if (title == fridayTitle) return 'adhan_say_friday';
     for (final r in reminders) {
-      if (title == remTitle(r.$1, r.$2)) return 'adhan_say_${r.$1}';
+      // «الآن حان وقت الحفظ» بصوت الشيخ في تسجيل لم يصل بعد: حتى يصل تُسمع الرنّة لا تسجيل «التحفيظ»
+      if (title == remTitle(r.$1, r.$2)) return r.$1 == 'hifz' ? null : 'adhan_say_${r.$1}';
     }
     for (final d in dhikrChoices) {
       if (title == d.$2) return 'adhan_say_dk_${d.$1}';
@@ -481,10 +482,11 @@ class Adhan {
     ('wird', 'الورد اليومي', 'حان وقت وردك اليومي من القرآن الكريم، افتح المصحف على صفحتك الأخيرة.', false, 18 * 60),
     ('kahf', 'سورة الكهف', 'اليوم الجمعة: تذكير بقراءة سورة الكهف.', true, 11 * 60),
     ('mulk', 'سورة الملك', 'تذكير بقراءة سورة الملك قبل النوم.', false, 22 * 60),
-    ('hifz', 'التحفيظ', 'حان وقت جلسة التحفيظ: افتح «التحفيظ» وراجع آياتك.', false, 15 * 60),
+    ('hifz', 'الحفظ', 'حان وقت الحفظ: افتح «التحفيظ» وراجع آياتك.', false, 15 * 60),
   ];
   /// عنوان التذكير في الإشعار: «الآن حان وقت…» (أمر الشيخ وحيد ٢٥ ديسمبر)
-  static String remTitle(String k, String label) => 'الآن حان وقت ${const {'kahf': 'قراءة سورة الكهف', 'mulk': 'قراءة سورة الملك'}[k] ?? label}';
+  // طلب الشيخ وحيد (١ يناير ٢٠٢٧): «حان وقت الحفظ» بدل «حان وقت التحفيظ»
+  static String remTitle(String k, String label) => 'الآن حان وقت ${const {'kahf': 'قراءة سورة الكهف', 'mulk': 'قراءة سورة الملك', 'hifz': 'الحفظ'}[k] ?? label}';
   static bool remOn(SharedPreferences p, String k) => p.getBool('rem_${k}_on') ?? false;
   static int remMinute(SharedPreferences p, String k) => p.getInt('rem_${k}_min') ?? reminders.firstWhere((r) => r.$1 == k).$5;
   static const _remDetails = NotificationDetails(

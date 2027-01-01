@@ -54,6 +54,8 @@ void main() {
       for (final d in Adhan.dhikrChoices) d.$2,
     ];
     expect(titles.length, 26);
+    expect(Adhan.remTitle('hifz', 'الحفظ'), 'الآن حان وقت الحفظ');
+    titles.remove(Adhan.remTitle('hifz', 'الحفظ')); // تسجيل «حان وقت الحفظ» لم يصل بعد
     for (final t in titles) {
       final c = Adhan.clipFor(t);
       expect(c, isNotNull, reason: t);
