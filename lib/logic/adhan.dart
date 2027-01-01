@@ -661,7 +661,9 @@ class Adhan {
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
     final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_|palarm_)').hasMatch(k)).toList()..sort();
-    final sig = jsonEncode(["v2-native", today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
+    // بلاغ المالك (١ يناير ٢٠٢٧ ١٠:٠٢ م): سُمع نداء الفجر في غير وقته بعد التحديث — كانت تنبيهات الإصدار السابق
+    // تبقى مرتَّبة يومَ التحديث لأن التوقيع لا يتغيّر؛ فصار رقم البناء جزءاً من التوقيع ليُعاد الترتيب بقواعد الإصدار الجديد فور فتحه
+    final sig = jsonEncode(["v2-native", const String.fromEnvironment('APP_BUILD', defaultValue: 'dev'), today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
     if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
       await NativeBridge.updateWidget(place);
