@@ -1,0 +1,4 @@
+01-01 12:17:22.803 14664 14664 I flutter : BUKHARI: downloaded 1 (28785 bytes)
+01-01 12:17:22.809 14664 14664 I flutter : BUKHARI: parsed 1 (8 units)
+01-01 12:17:22.852 14664 14664 I flutter : BUKHARI: saved 1
+01-01 12:17:31.911 25031 25031 E AndroidRuntime: FATAL EXCEPTION: main
