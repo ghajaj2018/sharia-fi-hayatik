@@ -467,9 +467,9 @@
    1
   ],
   "version": 77,
-  "ar_order": "«تنبيهات المسبحة الالكترونيه غير دقيقه في النبيه ٣٣ و١٠٠ و١٠٠٠ حسب ما يريد المستخدم»؛ ثم «انشر ٧٧».",
-  "ar_done": "<b>نُشر في الإصدار ٧٧:</b> تنبيهات المسبحة تتبع العدد الذي يختاره المستخدم بالضبط: تنبيه الإتمام عند العدد نفسه ثم عند كل مضاعف له (٣٣، ٦٦، ٩٩…)، ولا يرنّ تنبيه ٣٣ لمن اختار ١٠٠، ولمن اختار ١٠٠٠ تنبيه عند كل مئة، وفي العدّ المفتوح عند كل ٣٣ وكل ١٠٠؛ والأصوات تُحمَّل عند فتح المسبحة فتخرج مع الضغطة نفسها. واختبارات للأعداد ٣ و٧ و١٠ و٣٣ و٩٩ و١٠٠ و١٠٠٠ والعدّ المفتوح.",
-  "en_order": "Owner: the electronic tasbih alerts at 33, 100 and 1000 are not accurate to the count the user chooses; then «publish 77».",
-  "en_done": "<b>Published in v77:</b> tasbih alerts follow the user's chosen count exactly (completion at the count and each multiple; no 33-alert for a 100 target; every hundred for 1000; every 33 and 100 in open count); sounds preloaded so they play on the tap itself; tests for 3, 7, 10, 33, 99, 100, 1000 and open count."
+  "ar_order": "«تنبيهات المسبحة الالكترونيه غير دقيقه في النبيه ٣٣ و١٠٠ و١٠٠٠ حسب ما يريد المستخدم»؛ ثم «انشر ٧٧»؛ وطلب الشيخ وحيد: «باقي ربع ساعه على صلاة كذا افضل من اقترب موعد الصلاة»، واختار المالك إدخاله في الإصدار ٧٧.",
+  "ar_done": "<b>نُشر في الإصدار ٧٧:</b> تنبيهات المسبحة تتبع العدد الذي يختاره المستخدم بالضبط: تنبيه الإتمام عند العدد نفسه ثم عند كل مضاعف له (٣٣، ٦٦، ٩٩…)، ولا يرنّ تنبيه ٣٣ لمن اختار ١٠٠، ولمن اختار ١٠٠٠ تنبيه عند كل مئة، وفي العدّ المفتوح عند كل ٣٣ وكل ١٠٠؛ والأصوات تُحمَّل عند فتح المسبحة فتخرج مع الضغطة نفسها. واختبارات للأعداد ٣ و٧ و١٠ و٣٣ و٩٩ و١٠٠ و١٠٠٠ والعدّ المفتوح. وتنبيه ما قبل الأذان صار «باقي ربع ساعة على صلاة …» (أو نصف ساعة أو ساعة أو دقائق) برنّة الشيخ لتلك الصلاة بدل «اقترب موعد الصلاة».",
+  "en_order": "Owner: the electronic tasbih alerts at 33, 100 and 1000 are not accurate to the count the user chooses; then «publish 77»; Sheikh Waheed: «a quarter of an hour left until X prayer» is better than «prayer time is near» — owner chose to add it to v77.",
+  "en_done": "<b>Published in v77:</b> tasbih alerts follow the user's chosen count exactly (completion at the count and each multiple; no 33-alert for a 100 target; every hundred for 1000; every 33 and 100 in open count); sounds preloaded so they play on the tap itself; tests for 3, 7, 10, 33, 99, 100, 1000 and open count. The pre-adhan alert now reads «a quarter of an hour (half an hour, an hour, N minutes) left until X prayer», with the Sheikh ring for that prayer instead of the «prayer time is near» recording."
  }
 ]
