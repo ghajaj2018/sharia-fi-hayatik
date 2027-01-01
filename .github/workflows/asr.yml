@@ -1,0 +1,20 @@
+name: asr
+on:
+  push:
+    branches: [asr-tmp]
+permissions:
+  contents: write
+jobs:
+  asr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install faster-whisper
+      - run: python3 tools/asr/asr.py tools/asr/sheikh_alerts.mp3 tools/asr/asr.json
+      - run: |
+          git config user.name asr-bot; git config user.email asr-bot@users.noreply.github.com
+          git checkout -b asr-out
+          git add tools/asr/asr.json
+          git commit -m "تفريغ تسجيل التنبيهات"
+          git push -f origin asr-out
