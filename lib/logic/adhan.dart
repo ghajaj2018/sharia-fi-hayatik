@@ -134,7 +134,7 @@ class Adhan {
   static Muezzin prayerAlarmRing(SharedPreferences p, String k) => waheedRings.firstWhere((m) => m.id == prayerAlarmRingId(p, k));
   static String prayerName(String k) => k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}';
   static String alarmTitle(String k, int o) => o < 0
-      ? 'بقي ${_mins(-o)} على ${k == 'sunrise' ? 'الشروق' : 'أذان ${prayerAr[k]}'}'
+      ? preTitle(-o, k)
       : o == 0
           ? 'الآن حان وقت ${k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}'}'
           : 'مضى ${_mins(o)} على ${k == 'sunrise' ? 'الشروق' : 'أذان ${prayerAr[k]}'}';
@@ -717,14 +717,15 @@ class Adhan {
         if (preOn(p) && before.isAfter(now.add(const Duration(seconds: 30)))) {
           await _plugin.zonedSchedule(
             _preBase + id,
-            'بقي ${_mins(pre)} على أذان ${prayerAr[k]}',
+            preTitle(pre, k),
             'استعدّ للصلاة: توضّأ وتهيّأ – حسب توقيت ${place.name}',
             tz.TZDateTime.from(before, tz.UTC),
             _preDetails,
             androidScheduleMode: mode,
           );
-          // أمر المالك (٢٩ ديسمبر ١٠:٥١ م): «هذا صوتي… نزل هذا الصوت» — التنبيه قبل الأذان بتسجيله «اقترب موعد الصلاة»
-          _soundAt(before, 'بقي ${_mins(pre)} على أذان ${prayerAr[k]}', ownerPre);
+          // أمر الشيخ وحيد (١ يناير ٢٠٢٧ ٥:٢٨ ص): «باقي ربع ساعة على صلاة كذا أفضل من اقترب موعد الصلاة» —
+          // نص التنبيه بعدد الدقائق واسم الصلاة، ورنّة الشيخ لهذه الصلاة بدل تسجيل «اقترب موعد الصلاة»
+          _soundAt(before, preTitle(pre, k), prayerAlarmRing(p, k).sound);
         }
       }
     }
@@ -748,6 +749,11 @@ class Adhan {
     await p.setInt('sched_pending', ((await _plugin.pendingNotificationRequests()).length - 12).clamp(0, 1 << 30));
     return n;
   }
+
+  /// «ربع ساعة» و«نصف ساعة» و«ساعة» بدل الأرقام حيث يصلح (أمر الشيخ وحيد ١ يناير ٢٠٢٧)
+  static String span(int m) => m == 15 ? 'ربع ساعة' : m == 30 ? 'نصف ساعة' : m == 45 ? 'ثلاثة أرباع ساعة' : m == 60 ? 'ساعة' : _mins(m);
+  /// «باقي ربع ساعة على صلاة الظهر»
+  static String preTitle(int m, String k) => 'باقي ${span(m)} على ${k == 'sunrise' ? 'الشروق' : 'صلاة ${prayerAr[k]}'}';
 
   static String _mins(int m) => m == 1
       ? 'دقيقة'

@@ -52,4 +52,11 @@ void main() {
     };
     expect(colors.length, 3);
   });
+  test('أمر الشيخ وحيد ١ يناير ٢٠٢٧: «باقي ربع ساعة على صلاة كذا»', () {
+    expect(Adhan.preTitle(15, 'dhuhr'), 'باقي ربع ساعة على صلاة الظهر');
+    expect(Adhan.preTitle(30, 'fajr'), 'باقي نصف ساعة على صلاة الفجر');
+    expect(Adhan.preTitle(60, 'isha'), 'باقي ساعة على صلاة العشاء');
+    expect(Adhan.preTitle(15, 'sunrise'), 'باقي ربع ساعة على الشروق');
+    expect(Adhan.alarmTitle('asr', -15), 'باقي ربع ساعة على صلاة العصر');
+  });
 }
