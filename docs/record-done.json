@@ -482,5 +482,16 @@
   "ar_done": "<b>نُشر في الإصدار ٧٨:</b> «أدلة بداية المتفقه» النسخة التفاعلية الجديدة بأدلتها مكان الكتاب العادي (في الرئيسية والقائمة ومكتبة كتب الشيخ)، وفيها الفهرس والبحث وتكبير الخط والقراءة الليلية؛ وتنبيهات بصوت الشيخ وحيد: «الآن حان وقت صلاة …» قبل الأذان، و«بقي ربع ساعة على صلاة …»، والشروق والضحى وقيام الليل وآخر ساعة الجمعة والورد والكهف والملك، والأذكار الثمانية؛ وتنبيه التحفيظ صار «الآن حان وقت الحفظ».",
   "en_order": "Sheikh Waheed: replace the regular «Bidayat al-Mutafaqqih» with his new interactive edition with evidence for every point; owner: use the Sheikh's own recorded alert phrases; the memorization alert should say «time for hifz»; choose the best takes; then «approved, publish it».",
   "en_done": "<b>Published in v78:</b> the new interactive «Adillat Bidayat al-Mutafaqqih» replaces the regular book everywhere (index, search, font size, night reading); alerts in Sheikh Waheed's own voice (prayer times before the adhan, a quarter hour before each prayer, sunrise, Duha, night prayer, Friday last hour, wird, Kahf, Mulk, and the eight dhikr phrases); the memorization alert reads «time for hifz»."
+ },
+ {
+  "date": [
+   1,
+   1
+  ],
+  "version": 79,
+  "ar_order": "«ضع كل شئ كما قال في التسجيل الصوتي»؛ «اريد ايقونة التمرير اسرع مع + يكون على اليمين وأبطأ مع - على اليسار، وتوضيح الدوائر مثل دائرة تشغيل»؛ «اريد خط التعريف يكون سميك أسود»؛ ثم «انشر ٧٩».",
+  "ar_done": "<b>نُشر في الإصدار ٧٩:</b> تنبيه الشروق بصوت الشيخ «الآن حان وقت الشروق… أشرقت الشمس»؛ وخمسة أذكار جديدة بصوته في تذكير الأذكار (سبحان الله والحمد لله ولا إله إلا الله والله أكبر، رب اغفر لي وتب علي…، اللهم إني ظلمت نفسي…، اللهم عليك توكلت، يا حي يا قيوم…) ونصها كما قاله؛ وشريط التمرير: «أسرع +» يميناً و«أبطأ −» يساراً وشريط السرعة يزيد نحو اليمين، ودوائر زرقاء ممتلئة واضحة، وخط التعريف أسود سميك.",
+  "en_order": "Owner: put everything exactly as the Sheikh said in the recording; auto-scroll control: faster (+) on the right, slower (−) on the left, clearer circles like Play; bold black labels; then «publish 79».",
+  "en_done": "<b>Published in v79:</b> sunrise alert in the Sheikh's voice («now is sunrise… the sun has risen»); five more dhikr phrases in his voice with text as he said them; auto-scroll control with faster on the right and slower on the left, solid blue circles and bold black labels."
  }
 ]
