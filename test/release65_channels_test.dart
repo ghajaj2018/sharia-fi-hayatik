@@ -12,12 +12,14 @@ void main() {
       'https://twitter.com/wahidbaly',
       'https://www.instagram.com/wahidbaly',
       'https://m.soundcloud.com/wahidbaly',
-      'https://mixlr.com/wahidbaly',
-      'https://ask.fm/waheedbaly',
     ]) {
       expect(c.contains(u), isTrue, reason: u);
     }
     expect(c.contains('plus.google.com'), isFalse);
+    // أمر المالك (١ يناير ٢٠٢٧ ١٠:١٦ م): حُذف البث المباشر واسأل الشيخ وسطر «أرسلها الشيخ بنفسه»
+    for (final x in ['mixlr.com', 'ask.fm', 'أرسلها الشيخ بنفسه']) {
+      expect(c.contains(x), isFalse, reason: x);
+    }
     expect(File('lib/screens/books.dart').readAsStringSync().contains('WaheedChannelsButton()'), isTrue);
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('WaheedChannelsScreen()'), isTrue);
   });

@@ -774,7 +774,7 @@ class _WaheedChannelsCard extends StatelessWidget {
                     const FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text('الموقع الرسمي • يوتيوب • فيسبوك • تيليجرام • البث المباشر', maxLines: 1, style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
+                      child: Text('الموقع الرسمي • يوتيوب • فيسبوك • تيليجرام • ساوند كلاود', maxLines: 1, style: TextStyle(color: Color(0xFFE8F3EA), fontSize: 12.5, height: 1.4)),
                     ),
                   ]),
                 ),

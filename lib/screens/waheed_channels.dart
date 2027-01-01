@@ -14,8 +14,7 @@ const waheedChannels = <(String, String, IconData, int)>[
   ('تويتر (إكس)', 'https://twitter.com/wahidbaly', Icons.alternate_email_rounded, 0xFF111111),
   ('انستجرام', 'https://www.instagram.com/wahidbaly', Icons.camera_alt_rounded, 0xFFC2185B),
   ('ساوند كلاود', 'https://m.soundcloud.com/wahidbaly', Icons.cloud_rounded, 0xFFEF6C00),
-  ('البث المباشر', 'https://mixlr.com/wahidbaly', Icons.podcasts_rounded, 0xFF2E7D32),
-  ('اسأل الشيخ (ask.fm)', 'https://ask.fm/waheedbaly', Icons.help_rounded, 0xFF00897B),
+  // أمر المالك (١ يناير ٢٠٢٧ ١٠:١٦ م، بملاحظات ابن الشيخ وحيد): حُذف «البث المباشر» و«اسأل الشيخ (ask.fm)»
 ];
 
 class WaheedChannelsScreen extends StatelessWidget {
@@ -24,7 +23,6 @@ class WaheedChannelsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppPage(
       title: 'قنوات الشيخ وحيد بالي الرسمية',
-      subtitle: 'أرسلها الشيخ بنفسه · تُفتح في تطبيقها',
       icon: Icons.podcasts_rounded,
       children: [
         // أمر المالك (٢٩ ديسمبر ١:٠٥ ص): صفحة «صوتيات الشيخ وحيد بالي» تُفتح من هنا
