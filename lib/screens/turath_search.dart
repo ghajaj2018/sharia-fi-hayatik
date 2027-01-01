@@ -100,10 +100,7 @@ class _TurathSearchScreenState extends State<TurathSearchScreen> {
             ],
             if (r != null && !_busy) ...[
               const SizedBox(height: 14),
-              // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: «في مرحلة تجريبية… يُفتح للجميع قريباً»
-              if (r.error == TurathSearch.closed)
-                const SizedBox.shrink()
-              else if (r.error != null)
+              if (r.error != null)
                 _Msg(r.error!)
               else if (r.hits.isEmpty)
                 _Msg('لم أجد في كتب التراث نصوصاً لـ«$_asked». جرّب كلمات أخرى.')

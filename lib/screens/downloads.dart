@@ -106,9 +106,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 : '${Flavor.nameAr}\n✓ المصحف (الصفحات والنص)\n✓ «التفسير الإيماني العملي للقرآن» كاملاً\n✓ الكتب الستة والبحث فيها\n✓ الأذكار والأدعية (النص)\n✓ أصوات المؤذنين الـ19 والأذان في وقته\n✓ مواقيت الصلاة والقبلة',
             style: const TextStyle(height: 1.9, fontWeight: FontWeight.w600)),
       ),
-      // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: «التحميل متاح في تطبيق الهاتف»
       if (!Downloads.supported)
-        const SizedBox.shrink()
+        const LabeledCard(label: 'ملاحظة', tone: Tone.gold, child: Text('التحميل متاح في تطبيق الهاتف.'))
       else ...[
         if (d.busy)
           LabeledCard(
