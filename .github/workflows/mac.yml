@@ -1,0 +1,52 @@
+# نسخة ماك (طلب سلمان ابن الشيخ وحيد بالي، ١ يناير ٢٠٢٧): بناء تجريبي مستقل على فرع mac-preview
+name: mac-preview
+on:
+  push:
+    branches: [mac-preview]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: إنشاء ملفات منصة ماك
+        run: flutter create . --org org.waqf --project-name sharia_fi_hayatik --platforms=macos
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons -f icons-macos.yaml
+      - name: اسم التطبيق بالعربية، والإنترنت والموقع، وأدنى إصدار ماك ١٠٫١٥
+        run: |
+          sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = الشريعة في حياتك/' macos/Runner/Configs/AppInfo.xcconfig
+          for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.network.client bool true" "$f" || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.personal-information.location bool true" "$f" || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.files.user-selected.read-write bool true" "$f" || true
+          done
+          /usr/libexec/PlistBuddy -c "Add :NSLocationUsageDescription string 'لحساب أوقات الصلاة واتجاه القبلة'" macos/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'لحساب أوقات الصلاة واتجاه القبلة'" macos/Runner/Info.plist || true
+          sed -i '' "s/^# *platform :osx.*/platform :osx, '10.15'/; s/^platform :osx.*/platform :osx, '10.15'/" macos/Podfile
+          sed -i '' 's/MACOSX_DEPLOYMENT_TARGET = 10\.[0-9]*;/MACOSX_DEPLOYMENT_TARGET = 10.15;/g' macos/Runner.xcodeproj/project.pbxproj
+          head -3 macos/Podfile; cat macos/Runner/Configs/AppInfo.xcconfig
+      - run: flutter build macos --release
+      - name: صنع ملف التثبيت DMG
+        run: |
+          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1); echo "$APP"
+          mkdir -p dmg dist && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "الشريعة في حياتك" -srcfolder dmg -ov -format UDZO dist/sharia-fi-hayatik-macos.dmg
+          ls -la dist
+      - name: تشغيل سريع للتأكد أنه يفتح
+        run: |
+          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
+          open "$APP"; sleep 25
+          pgrep -fl "Contents/MacOS" && echo "التطبيق يعمل ✓" || { echo "التطبيق لم يعمل ✗"; exit 1; }
+          screencapture -x dist/macos-home.png || true
+      - uses: actions/upload-artifact@v4
+        with: { name: sharia-fi-hayatik-macos, path: dist/ }
+      - name: رفع إلى صفحة نسخة الكمبيوتر
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view computer-preview -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create computer-preview -R "${{ github.repository }}" --prerelease --title "نسخة الكمبيوتر (تجريبية)" --notes "ملفات تثبيت الكمبيوتر"
+          gh release upload computer-preview dist/sharia-fi-hayatik-macos.dmg -R "${{ github.repository }}" --clobber
