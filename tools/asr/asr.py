@@ -2,7 +2,7 @@
 import json, subprocess, sys
 import numpy as np
 from faster_whisper import WhisperModel
-m = WhisperModel('medium', device='cpu', compute_type='int8')
+m = WhisperModel(sys.argv[3] if len(sys.argv) > 3 else 'medium', device='cpu', compute_type='int8')
 pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True, check=True).stdout
 audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
 segs, info = m.transcribe(audio, language='ar', word_timestamps=True, vad_filter=False, beam_size=5)
