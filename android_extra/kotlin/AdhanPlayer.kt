@@ -167,6 +167,10 @@ class AdhanService : Service() {
         // له إشعاره من التطبيق، فيُزال إشعار هذه الخدمة بعد الكلام.
         // أمر المالك (٣١ ديسمبر): لا نداء آلياً أبداً — حتى المواعيد المحفوظة من إصدارات سابقة لا تُنطق
         val say = ""
+        // تسجيلات الشيخ وحيد بصوته (١ يناير ٢٠٢٧): «الآن حان وقت صلاة …» و«بقي ربع ساعة على …» والأذكار —
+        // تُسمع قبل الأذان أو الرنّة إن وُجد التسجيل، ولا ناطق آلي أبداً
+        val clipName = j.optString("clip", "")
+        val clipRes = if (clipName.isEmpty()) 0 else resources.getIdentifier(clipName, "raw", packageName)
         quiet = j.optBoolean("quiet", false)
         val n = AdhanPlayer.notification(this, j, true)
         if (Build.VERSION.SDK_INT >= 29) startForeground(8393, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(8393, n)
@@ -179,7 +183,7 @@ class AdhanService : Service() {
         if (j.optBoolean("vib", false)) vibrate()
         val snd = j.optString("sound", "")
         val res = if (snd.isEmpty()) 0 else resources.getIdentifier(snd, "raw", packageName)
-        if (mute || (res == 0 && say.isEmpty())) {
+        if (mute || (res == 0 && clipRes == 0)) {
             finish()
             return START_NOT_STICKY
         }
@@ -205,7 +209,7 @@ class AdhanService : Service() {
         }
         // أمر المالك (٢٨ ديسمبر ٨:٠٩ م): «عند قلب او تحريك الهاتف يتوقف الاذان»، وإضاءة الشاشة أثناء الأذان
         if (res != 0) watch(j.optBoolean("flip", true), j.optBoolean("shake", true), j.optBoolean("wake", false))
-        if (say.isNotEmpty()) speak(say, attrs) { if (res != 0) play(res, attrs) else finish() } else play(res, attrs)
+        if (clipRes != 0) playClip(clipRes, attrs) { if (res != 0) play(res, attrs) else finish() } else play(res, attrs)
         return START_NOT_STICKY
     }
 
@@ -295,6 +299,24 @@ class AdhanService : Service() {
         val hex = md.joinToString("") { "%02x".format(it) }
         resources.getIdentifier("say_" + hex.substring(0, 12), "raw", packageName)
     } catch (e: Exception) { 0 }
+
+    /** تشغيل تسجيل قصير بصوت الشيخ ثم متابعة ما بعده */
+    private fun playClip(clip: Int, attrs: AudioAttributes, then: () -> Unit) {
+        try {
+            val fd = resources.openRawResourceFd(clip)
+            val p = MediaPlayer()
+            p.setAudioAttributes(attrs)
+            p.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            fd.close()
+            var done = false
+            val fin = { if (!done) { done = true; try { p.release() } catch (e: Exception) {}; if (mp === p) mp = null; then() } }
+            p.setOnCompletionListener { fin() }
+            p.setOnErrorListener { _, _, _ -> fin(); true }
+            p.prepare()
+            p.start()
+            mp = p
+        } catch (e: Exception) { then() }
+    }
 
     private fun speak(text: String, attrs: AudioAttributes, then: () -> Unit) {
         // أمر المالك (٣١ ديسمبر ٨:٤٤ ص): «اريد صوت رجل قراءة عربية فصحى» — العبارات الثابتة مسجّلة سلفاً بصوت رجل فصيح،

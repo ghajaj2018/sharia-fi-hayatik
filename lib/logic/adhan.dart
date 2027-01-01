@@ -191,7 +191,28 @@ class Adhan {
   static const ownerPre = 'adhan_owner_pre';
   static void _soundAt(DateTime at, String title, String sound) {
     if (!_say) return;
-    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': sound, 'say': '', 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+    final clip = clipFor(title);
+    // بتسجيل الشيخ: صوته وحده هو التنبيه؛ وما لا تسجيل له يُسمع برنّته
+    _spoken.add({'at': at.millisecondsSinceEpoch, 'sound': clip == null ? sound : '', if (clip != null) 'clip': clip, 'say': '', 'title': title, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+  }
+
+  /// تسجيلات الشيخ وحيد بصوته (أرسلها المالك ١ يناير ٢٠٢٧): اسم التسجيل لكل عبارة تنبيه، أو null إن لم يُسجَّل.
+  static String? clipFor(String title) {
+    for (final k in prayers) {
+      if (title == 'الآن حان وقت صلاة ${prayerAr[k]}') return 'adhan_say_$k';
+      if (title == preTitle(15, k)) return 'adhan_say_pre15_$k';
+    }
+    if (title == sunriseTitle) return 'adhan_say_sunrise';
+    if (title == duhaTitle) return 'adhan_say_duha';
+    if (title == qiyamTitle) return 'adhan_say_qiyam';
+    if (title == fridayTitle) return 'adhan_say_friday';
+    for (final r in reminders) {
+      if (title == remTitle(r.$1, r.$2)) return 'adhan_say_${r.$1}';
+    }
+    for (final d in dhikrChoices) {
+      if (title == d.$2) return 'adhan_say_dk_${d.$1}';
+    }
+    return null;
   }
 
   // أمر المالك (٣١ ديسمبر ٨:٤٦ ص): «نزل التنبيهات اللي ارسلها الشيخ وحيد بدلا منه» — بدل الناطق الآلي
@@ -573,7 +594,7 @@ class Adhan {
     final say = dhkSay(p);
     for (final (i, (at, text)) in dhkTimes(p, DateTime.now()).indexed) {
       await _plugin.zonedSchedule(_dhkBase + i, dhkTitle, text, tz.TZDateTime.from(at.toUtc(), tz.UTC), _dhkDetails, androidScheduleMode: mode);
-      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': dhikrSoundAt(i), 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+      if (say) _spoken.add({'at': at.toUtc().millisecondsSinceEpoch, 'sound': clipFor(text) == null ? dhikrSoundAt(i) : '', if (clipFor(text) != null) 'clip': clipFor(text)!, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -593,7 +614,7 @@ class Adhan {
     await _plugin.show(_dhkBase + _dhkMax, dhkTitle, text, _dhkDetails);
     if (dhkSay(p)) {
       loadOpts(p);
-      await NativeBridge.adhanNow({'sound': _alertSnd, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
+      await NativeBridge.adhanNow({'sound': clipFor(text) == null ? _alertSnd : '', if (clipFor(text) != null) 'clip': clipFor(text)!, 'say': '', 'title': text, 'body': '', 'alarm': _remSilent, 'vib': false, 'level': _level, 'quiet': true});
     }
   }
 
@@ -794,6 +815,7 @@ class Adhan {
   static Map<String, Object> _job(Muezzin m, String title, String body, {DateTime? at}) => {
         if (at != null) 'at': at.millisecondsSinceEpoch,
         'sound': m.sound,
+        if (clipFor(title) != null) 'clip': clipFor(title)!,
         'title': title,
         'body': body,
         'alarm': _inSilent,

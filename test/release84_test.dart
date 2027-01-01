@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sharia_fi_hayatik/screens/tasbih.dart';
+import 'package:sharia_fi_hayatik/logic/adhan.dart';
 
 void main() {
   List<int> ends(int target, int upto) => [for (var c = 1; c <= upto; c++) if (tasbihMarks(target, c).end) c];
@@ -43,5 +44,24 @@ void main() {
     final menu = File('lib/screens/general_menu.dart').readAsStringSync();
     expect(menu.contains("BookIndexScreen(id: '01')"), isFalse);
     expect(File('lib/screens/interactive_book.dart').readAsStringSync().contains('الكتاب المصوّر'), isFalse);
+  });
+  test('تسجيلات الشيخ وحيد بصوته لكل عبارات التنبيه (١ يناير ٢٠٢٧)', () {
+    final titles = <String>[
+      for (final k in Adhan.prayers) 'الآن حان وقت صلاة ${Adhan.prayerAr[k]}',
+      for (final k in Adhan.prayers) Adhan.preTitle(15, k),
+      Adhan.sunriseTitle, Adhan.duhaTitle, Adhan.qiyamTitle, Adhan.fridayTitle,
+      for (final r in Adhan.reminders) Adhan.remTitle(r.$1, r.$2),
+      for (final d in Adhan.dhikrChoices) d.$2,
+    ];
+    expect(titles.length, 26);
+    for (final t in titles) {
+      final c = Adhan.clipFor(t);
+      expect(c, isNotNull, reason: t);
+      expect(File('android_extra/res/raw/$c.mp3').existsSync(), isTrue, reason: '$t → $c');
+    }
+    expect(Adhan.clipFor(Adhan.preTitle(30, 'fajr')), isNull); // لا تسجيل لنصف ساعة: تُسمع الرنّة
+    final k = File('android_extra/kotlin/AdhanPlayer.kt').readAsStringSync();
+    expect(k.contains('playClip(clipRes, attrs)'), isTrue);
+    expect(k.contains('val say = ""'), isTrue);
   });
 }
