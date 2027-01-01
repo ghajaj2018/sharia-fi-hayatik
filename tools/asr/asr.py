@@ -1,8 +1,11 @@
 # تفريغ تسجيل تنبيهات الشيخ وحيد بأوقات الكلمات، لقصّ كل جملة في ملف (أمر المالك ١ يناير ٢٠٢٧)
-import json, sys
+import json, subprocess, sys
+import numpy as np
 from faster_whisper import WhisperModel
 m = WhisperModel('medium', device='cpu', compute_type='int8')
-segs, info = m.transcribe(sys.argv[1], language='ar', word_timestamps=True, vad_filter=False, beam_size=5)
+pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True, check=True).stdout
+audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
+segs, info = m.transcribe(audio, language='ar', word_timestamps=True, vad_filter=False, beam_size=5)
 out = []
 for s in segs:
     out.append({'start': s.start, 'end': s.end, 'text': s.text, 'words': [{'w': w.word, 's': w.start, 'e': w.end} for w in (s.words or [])]})
