@@ -53,7 +53,8 @@ void main() {
       for (final r in Adhan.reminders) Adhan.remTitle(r.$1, r.$2),
       for (final d in Adhan.dhikrChoices) d.$2,
     ];
-    expect(titles.length, 26);
+    expect(titles.length, 18 + Adhan.dhikrChoices.length);
+    expect(Adhan.dhikrChoices.length, 13); // الثمانية وخمسة أذكار سجّلها الشيخ
     expect(Adhan.remTitle('hifz', 'الحفظ'), 'الآن حان وقت الحفظ');
     titles.remove(Adhan.remTitle('hifz', 'الحفظ')); // تسجيل «حان وقت الحفظ» لم يصل بعد
     for (final t in titles) {
