@@ -341,8 +341,9 @@ class AyahScreen extends StatelessWidget {
           return v == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: 10), child: TafsirVideoButton(video: v, ar: s.ar));
         },
       ),
+      // أمر المالك (٢ يناير ٢٠٢٧ ٦:٥٠ ص): «احذف كل الملاحظات» — لا «لم يُعتمد شرح هذه الآية بعد…»
       if (t == null)
-        Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(s.t('pending'), textAlign: TextAlign.center)))
+        const SizedBox.shrink()
       else ...[
         LabeledCard(
           icon: Icons.menu_book_rounded,

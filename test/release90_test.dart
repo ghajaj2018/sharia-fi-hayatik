@@ -9,5 +9,9 @@ void main() {
     expect(f('lib/screens/six_books.dart').contains("'النص من مصدر رقمي مفتوح"), isFalse);
     expect(f('lib/logic/turath.dart').contains('تحديث خادم البحث الذكي'), isFalse);
     expect(f('lib/screens/adhan_adhkar.dart').contains("'بدل الناطق الآلي"), isFalse);
+    // «احذف كل الملاحظات وابقي تصميم وبرمجة المبرمج جمال حجاج»
+    expect(f('lib/screens/quran.dart').contains("Text(s.t('pending')"), isFalse);
+    expect(f('lib/l10n.dart').contains('تصميم وبرمجة: المبرمج جمال حجاج'), isTrue);
+    expect(f('lib/screens/settings.dart').contains("Text(s.t('review'))"), isFalse, reason: 'كل شرح وحكم يمر بمراجعة اللجنة العلمية');
   });
 }
