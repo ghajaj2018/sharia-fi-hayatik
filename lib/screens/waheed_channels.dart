@@ -19,6 +19,12 @@ const waheedChannels = <(String, String, IconData, int)>[
   // أمر المالك (١ يناير ٢٠٢٧ ١٠:١٦ م، بملاحظات ابن الشيخ وحيد): حُذف «البث المباشر» و«اسأل الشيخ»
 ];
 
+/// أمر المالك (٢ يناير ٢٠٢٧ ٧:٥٤ ص): «اريد ان تضع على كل قناة صورة الشيخ وحيد بما يناسبها مثلا قناة الفتاوى هكذا»
+/// صورة كل قناة من صورة صفحتها التي أرسلها المالك؛ وما لم تصل صورته يبقى بأيقونته
+const waheedChannelImages = <String, String>{
+  'https://www.youtube.com/@fatawabaly': 'assets/channels/fatawa.jpg',
+};
+
 class WaheedChannelsScreen extends StatelessWidget {
   const WaheedChannelsScreen({super.key});
   @override
@@ -60,7 +66,13 @@ class WaheedChannelsScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(c.$3, color: Colors.white, size: 34),
+                      if (waheedChannelImages[c.$2] != null)
+                        Container(
+                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                          child: CircleAvatar(radius: 24, backgroundImage: AssetImage(waheedChannelImages[c.$2]!)),
+                        )
+                      else
+                        Icon(c.$3, color: Colors.white, size: 34),
                       const SizedBox(height: 4),
                       Text(c.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
                       ExcludeSemantics(
