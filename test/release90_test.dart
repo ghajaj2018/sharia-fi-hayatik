@@ -12,6 +12,6 @@ void main() {
     // «احذف كل الملاحظات وابقي تصميم وبرمجة المبرمج جمال حجاج»
     expect(f('lib/screens/quran.dart').contains("Text(s.t('pending')"), isFalse);
     expect(f('lib/l10n.dart').contains('تصميم وبرمجة: المبرمج جمال حجاج'), isTrue);
-    expect(f('lib/screens/settings.dart').contains("Text(s.t('review'))"), isFalse, reason: 'كل شرح وحكم يمر بمراجعة اللجنة العلمية');
+    expect(f('lib/screens/settings.dart').contains("Text(s.t('review'))"), isTrue, reason: 'تبقى: كل شرح وحكم يمر بمراجعة اللجنة العلمية (أمر المالك ٦:٥٧ ص)');
   });
 }

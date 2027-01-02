@@ -324,6 +324,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(s.t('srcL'), style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(s.t('tanzil')),
               const SizedBox(height: 6),
+              Text(s.t('review')), // أمر المالك (٢ يناير ٦:٥٧ ص): تبقى عبارة «كل شرح وحكم يمر بمراجعة اللجنة العلمية»
+              const SizedBox(height: 6),
               Text(s.t('privacy')),
             ]),
           ),
@@ -353,6 +355,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(height: 24),
               Text(s.t('srcL'), style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(s.t('tanzil')),
+              const SizedBox(height: 6),
+              Text(s.t('review')), // أمر المالك (٢ يناير ٦:٥٧ ص): تبقى عبارة «كل شرح وحكم يمر بمراجعة اللجنة العلمية»
               const SizedBox(height: 6),
               Text(s.t('privacy')),
             ]),
