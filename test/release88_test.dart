@@ -21,6 +21,8 @@ void main() {
     expect(s.contains('_FracPathClip('), isTrue);
     // الصفحتان ١ و٢: التثخين داخل أسطر الكتابة وحدها
     expect(s.contains('boxes.textL == null ? boxes.rows : const []'), isTrue);
+    // أمر المالك ٢ يناير ٦:٤١ ص: «في اي حاله» — دوائر أرقام الآيات لا تغمق في التمرير أيضاً
+    expect(s.contains('for (final m in boxes.markers)'), isTrue);
     expect(s.contains('boxes.textL! + .008'), isTrue);
   });
 }

@@ -87,7 +87,12 @@ class MushafImagePage extends StatelessWidget {
                           clipper: _FracPathClip(Rect.fromLTRB(boxes.textL == null ? l - .004 : l, t - .01, boxes.textR == null ? r + .004 : r, b + .01),
                               [for (var i = 0; i < boxes.rows.length; i++) if (boxes.headers >> i & 1 == 1) boxes.rows[i]],
                               // الفاتحة وأول البقرة: داخل أسطر الكتابة وحدها، فالزخارف حول الدائرة تبقى بألوانها
-                              boxes.textL == null ? boxes.rows : const []),
+                              boxes.textL == null ? boxes.rows : const [],
+                              // دوائر أرقام الآيات على لونها الأصلي (كما في وضع ملء الشاشة)
+                              [
+                                for (final m in boxes.markers)
+                                  Rect.fromCenter(center: Offset(m.$1, m.$2), width: boxes.r * 2.4, height: boxes.r * 2.4 * boxes.aspect),
+                              ]),
                           child: Stack(fit: StackFit.expand, children: [
                             for (final o in const [Offset(.5, 0), Offset(-.5, 0), Offset(0, .5), Offset(0, -.4)])
                               Transform.translate(offset: o, child: ColorFiltered(colorFilter: _ink, child: img)),
@@ -548,7 +553,8 @@ class _FracPathClip extends CustomClipper<Path> {
   final Rect f;
   final List<Rect> holes;
   final List<Rect> only; // إن وُجدت: القصّ على هذه المستطيلات وحدها
-  const _FracPathClip(this.f, this.holes, [this.only = const []]);
+  final List<Rect> disks; // دوائر تُستثنى
+  const _FracPathClip(this.f, this.holes, [this.only = const [], this.disks = const []]);
   Rect _px(Rect r, Size s) => Rect.fromLTRB(r.left * s.width, r.top * s.height, r.right * s.width, r.bottom * s.height);
   @override
   Path getClip(Size s) {
@@ -559,6 +565,13 @@ class _FracPathClip extends CustomClipper<Path> {
         u.addRect(_px(r, s));
       }
       p = Path.combine(PathOperation.intersect, p, u);
+    }
+    if (disks.isNotEmpty) {
+      final dk = Path();
+      for (final d in disks) {
+        dk.addOval(_px(d, s));
+      }
+      p = Path.combine(PathOperation.difference, p, dk);
     }
     for (final h in holes) {
       p = Path.combine(PathOperation.difference, p, Path()..addRect(_px(Rect.fromLTRB(0, h.top, 1, h.bottom), s)));
