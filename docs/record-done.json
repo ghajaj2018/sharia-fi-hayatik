@@ -512,9 +512,9 @@
   ],
   "version": 81,
   "ar_order": "بلاغ المالك (٢ يناير ٦:٠٢–٦:٣٥ ص): «صفحات المصحف فيها لون مختلف اثناء القراءة»، «كذلك اللون متغير هنا»، «شوف جميع صفحات المصحف واذا فيه شئ مثل هذا اصلحه».",
-  "ar_done": "<b>نُشر في الإصدار ٨١:</b> مع «خط المصحف: سميك» يبقى إطار صفحة المصحف المزخرف بلونه الأزرق الأصلي (كان يسودّ في وضع التمرير وفي تسع صفحات)، وتبقى أشرطة عناوين السور الـ١١٤ فاتحة، وزخارف صفحتي الفاتحة وأول البقرة بألوانها؛ فُحصت الصفحات ٦٠٤ كلها. وصورة الصفحة نفسها لا تُمسّ.",
+  "ar_done": "<b>أُوقف بناء الإصدار ٨١ بأمر المالك ونُشر ما فيه ضمن الإصدار ٨٢:</b> مع «خط المصحف: سميك» يبقى إطار صفحة المصحف المزخرف بلونه الأزرق الأصلي (كان يسودّ في وضع التمرير وفي تسع صفحات)، وتبقى أشرطة عناوين السور الـ١١٤ فاتحة، وزخارف صفحتي الفاتحة وأول البقرة بألوانها؛ فُحصت الصفحات ٦٠٤ كلها. وصورة الصفحة نفسها لا تُمسّ.",
   "en_order": "Owner's reports (2 Jan, 6:02–6:35 am): Mushaf pages show a different colour while reading; the colour also changes here; check all Mushaf pages and fix anything similar.",
-  "en_done": "<b>Published in v81:</b> with the «bold Mushaf script» option the ornamented page frame keeps its original blue (it turned black in scroll mode and on nine pages), all 114 surah title bands stay light, and the ornaments of the Fatiha and first Baqarah pages keep their colours; all 604 pages were checked. The page image itself is untouched."
+  "en_done": "<b>The v81 build was stopped by the owner; its content was published within v82:</b> with the «bold Mushaf script» option the ornamented page frame keeps its original blue (it turned black in scroll mode and on nine pages), all 114 surah title bands stay light, and the ornaments of the Fatiha and first Baqarah pages keep their colours; all 604 pages were checked. The page image itself is untouched."
  },
  {
   "date": [
