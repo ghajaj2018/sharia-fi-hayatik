@@ -134,7 +134,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
         );
 
     return AppPage(title: 'الأذان', icon: Icons.campaign_rounded, subtitle: 'أصوات مؤذني الحرمين والسعودية ومصر', children: [
-      // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: «الأذان… متاحان في تطبيق الهاتف»
+      // أمر المالك (١ يناير ٢٠٢٧ ١٠:٣٤ م): حذف الملاحظات الظاهرة: ملاحظة الأذان على الكمبيوتر
       LabeledCard(
         icon: Icons.notifications_active_rounded,
         accent: SectionColors.apply,

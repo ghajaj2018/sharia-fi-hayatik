@@ -13,7 +13,7 @@ void main() {
     expect(w.contains('class CreditFooter'), isTrue);
     expect(File('lib/screens/tools.dart').readAsStringSync().contains('const CreditFooter(),'), isFalse);
     final l = File('lib/l10n.dart').readAsStringSync();
-    for (final x in ['وافهم، واعمل', 'وقفٌ لله تعالى وصدقة جارية', 'حول البرنامج', 'تحت إشراف الشيخ وحيد بالي', 'تصميم المبرمج جمال حجاج', '© جميع الحقوق محفوظة']) {
+    for (final x in ['وافهم، واعمل', 'وقفٌ لله تعالى وصدقة جارية', 'حول البرنامج', 'تحت إشراف الشيخ وحيد بالي', 'المبرمج جمال حجاج', '© جميع الحقوق محفوظة']) {
       expect(l.contains(x), isTrue, reason: x);
     }
   });
