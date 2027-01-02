@@ -14,7 +14,11 @@ void main() {
     }
     // صفحة ٥٦٤ (صورة المالك): أرضية النص تبدأ بعد الإطار
     expect(((d['564'] as Map)['tx'] as List)[0], greaterThan(.19));
+    // شريط عنوان السورة لا يُثخَّن: صفحة ٥٦٤ سطر ٦، وصفحة ٥٥١ سطر ٧
+    expect((d['564'] as Map)['hd'], 32);
+    expect((d['551'] as Map)['hd'], 64);
     final s = File('lib/screens/mushaf_image.dart').readAsStringSync();
+    expect(s.contains('_FracPathClip('), isTrue);
     expect(s.contains('boxes.textL! + .008'), isTrue);
   });
 }

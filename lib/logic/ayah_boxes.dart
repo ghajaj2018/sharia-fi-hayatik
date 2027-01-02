@@ -18,7 +18,9 @@ class PageBoxes {
   /// حدّا أرضية النص داخل الإطار (نسبة إلى العرض): لا يُثخَّن حبر خارجهما فيبقى الإطار المزخرف بلونه الأزرق الأصلي
   /// (بلاغ المالك ٢ يناير ٢٠٢٧ ٦:٠٢ ص: «صفحات المصحف فيها لون مختلف اثناء القراءة» — كان الإطار الجانبي يسودّ)
   final double? textL, textR;
-  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg', this.crop = const Rect.fromLTRB(0, 0, 1, 1), this.textL, this.textR]);
+  /// بتات أسطر عناوين السور (الشريط المزخرف): لا يُثخَّن حبرها فتبقى بلونها الأصلي (بلاغ المالك ٢ يناير ٦:٣٣ ص)
+  final int headers;
+  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg', this.crop = const Rect.fromLTRB(0, 0, 1, 1), this.textL, this.textR, this.headers = 0]);
 
   /// نسبة العرض إلى الارتفاع للجزء المعروض بعد التكبير.
   double get shownAspect => aspect * crop.width / crop.height;
@@ -43,6 +45,7 @@ class PageBoxes {
             : const Rect.fromLTRB(0, 0, 1, 1),
         v['tx'] is List ? ((v['tx'] as List)[0] as num).toDouble() : null,
         v['tx'] is List ? ((v['tx'] as List)[1] as num).toDouble() : null,
+        (v['hd'] as num?)?.toInt() ?? 0,
       );
 
   /// مستطيلات الآية رقم k في الصفحة: من بداية نصها إلى دائرتها (والقراءة من اليمين إلى اليسار).

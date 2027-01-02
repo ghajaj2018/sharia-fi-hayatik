@@ -82,8 +82,10 @@ class MushafImagePage extends StatelessWidget {
                         final l = boxes.textL == null ? l0 : boxes.textL! + .008;
                         final r = boxes.textR == null ? r0 : boxes.textR! - .008;
                         final img = Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox());
-                        return ClipRect(
-                          clipper: _FracClip(Rect.fromLTRB(boxes.textL == null ? l - .004 : l, t - .01, boxes.textR == null ? r + .004 : r, b + .01)),
+                        return ClipPath(
+                          // بلا شريط عنوان السورة المزخرف، فيبقى بلونه الأصلي
+                          clipper: _FracPathClip(Rect.fromLTRB(boxes.textL == null ? l - .004 : l, t - .01, boxes.textR == null ? r + .004 : r, b + .01),
+                              [for (var i = 0; i < boxes.rows.length; i++) if (boxes.headers >> i & 1 == 1) boxes.rows[i]]),
                           child: Stack(fit: StackFit.expand, children: [
                             for (final o in const [Offset(.5, 0), Offset(-.5, 0), Offset(0, .5), Offset(0, -.4)])
                               Transform.translate(offset: o, child: ColorFiltered(colorFilter: _ink, child: img)),
@@ -540,11 +542,21 @@ class _LitePageState extends State<_LitePage> {
 
 
 /// قصّ بنسبة من حجم العنصر (٠..١)
-class _FracClip extends CustomClipper<Rect> {
+class _FracPathClip extends CustomClipper<Path> {
   final Rect f;
-  const _FracClip(this.f);
+  final List<Rect> holes;
+  const _FracPathClip(this.f, this.holes);
+  Rect _px(Rect r, Size s) => Rect.fromLTRB(r.left * s.width, r.top * s.height, r.right * s.width, r.bottom * s.height);
   @override
-  Rect getClip(Size s) => Rect.fromLTRB(f.left * s.width, f.top * s.height, f.right * s.width, f.bottom * s.height);
+  Path getClip(Size s) {
+    var p = Path()..addRect(_px(f, s));
+    for (final h in holes) {
+      p = Path.combine(PathOperation.difference, p, Path()..addRect(_px(Rect.fromLTRB(0, h.top, 1, h.bottom), s)));
+    }
+    return p;
+  }
+
   @override
-  bool shouldReclip(_FracClip o) => o.f != f;
+  bool shouldReclip(_FracPathClip o) => o.f != f || o.holes.length != holes.length;
 }
+
