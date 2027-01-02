@@ -83,13 +83,14 @@ class _ChannelPageCard extends StatelessWidget {
                       decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
                       child: const CircleAvatar(radius: 29, backgroundImage: AssetImage(waheedPhoto)),
                     ),
+                    // أمر المالك (٢ يناير ٨:٠٦ ص): «كبر شعار القنوات»
                     Positioned(
-                      bottom: -2,
-                      right: -4,
+                      bottom: -6,
+                      right: -16,
                       child: Container(
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: 2)),
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(c.$3, color: Colors.white, size: 15),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: 2.5)),
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(c.$3, color: Colors.white, size: 24),
                       ),
                     ),
                   ]),
