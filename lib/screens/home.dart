@@ -483,7 +483,8 @@ class _PrayerCardState extends State<_PrayerCard> {
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
+    // أمر المالك (٢ يناير ٢٠٢٧ ١١:٠٨ ص): «اظهر وقت الساعة في مربع المواقيت» — تتحدّث كل ثانية
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
   }
 
   @override
@@ -518,6 +519,11 @@ class _PrayerCardState extends State<_PrayerCard> {
     final sinceTxt = ar
         ? 'مضى على أذان ${s.t('p_$prev')} ${sh > 0 ? '${digits(sh, true)} ساعة و' : ''}${digits(sm, true)} دقيقة'
         : '${s.t('p_$prev')} adhan was ${sh > 0 ? '${sh}h ' : ''}${sm}m ago';
+    // الساعة الآن بتوقيت الموقع المختار (ساعة:دقيقة:ثانية، ص/م)
+    final lt = now.toUtc().add(Duration(minutes: (p.tz * 60).round()));
+    final h12 = lt.hour % 12 == 0 ? 12 : lt.hour % 12;
+    String two(int v) => digits(v, ar).padLeft(2, ar ? '٠' : '0');
+    final clock = '${digits(h12, ar)}:${two(lt.minute)}:${two(lt.second)} ${ar ? (lt.hour < 12 ? 'ص' : 'م') : (lt.hour < 12 ? 'AM' : 'PM')}';
     const white = Colors.white;
     return Material(
       color: Colors.transparent,
@@ -538,7 +544,23 @@ class _PrayerCardState extends State<_PrayerCard> {
               Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontSize: 13.5, fontWeight: FontWeight.w700))),
               Text(hijri, style: const TextStyle(color: Color(Brand.goldLight), fontSize: 13.5, fontWeight: FontWeight.w800)),
             ]),
-            Align(alignment: AlignmentDirectional.centerEnd, child: Text(greg, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12))),
+            Row(children: [
+              Semantics(
+                label: ar ? 'الساعة الآن $clock' : 'Time now $clock',
+                child: Container(
+                  key: const Key('homeClock'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.schedule_rounded, color: white, size: 15),
+                    const SizedBox(width: 4),
+                    Text(clock, style: const TextStyle(color: white, fontSize: 14, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                  ]),
+                ),
+              ),
+              const Spacer(),
+              Text(greg, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+            ]),
             const SizedBox(height: 6),
             Text(ar ? 'الصلاة القادمة' : 'Next prayer', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 13)),
             Text('${s.t('p_$next')}  ${fmtHour(t[next]!, ar)}', textAlign: TextAlign.center, style: display(ar, size: 30, color: white, height: 1.3)),
