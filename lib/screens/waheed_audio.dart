@@ -14,7 +14,7 @@ import 'tools.dart' show currentPlace;
 
 /// صفحة «صوتيات الشيخ وحيد بالي» — أمر المالك (٢٩ ديسمبر ١:٠٥ ص) على الصورة المعتمدة:
 /// قائمة بالترتيب: التنبيهات، ثم التفسير الناطق، ثم متن صحيح الأذكار؛ كل بند يُفتح ويُغلق.
-/// التسجيلات بإذن الشيخ وحيد وطلبه (رسالتاه الصوتيتان، ٢٩ ديسمبر).
+/// التسجيلات (رسالتاه الصوتيتان، ٢٩ ديسمبر).
 const _green = Color(0xFF0E5A32), _gold = Color(0xFFD4A017);
 
 /// التسجيلات الطويلة على فرع «audio» في المستودع، لا داخل ملف التثبيت.
@@ -85,7 +85,7 @@ class _WaheedAudioScreenState extends State<WaheedAudioScreen> {
   Widget build(BuildContext context) {
     return AppPage(
       title: 'صوتيات الشيخ وحيد بالي',
-      subtitle: 'بإذن فضيلة الشيخ وطلبه',
+      // أمر المالك (٢ يناير ٢٠٢٧ ٦:٤٧ ص): حُذفت عبارة «بإذن فضيلة الشيخ وطلبه»
       icon: Icons.headphones_rounded,
       children: [
         _section(0, Icons.alarm_rounded, 'التنبيهات', 'منبّه الاستيقاظ بصوت الشيخ', const _WakeBody()),
