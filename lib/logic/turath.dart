@@ -135,7 +135,7 @@ class TurathSearch {
   }
 
   static const offline = 'البحث في كتب التراث يحتاج الاتصال بالإنترنت وتشغيل خادم البحث الذكي. حاول بعد قليل.';
-  static const needsUpdate = 'البحث في كتب التراث يحتاج تحديث خادم البحث الذكي. حاول لاحقاً بإذن الله.';
+  static const needsUpdate = 'تعذّر البحث في كتب التراث الآن. حاول لاحقاً بإذن الله.';
 
   /// يحوّل جواب الخادم إلى نتيجة (مفصول للاختبار).
   static TurathResult parse(int status, String body) {

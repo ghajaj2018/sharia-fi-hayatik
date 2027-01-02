@@ -232,8 +232,7 @@ class _SixHadithScreenState extends State<SixHadithScreen> {
               ),
             ]),
             const SizedBox(height: 6),
-            Text(s.ar ? 'النص من مصدر رقمي مفتوح، ويُراجَع على الطبعات المحققة.' : 'Text from an open digital source, checked against verified editions.',
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            // أمر المالك (٢ يناير ٢٠٢٧ ٦:٤٨ ص): حذف عبارات الإذن والمراجعة والملاحظات الداخلية
           ]),
         ),
       ),

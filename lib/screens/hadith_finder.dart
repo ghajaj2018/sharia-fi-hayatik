@@ -247,7 +247,7 @@ class _HadithFinderScreenState extends State<HadithFinderScreen> {
     setState(() {
       _imani = r;
       _sharhBusy = false;
-      _sharhNote = 'شرح مكتوب على طريقة موسوعة الشرح الإيماني — يحتاج مراجعة الشيخ وحيد قبل اعتماده.';
+      _sharhNote = null; // أمر المالك (٢ يناير ٢٠٢٧ ٦:٤٨ ص): حذف عبارات الإذن والمراجعة والملاحظات الداخلية
     });
   }
 

@@ -27,7 +27,7 @@ class TafsirsScreen extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.verified_rounded, color: Color(0xFF0E5A32)),
           title: Text(ar ? 'التفسير الإيماني العملي' : 'Practical Faith Tafsir', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(ar ? 'تحت إشراف الشيخ وحيد بالي — مضمّن، اضغط لتقرأه' : 'Supervised by Sheikh Waheed Bali — tap to read'),
+          subtitle: Text(ar ? 'تحت إشراف الشيخ وحيد بالي — اضغط لتقرأه' : 'Supervised by Sheikh Waheed Bali — tap to read'),
           trailing: const Icon(Icons.chrome_reader_mode_rounded, color: Color(0xFF2E7D32)),
           // أمر المالك (١٠ ديسمبر ١١:٤٦ ص): «أريد أن أفتح تفسير الشيخ وحيد في قائمة التفاسير وأقرأ منه مثل التفاسير الأخرى»
           onTap: () => go(context, const ManarReaderScreen()),
