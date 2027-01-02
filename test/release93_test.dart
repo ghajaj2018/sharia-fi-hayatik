@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sharia_fi_hayatik/logic/adhan.dart';
+import 'package:sharia_fi_hayatik/screens/backup.dart';
 
 // أمر المالك (٢ يناير ٢٠٢٧ ١١:١٣ ص): جدول مواقيت الشهر وإمساكية رمضان، وتذكير بالصيام والمناسبات
 void main() {
@@ -28,5 +29,22 @@ void main() {
     expect(Adhan.fastReminderFor(p, DateTime(tashreeq13.year, tashreeq13.month, tashreeq13.day, 12)), isNull);
     final r15 = g(1448, 9, 15);
     expect(Adhan.fastReminderFor(p, DateTime(r15.year, r15.month, r15.day, 12)), isNull, reason: 'لا تذكير بصيام التطوع في رمضان');
+  });
+
+  test('نقل البيانات: الرمز يعيد المفضلة والمنبّهات كما كانت، ويرفض غيره', () async {
+    SharedPreferences.setMockInitialValues({'fav': <String>['ayah:2:255', 'hadith:1'], 'fast_white_on': true, 'fs': 26.0, 'theme': 2, 'sched_sig': 'x'});
+    final a = await SharedPreferences.getInstance();
+    final code = Backup.export(a);
+    expect(code.startsWith(Backup.prefix), isTrue);
+    SharedPreferences.setMockInitialValues({});
+    final b = await SharedPreferences.getInstance();
+    await Backup.restore(b, 'رمز بياناتي:\n$code');
+    expect(b.getStringList('fav'), ['ayah:2:255', 'hadith:1']);
+    expect(b.getBool('fast_white_on'), isTrue);
+    expect(b.getDouble('fs'), 26.0);
+    expect(b.getInt('theme'), 2);
+    expect(b.getString('sched_sig'), isNull);
+    await expectLater(Backup.restore(b, 'كلام آخر'), throwsA(isA<FormatException>()));
+    expect(File('lib/screens/settings.dart').readAsStringSync().contains('const BackupScreen()'), isTrue);
   });
 }

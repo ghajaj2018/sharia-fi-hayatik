@@ -1,3 +1,4 @@
+import 'backup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -231,6 +232,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ]),
       _Branch(Icons.download_rounded, 0xFF1E88E5, s.ar ? 'المحتوى والتحميل' : 'Content & downloads', [
         _Leaf(Icons.sync_rounded, s.t('contentL'), (c) => go(c, const _ContentPage())),
+        // أمر المالك (٢ يناير ٢٠٢٧ ١١:١٣ ص): حفظ بياناتي ونقلها لجهاز جديد
+        _Leaf(Icons.sync_alt_rounded, 'نقل بياناتي إلى جهاز جديد', (c) => go(c, const BackupScreen()), sub: 'المفضلة والعلامات والختمة والتحفيظ والمنبّهات'),
         if (Platform.isAndroid) ...[
           _Leaf(Icons.download_for_offline_rounded, s.ar ? 'التحميل للعمل دون إنترنت' : 'Downloads for offline use', (c) => go(c, const DownloadsScreen()),
               sub: s.ar ? 'التلاوات وصوت الأذكار' : null),
