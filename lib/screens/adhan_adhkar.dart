@@ -894,6 +894,49 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           Text('اضغط على الوقت لتغييره.', style: TextStyle(color: hint, fontSize: 13)),
         ]),
       ),
+      // أمر المالك (٢ يناير ٢٠٢٧ ١١:١٣ ص): تذكير بالصيام والمناسبات في الليلة السابقة
+      LabeledCard(
+        key: const Key('fastCard'),
+        icon: Icons.nightlight_round,
+        accent: SectionColors.tafsir,
+        titleColor: SectionColors.heading,
+        label: 'تذكير بالصيام والمناسبات',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final k in Adhan.fastKinds)
+            SwitchListTile(
+              key: Key('fast_${k.$1}'),
+              contentPadding: EdgeInsets.zero,
+              value: Adhan.fastOn(p, k.$1),
+              onChanged: Adhan.supported
+                  ? (v) async {
+                      if (v) await Adhan.requestPermissions();
+                      await p.setBool('fast_${k.$1}_on', v);
+                      setState(() {});
+                      await widget.apply();
+                    }
+                  : null,
+              title: Text(k.$2, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          InkWell(
+            key: const Key('fastTime'),
+            onTap: () async {
+              final m = Adhan.fastMinute(p);
+              final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+              if (t == null) return;
+              await p.setInt('fast_min', t.hour * 60 + t.minute);
+              setState(() {});
+              await widget.apply();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text('التذكير في الليلة السابقة الساعة ${fmtHour(Adhan.fastMinute(p) / 60, true)} ✎',
+                  style: const TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.w700)),
+            ),
+          ),
+          Text('لا تذكير بصيام يومَي العيدين وأيام التشريق، ولا بالاثنين والخميس في رمضان. الأيام بحسب التقويم الهجري في التطبيق.',
+              style: TextStyle(color: hint, fontSize: 13)),
+        ]),
+      ),
       LabeledCard(
         icon: Icons.widgets_rounded,
         accent: SectionColors.apply,

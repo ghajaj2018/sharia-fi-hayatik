@@ -17,6 +17,7 @@ import '../util/arabic.dart';
 import '../widgets.dart';
 import 'home.dart' show display, BooksBanner, homeHead, homeGrid;
 import 'quran.dart';
+import 'month_times.dart';
 import 'search.dart';
 import 'settings.dart';
 import 'waheed_channels.dart';
@@ -655,6 +656,16 @@ class PrayerScreen extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 6),
         child: Text('المس أي صلاة لضبط منبّهاتها بصوت الشيخ وحيد', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+      ),
+      // أمر المالك (٢ يناير ٢٠٢٧ ١١:١٣ ص): جدول مواقيت الشهر وإمساكية رمضان
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: FilledButton.icon(
+          key: const Key('openMonthTimes'),
+          icon: const Icon(Icons.calendar_view_month_rounded),
+          label: Text(ramadan ? 'إمساكية رمضان' : 'جدول مواقيت الشهر'),
+          onPressed: () => go(context, const MonthTimesScreen()),
+        ),
       ),
       const PlacePicker(),
       const SizedBox(height: 4),

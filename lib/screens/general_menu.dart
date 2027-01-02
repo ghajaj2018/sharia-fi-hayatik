@@ -23,6 +23,7 @@ import 'sunnah.dart';
 import 'tafsir_search.dart';
 import 'tasbih.dart';
 import 'tools.dart';
+import 'month_times.dart';
 import 'zakat.dart';
 import 'bukhari_sharh.dart';
 import 'turath_search.dart';
@@ -108,6 +109,7 @@ List<_Branch> _branches(AppState s) => [
       _Branch(Icons.access_time_filled_rounded, 0xFF00897B, 'الصلاة', [
         _Leaf(Icons.campaign_rounded, 0xFF00897B, 'الأذان', (h) => _go(h, const AdhanScreen())),
         _Leaf(Icons.access_time_filled_rounded, 0xFF2E7D32, 'مواقيت الصلاة', (h) => _go(h, const PrayerScreen())),
+        _Leaf(Icons.calendar_view_month_rounded, 0xFF2E7D32, 'مواقيت الشهر وإمساكية رمضان', (h) => _go(h, const MonthTimesScreen())),
         _Leaf(Icons.explore_rounded, 0xFFD84315, 'القبلة', (h) => _go(h, const QiblaScreen())),
         _Leaf(Icons.location_on_rounded, 0xFF1565A8, 'المساجد القريبة', (h) => _go(h, const MosquesScreen())),
         _Leaf(Icons.calendar_month_rounded, 0xFF5D4037, 'التقويم الهجري', (h) => _go(h, const HijriScreen())),

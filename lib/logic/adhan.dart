@@ -537,6 +537,56 @@ class Adhan {
     }
   }
 
+  // ===== تذكير بالصيام والمناسبات (أمر المالك ٢ يناير ٢٠٢٧ ١١:١٣ ص، من مراجعة النواقص) =====
+  // تذكير في الليلة السابقة للصيام: الاثنين والخميس، والأيام البيض، وعرفة، وتاسوعاء وعاشوراء، وستٍّ من شوال، واقتراب رمضان.
+  // لا تذكير بصيام يوم يحرم صومه (العيدان وأيام التشريق) ولا بالاثنين والخميس في رمضان.
+  static const _fastBase = 7900; // 7900–7959
+  static const fastKinds = <(String key, String label)>[
+    ('monthu', 'صيام الاثنين والخميس'),
+    ('white', 'صيام الأيام البيض (١٣ و١٤ و١٥ من الشهر الهجري)'),
+    ('arafah', 'صيام يوم عرفة'),
+    ('ashura', 'صيام تاسوعاء وعاشوراء'),
+    ('shawwal', 'صيام ستٍّ من شوال'),
+    ('ramadan', 'اقتراب شهر رمضان'),
+  ];
+  static bool fastOn(SharedPreferences p, String k) => p.getBool('fast_${k}_on') ?? false;
+  static int fastMinute(SharedPreferences p) => p.getInt('fast_min') ?? 21 * 60;
+
+  /// نص تذكير الليلة السابقة لليوم [next] (بالتقويم الهجري المعتمد في التطبيق)، أو null
+  static (String, String)? fastReminderFor(SharedPreferences p, DateTime next) {
+    final h = hijriOf(next);
+    final m = h.hMonth, d = h.hDay;
+    final forbidden = (m == 10 && d == 1) || (m == 12 && d >= 10 && d <= 13);
+    if (forbidden) return null;
+    if (fastOn(p, 'arafah') && m == 12 && d == 9) return ('غداً يوم عرفة', 'تذكير بصيام يوم عرفة غداً.');
+    if (fastOn(p, 'ashura') && m == 1 && (d == 9 || d == 10)) return (d == 9 ? 'غداً تاسوعاء' : 'غداً عاشوراء', 'تذكير بصيام ${d == 9 ? 'تاسوعاء' : 'عاشوراء'} غداً.');
+    if (fastOn(p, 'white') && m != 9 && d >= 13 && d <= 15) return ('غداً من الأيام البيض', 'تذكير بصيام الأيام البيض: غداً ${digits(d, true)} من الشهر الهجري.');
+    if (fastOn(p, 'monthu') && m != 9 && (next.weekday == DateTime.monday || next.weekday == DateTime.thursday)) {
+      final w = next.weekday == DateTime.monday ? 'الاثنين' : 'الخميس';
+      return ('غداً $w', 'تذكير بصيام يوم $w غداً.');
+    }
+    if (fastOn(p, 'shawwal') && m == 10 && d == 2) return ('صيام ستٍّ من شوال', 'تذكير بصيام ستٍّ من شوال، تبدأ من الغد.');
+    if (fastOn(p, 'ramadan') && m == 8 && d == 29) return ('اقترب شهر رمضان', 'غداً أو بعد غدٍ أول رمضان بحسب رؤية الهلال.');
+    return null;
+  }
+
+  static Future<void> _scheduleFasting(SharedPreferences p, AndroidScheduleMode mode) async {
+    for (final x in await _plugin.pendingNotificationRequests()) {
+      if (x.id >= _fastBase && x.id < _fastBase + 60) await _plugin.cancel(x.id);
+    }
+    if (!fastKinds.any((k) => fastOn(p, k.$1))) return;
+    final now = DateTime.now();
+    final m = fastMinute(p);
+    for (var d = 0; d < 21; d++) {
+      final day = now.add(Duration(days: d));
+      final r = fastReminderFor(p, DateTime(day.year, day.month, day.day, 12).add(const Duration(days: 1)));
+      if (r == null) continue;
+      final at = DateTime(day.year, day.month, day.day, m ~/ 60, m % 60);
+      if (!at.isAfter(now.add(const Duration(seconds: 30)))) continue;
+      await _plugin.zonedSchedule(_fastBase + d, r.$1, r.$2, tz.TZDateTime.from(at.toUtc(), tz.UTC), _remDetails, androidScheduleMode: mode);
+    }
+  }
+
   // ===== تذكير بالأذكار طوال اليوم (أمر المالك ٢٨ ديسمبر ١:١٤ م) =====
   // «تنبيهات اذكار للمستخدم مثل سبحان الله والحمدلله والله أكبر او استغفار او الصلاة على النبي…»
   // إشعار فيه الذكر ويُنطق بصوت رجل، كل مدة يختارها المستخدم بين ساعتين يحددهما، والأذكار تتناوب بالترتيب.
@@ -660,7 +710,7 @@ class Adhan {
     // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
     final today = DateTime.now();
-    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_|palarm_)').hasMatch(k)).toList()..sort();
+    final keys = p.getKeys().where((k) => RegExp(r'^(adhan_|pre_|fri_|sunrise_|qiyam_|rem_|dhk_|wake_|tasbih_items|next_on|asr_hanafi|adj_|silent_|palarm_|fast_)').hasMatch(k)).toList()..sort();
     // بلاغ المالك (١ يناير ٢٠٢٧ ١٠:٠٢ م): سُمع نداء الفجر في غير وقته بعد التحديث — كانت تنبيهات الإصدار السابق
     // تبقى مرتَّبة يومَ التحديث لأن التوقيع لا يتغيّر؛ فصار رقم البناء جزءاً من التوقيع ليُعاد الترتيب بقواعد الإصدار الجديد فور فتحه
     final sig = jsonEncode(["v2-native", const String.fromEnvironment('APP_BUILD', defaultValue: 'dev'), today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
@@ -779,6 +829,7 @@ class Adhan {
     }
     // الأذان بمشغّل أندرويد (زر الصوت يرفعه ولا يوقفه)، وإن تعذّر فإشعار بصوت الأذان كما كان
     await _scheduleReminders(p, mode);
+    await _scheduleFasting(p, mode);
     await _scheduleDhikr(p, mode);
     // الأذان والتنبيهات المنطوقة مرتّبة بالوقت، فالأقرب أولاً
     final all = [for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2), ..._spoken]..sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
