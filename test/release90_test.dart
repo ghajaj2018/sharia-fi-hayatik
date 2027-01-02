@@ -1,0 +1,13 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('أمر المالك ٢ يناير ٢٠٢٧ ٦:٤٨ ص: لا عبارات إذن ومراجعة وملاحظات داخلية في التطبيق', () {
+    String f(String p) => File(p).readAsStringSync();
+    expect(f('lib/screens/hadith_finder.dart').contains("'شرح مكتوب على طريقة موسوعة الشرح الإيماني"), isFalse);
+    expect(f('lib/screens/extra_texts.dart').contains('مضمّن، اضغط'), isFalse);
+    expect(f('lib/screens/six_books.dart').contains("'النص من مصدر رقمي مفتوح"), isFalse);
+    expect(f('lib/logic/turath.dart').contains('تحديث خادم البحث الذكي'), isFalse);
+    expect(f('lib/screens/adhan_adhkar.dart').contains("'بدل الناطق الآلي"), isFalse);
+  });
+}
