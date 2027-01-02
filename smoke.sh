@@ -195,7 +195,7 @@ for n in E.parse(sys.argv[1]).iter('node'):
 PY
 ); [ -n "$xy" ] && adb shell input tap $xy; }; sleep 2; shot 5f-tafsirs
 # الإصدار ٣٩ (أمر المالك ١٠ ديسمبر ١١:٤٦ ص): تفسير الشيخ وحيد يُفتح للقراءة من قائمة التفاسير
-tap_text "مضمّن، اضغط لتقرأه" 5f-tafsirs >/dev/null; sleep 3; shot 5m-manar
+tap_text "وحيد بالي — اضغط لتقرأه" 5f-tafsirs >/dev/null; sleep 3; shot 5m-manar
 grep -q "مقدمة التفسير" $OUT/5m-manar.xml && grep -q "سورة الفاتحة" $OUT/5m-manar.xml && log "التفسير الإيماني العملي فُتح للقراءة: المقدمة وفهرس السور ✓" || { log "تفسير الشيخ وحيد لم يُفتح للقراءة ✗"; FAIL=1; }
 tap_text "سورة الفاتحة" 5m-manar >/dev/null; sleep 4; shot 5m2-manar-read
 grep -q "خلاصة التفسير" $OUT/5m2-manar-read.xml && grep -q "رسالة الآية إليك" $OUT/5m2-manar-read.xml && log "سورة الفاتحة في تفسير الشيخ وحيد: الآيات وخلاصة التفسير ورسالة الآية ✓" || { log "صفحة قراءة تفسير الشيخ وحيد فارغة ✗"; FAIL=1; }
