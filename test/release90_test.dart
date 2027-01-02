@@ -12,7 +12,8 @@ void main() {
     // «احذف كل الملاحظات وابقي تصميم وبرمجة المبرمج جمال حجاج»
     expect(f('lib/screens/quran.dart').contains("Text(s.t('pending')"), isFalse);
     // أمر المالك (٧:٠١ ص): سطر المبرمج في الصفحة الأولى وحدها كما هو
-    expect(f('lib/l10n.dart').contains('المبرمج جمال حجاج'), isFalse);
+    // ثم (٧:٠٦ ص): «وفي الاعدادات ليس فيها مشكلة» — يبقى في حول البرنامج بالإعدادات أيضاً
+    expect(f('lib/l10n.dart').contains('تصميم وبرمجة: المبرمج جمال حجاج'), isTrue);
     expect(f('lib/widgets.dart').contains("'تصميم وبرمجة: '"), isTrue);
     expect(f('lib/screens/settings.dart').contains("Text(s.t('review'))"), isTrue, reason: 'تبقى: كل شرح وحكم يمر بمراجعة اللجنة العلمية (أمر المالك ٦:٥٧ ص)');
   });
