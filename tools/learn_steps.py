@@ -336,5 +336,5 @@ if __name__ == '__main__':
 body{{margin:0}}</style></head><body>{svg}</body></html>''', encoding='utf-8')
     subprocess.run(['google-chrome', '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
                     f'--window-size={W},{H}', f'--screenshot={tmp}/duas.png', f'file://{tmp}/duas.html'], capture_output=True)
-    Image.open(tmp / 'duas.png').convert('RGB').save(OUT / 'hajj_duas.jpg', quality=85, optimize=True)
+    Image.open(tmp / 'duas.png').convert('RGB').save(ROOT / 'assets/learn/posters/hajj_duas.jpg', quality=85, optimize=True)
     print('duas', H)

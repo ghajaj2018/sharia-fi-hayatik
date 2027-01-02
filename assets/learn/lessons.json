@@ -8,6 +8,14 @@
   "color": 4279592360,
   "sections": [
    {
+    "t": "صفة الوضوء مصوّرة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/wudu.jpg"
+    ]
+   },
+   {
     "t": "فضل الوضوء",
     "k": "text",
     "items": [
@@ -147,6 +155,14 @@
   "color": 4285153184,
   "sections": [
    {
+    "t": "صفة الصلاة مصوّرة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/salah.jpg"
+    ]
+   },
+   {
     "t": "فضل الصلاة",
     "k": "text",
     "items": [
@@ -263,6 +279,14 @@
   "color": 4280098077,
   "sections": [
    {
+    "t": "مناسك العمرة مصوّرة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/umrah.jpg"
+    ]
+   },
+   {
     "t": "أركان العمرة وواجباتها",
     "k": "list",
     "items": [
@@ -377,6 +401,24 @@
      "تقصّر المرأة من أطراف شعرها قدر أنملة (نحو ٢ سم).",
      "بهذا تمّت عمرتك، وحلّ لك كل ما حرم بالإحرام. تقبّل الله منك."
     ]
+   },
+   {
+    "t": "مصوّرات الأماكن",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/maps/mawaqit.jpg",
+     "assets/learn/maps/haram.jpg",
+     "assets/learn/maps/masa.jpg"
+    ]
+   },
+   {
+    "t": "أدعية الحج والعمرة المأثورة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/hajj_duas.jpg"
+    ]
    }
   ]
  },
@@ -388,6 +430,14 @@
   "icon": "tent",
   "color": 4287253263,
   "sections": [
+   {
+    "t": "مناسك الحج مصوّرة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/hajj.jpg"
+    ]
+   },
    {
     "t": "أنواع النسك",
     "k": "list",
@@ -466,6 +516,24 @@
      "إذا أراد السفر من مكة طاف بالبيت سبعة أشواط، ليكون آخر عهده بالبيت.",
      "يسقط طواف الوداع عن الحائض والنفساء."
     ]
+   },
+   {
+    "t": "مصوّرات المشاعر",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/maps/mashaer.jpg",
+     "assets/learn/maps/jamarat.jpg",
+     "assets/learn/maps/mawaqit.jpg"
+    ]
+   },
+   {
+    "t": "أدعية الحج والعمرة المأثورة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/hajj_duas.jpg"
+    ]
    }
   ]
  },
@@ -477,6 +545,14 @@
   "icon": "mosque",
   "color": 4279204988,
   "sections": [
+   {
+    "t": "زيارة المدينة المنورة مصوّرة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/posters/madinah.jpg"
+    ]
+   },
    {
     "t": "فضل المسجد النبوي",
     "k": "text",
@@ -537,6 +613,15 @@
      "رفع الصوت عند القبر وفي المسجد.",
      "استقبال القبر عند الدعاء.",
      "مزاحمة الناس وإيذاؤهم في الروضة وعند القبر."
+    ]
+   },
+   {
+    "t": "مصوّرات المسجد النبوي والمدينة",
+    "k": "image",
+    "note": null,
+    "items": [
+     "assets/learn/maps/nabawi.jpg",
+     "assets/learn/maps/madinah.jpg"
     ]
    }
   ]

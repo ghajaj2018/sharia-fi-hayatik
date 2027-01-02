@@ -14,7 +14,7 @@ void main() {
   test('أقسام صالحة', () {
     for (final l in d) {
       for (final s in l['sections'] as List) {
-        expect(['text', 'list', 'steps', 'dua', 'warn', 'fatiha'], contains(s['k']), reason: '${l['id']}: ${s['t']}');
+        expect(['text', 'list', 'steps', 'dua', 'warn', 'fatiha', 'image'], contains(s['k']), reason: '${l['id']}: ${s['t']}');
         if (s['k'] != 'fatiha') expect((s['items'] as List).isNotEmpty, isTrue, reason: '${l['id']}: ${s['t']}');
         if (s['k'] == 'dua') {
           for (final x in s['items'] as List) {

@@ -68,6 +68,8 @@ flutter:
     - assets/books/interactive/
     - assets/smart/
     - assets/learn/
+    - assets/learn/posters/
+    - assets/learn/maps/
     - assets/mushaf/
     - assets/mushaf/pages/
     - assets/places/

@@ -174,6 +174,27 @@ class LessonScreen extends StatelessWidget {
                 ),
             ]),
           );
+        // أمر المالك (٢ يناير ٢٠٢٧): الملصقات المصوّرة والمصوّرات، كبيرة وواضحة، وتُكبَّر بالضغط
+        case 'image':
+          return LabeledCard(
+            icon: Icons.image_rounded,
+            accent: c,
+            titleColor: SectionColors.heading,
+            label: x.title,
+            child: Column(children: [
+              for (final a in x.items.cast<String>())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    key: Key('poster:$a'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => go(context, PosterView(asset: a, title: x.title)),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(a, width: double.infinity, fit: BoxFit.fitWidth)),
+                  ),
+                ),
+              Text('اضغط الصورة لتكبيرها', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+            ]),
+          );
         case 'steps':
         case 'list':
           final steps = x.kind == 'steps';
@@ -220,6 +241,23 @@ class LessonScreen extends StatelessWidget {
       for (final x in lesson.sections) section(x),
     ]);
   }
+}
+
+/// الصورة ملء الشاشة مع التكبير بالأصابع
+class PosterView extends StatelessWidget {
+  final String asset, title;
+  const PosterView({super.key, required this.asset, required this.title});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(title: Text(title), backgroundColor: Colors.black, foregroundColor: Colors.white),
+        body: InteractiveViewer(
+          minScale: 1,
+          maxScale: 5,
+          constrained: false,
+          child: SizedBox(width: MediaQuery.sizeOf(context).width, child: Image.asset(asset, fit: BoxFit.fitWidth)),
+        ),
+      );
 }
 
 class _Note extends StatelessWidget {
