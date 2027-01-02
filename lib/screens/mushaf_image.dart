@@ -85,7 +85,9 @@ class MushafImagePage extends StatelessWidget {
                         return ClipPath(
                           // بلا شريط عنوان السورة المزخرف، فيبقى بلونه الأصلي
                           clipper: _FracPathClip(Rect.fromLTRB(boxes.textL == null ? l - .004 : l, t - .01, boxes.textR == null ? r + .004 : r, b + .01),
-                              [for (var i = 0; i < boxes.rows.length; i++) if (boxes.headers >> i & 1 == 1) boxes.rows[i]]),
+                              [for (var i = 0; i < boxes.rows.length; i++) if (boxes.headers >> i & 1 == 1) boxes.rows[i]],
+                              // الفاتحة وأول البقرة: داخل أسطر الكتابة وحدها، فالزخارف حول الدائرة تبقى بألوانها
+                              boxes.textL == null ? boxes.rows : const []),
                           child: Stack(fit: StackFit.expand, children: [
                             for (final o in const [Offset(.5, 0), Offset(-.5, 0), Offset(0, .5), Offset(0, -.4)])
                               Transform.translate(offset: o, child: ColorFiltered(colorFilter: _ink, child: img)),
@@ -545,11 +547,19 @@ class _LitePageState extends State<_LitePage> {
 class _FracPathClip extends CustomClipper<Path> {
   final Rect f;
   final List<Rect> holes;
-  const _FracPathClip(this.f, this.holes);
+  final List<Rect> only; // إن وُجدت: القصّ على هذه المستطيلات وحدها
+  const _FracPathClip(this.f, this.holes, [this.only = const []]);
   Rect _px(Rect r, Size s) => Rect.fromLTRB(r.left * s.width, r.top * s.height, r.right * s.width, r.bottom * s.height);
   @override
   Path getClip(Size s) {
     var p = Path()..addRect(_px(f, s));
+    if (only.isNotEmpty) {
+      final u = Path();
+      for (final r in only) {
+        u.addRect(_px(r, s));
+      }
+      p = Path.combine(PathOperation.intersect, p, u);
+    }
     for (final h in holes) {
       p = Path.combine(PathOperation.difference, p, Path()..addRect(_px(Rect.fromLTRB(0, h.top, 1, h.bottom), s)));
     }

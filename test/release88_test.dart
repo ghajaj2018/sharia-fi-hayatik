@@ -19,6 +19,8 @@ void main() {
     expect((d['551'] as Map)['hd'], 64);
     final s = File('lib/screens/mushaf_image.dart').readAsStringSync();
     expect(s.contains('_FracPathClip('), isTrue);
+    // الصفحتان ١ و٢: التثخين داخل أسطر الكتابة وحدها
+    expect(s.contains('boxes.textL == null ? boxes.rows : const []'), isTrue);
     expect(s.contains('boxes.textL! + .008'), isTrue);
   });
 }
