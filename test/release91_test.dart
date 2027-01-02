@@ -7,7 +7,9 @@ void main() {
     final s = File('lib/screens/waheed_channels.dart').readAsStringSync();
     expect(File('assets/channels/fatawa.jpg').existsSync(), isTrue);
     expect(s.contains("'https://www.youtube.com/@fatawabaly': 'assets/channels/fatawa.jpg'"), isTrue);
-    expect(s.contains('_ChannelPageCard(part.first.\$2)'), isTrue);
+    // ثم ٨:٠١ ص: كل القنوات بالشكل نفسه ولكل قناة شعارها
+    expect(s.contains('for (final c in waheedChannels) _ChannelPageCard(c)'), isTrue);
+    expect(s.contains('GridView'), isFalse);
     // ثم ٧:٥٧ ص: بطاقة عريضة كصفحة القناة الرسمية، بلا اللون الأحمر
     expect(File('assets/channels/fatawa_banner.jpg').existsSync(), isTrue);
     expect(s.contains("'@fatawabaly'),"), isTrue);

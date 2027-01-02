@@ -31,12 +31,52 @@ const waheedChannelPages = <String, (String banner, String name, String handle)>
   'https://www.youtube.com/@fatawabaly': ('assets/channels/fatawa_banner.jpg', 'فتاوى الشيخ وحيد بالي', '@fatawabaly'),
 };
 
+/// ثم (٨:٠١ ص): «اريد جميع واجهة جميع القنوات مثلها ولكل قناة شعارها»: كل قناة بطاقة عريضة بالشكل نفسه:
+/// اللافتة (صورة القناة الرسمية إن وصلت، وإلا لافتة بألوان لافتة الفتاوى وشعار المنصّة)، ثم الصورة أو الشعار، والاسم والمعرّف.
 class _ChannelPageCard extends StatelessWidget {
-  final String url;
-  const _ChannelPageCard(this.url);
+  final (String, String, IconData, int) c;
+  const _ChannelPageCard(this.c);
+
+  String get _handle => c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), '').replaceFirst(RegExp(r'/$'), '');
+
+  Widget _banner() => AspectRatio(
+        aspectRatio: 1078 / 165,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xFF0B2530), Color(0xFF14414F), Color(0xFF0B2530)]),
+          ),
+          child: LayoutBuilder(builder: (context, k) {
+            final h = k.maxHeight;
+            return Stack(children: [
+              // القوسان الذهبيان على الجانبين كما في لافتة قناة الفتاوى
+              for (final right in [false, true])
+                Positioned(
+                  top: -h * .4,
+                  bottom: -h * .4,
+                  left: right ? null : -h * .9,
+                  right: right ? -h * .9 : null,
+                  width: h * 1.4,
+                  child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE9C27A), width: h * .09))),
+                ),
+              Center(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  CircleAvatar(radius: h * .26, backgroundColor: Color(c.$4), child: Icon(c.$3, color: Colors.white, size: h * .3)),
+                  SizedBox(width: h * .15),
+                  Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(c.$1 == 'الموقع الرسمي' ? 'الموقع الرسمي' : 'القناة الرسمية على ${c.$1}', style: TextStyle(color: const Color(0xFFF3D98A), fontWeight: FontWeight.w900, fontSize: h * .2)),
+                    Text('للشيخ وحيد بن عبد السلام بالي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: h * .15)),
+                  ]),
+                ]),
+              ),
+            ]);
+          }),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final p = waheedChannelPages[url]!;
+    final p = waheedChannelPages[c.$2];
+    final img = waheedChannelImages[c.$2];
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -45,18 +85,20 @@ class _ChannelPageCard extends StatelessWidget {
         elevation: 2,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(p.$1, fit: BoxFit.fitWidth)),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: p != null ? Image.asset(p.$1, fit: BoxFit.fitWidth) : _banner()),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Row(children: [
-                if (waheedChannelImages[url] != null) CircleAvatar(radius: 30, backgroundImage: AssetImage(waheedChannelImages[url]!)),
+                img != null
+                    ? CircleAvatar(radius: 30, backgroundImage: AssetImage(img))
+                    : CircleAvatar(radius: 30, backgroundColor: Color(c.$4), child: Icon(c.$3, color: Colors.white, size: 30)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.black87)),
-                    Text(p.$3, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    Text(p?.$2 ?? 'الشيخ وحيد بالي — ${c.$1}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.black87)),
+                    Text(p?.$3 ?? _handle, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Colors.black54)),
                   ]),
                 ),
               ]),
@@ -71,20 +113,6 @@ class _ChannelPageCard extends StatelessWidget {
 class WaheedChannelsScreen extends StatelessWidget {
   const WaheedChannelsScreen({super.key});
 
-  /// القنوات بترتيبها: ذات الصفحة الرسمية بطاقة وحدها بعرض الصفحة، وما بينها شبكة بطاقات
-  static List<List<(String, String, IconData, int)>> _parts() {
-    final out = <List<(String, String, IconData, int)>>[];
-    for (final c in waheedChannels) {
-      if (waheedChannelPages[c.$2] != null) {
-        out.add([c]);
-      } else if (out.isEmpty || waheedChannelPages[out.last.first.$2] != null) {
-        out.add([c]);
-      } else {
-        out.last.add(c);
-      }
-    }
-    return out;
-  }
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -105,45 +133,7 @@ class WaheedChannelsScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WaheedAudioScreen())),
           ),
         ),
-        for (final part in _parts())
-          if (part.length == 1 && waheedChannelPages[part.first.$2] != null)
-            _ChannelPageCard(part.first.$2)
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.55,
-                children: [
-                  for (final c in part)
-                    Material(
-                      color: Color(c.$4),
-                      borderRadius: BorderRadius.circular(16),
-                      elevation: 2,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(c.$3, color: Colors.white, size: 34),
-                            const SizedBox(height: 4),
-                            Text(c.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-                            ExcludeSemantics(
-                              child: Text(c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), ''),
-                                  textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+        for (final c in waheedChannels) _ChannelPageCard(c),
       ],
     );
   }
