@@ -15,7 +15,10 @@ class PageBoxes {
   /// إطار الصفحة المزخرف داخل الصورة (أمر الشيخ وحيد: تكبير الصفحة لتملأ المساحة البيضاء).
   /// يُعرض هذا الجزء مكبّراً، والصورة نفسها لا تُمسّ. الافتراضي: الصورة كلها.
   final Rect crop;
-  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg', this.crop = const Rect.fromLTRB(0, 0, 1, 1)]);
+  /// حدّا أرضية النص داخل الإطار (نسبة إلى العرض): لا يُثخَّن حبر خارجهما فيبقى الإطار المزخرف بلونه الأزرق الأصلي
+  /// (بلاغ المالك ٢ يناير ٢٠٢٧ ٦:٠٢ ص: «صفحات المصحف فيها لون مختلف اثناء القراءة» — كان الإطار الجانبي يسودّ)
+  final double? textL, textR;
+  PageBoxes(this.rows, this.markers, this.r, this.aspect, [this.ext = 'jpg', this.crop = const Rect.fromLTRB(0, 0, 1, 1), this.textL, this.textR]);
 
   /// نسبة العرض إلى الارتفاع للجزء المعروض بعد التكبير.
   double get shownAspect => aspect * crop.width / crop.height;
@@ -38,6 +41,8 @@ class PageBoxes {
         v['crop'] is List && (v['crop'] as List).length == 4
             ? Rect.fromLTRB(((v['crop'] as List)[0] as num).toDouble(), ((v['crop'] as List)[1] as num).toDouble(), ((v['crop'] as List)[2] as num).toDouble(), ((v['crop'] as List)[3] as num).toDouble())
             : const Rect.fromLTRB(0, 0, 1, 1),
+        v['tx'] is List ? ((v['tx'] as List)[0] as num).toDouble() : null,
+        v['tx'] is List ? ((v['tx'] as List)[1] as num).toDouble() : null,
       );
 
   /// مستطيلات الآية رقم k في الصفحة: من بداية نصها إلى دائرتها (والقراءة من اليمين إلى اليسار).

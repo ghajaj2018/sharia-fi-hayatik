@@ -76,11 +76,14 @@ class MushafImagePage extends StatelessWidget {
                         // داخل منطقة الأسطر فقط، فلا يغمق إطار الصفحة المزخرف
                         final t = boxes.rows.map((r) => r.top).reduce((a, b) => a < b ? a : b);
                         final b = boxes.rows.map((r) => r.bottom).reduce((a, b) => a > b ? a : b);
-                        final l = boxes.rows.map((r) => r.left).reduce((a, b) => a < b ? a : b);
-                        final r = boxes.rows.map((r) => r.right).reduce((a, b) => a > b ? a : b);
+                        // داخل أرضية النص وحدها (tx)، فالإطار الجانبي لا يسودّ ويبقى بلونه الأزرق
+                        final l0 = boxes.rows.map((r) => r.left).reduce((a, b) => a < b ? a : b);
+                        final r0 = boxes.rows.map((r) => r.right).reduce((a, b) => a > b ? a : b);
+                        final l = boxes.textL == null ? l0 : boxes.textL! + .008;
+                        final r = boxes.textR == null ? r0 : boxes.textR! - .008;
                         final img = Image.asset(asset(page, boxes.ext), fit: BoxFit.fill, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox());
                         return ClipRect(
-                          clipper: _FracClip(Rect.fromLTRB(l - .004, t - .01, r + .004, b + .01)),
+                          clipper: _FracClip(Rect.fromLTRB(boxes.textL == null ? l - .004 : l, t - .01, boxes.textR == null ? r + .004 : r, b + .01)),
                           child: Stack(fit: StackFit.expand, children: [
                             for (final o in const [Offset(.5, 0), Offset(-.5, 0), Offset(0, .5), Offset(0, -.4)])
                               Transform.translate(offset: o, child: ColorFiltered(colorFilter: _ink, child: img)),
