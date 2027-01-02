@@ -76,43 +76,55 @@ class _ChannelPageCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            height: 86,
-            child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(left: 0, right: 0, top: 0, height: 52, child: p != null ? Image.asset(p.$1, fit: BoxFit.cover) : _banner()),
-              // صورة الشيخ وعليها شعار المنصّة
-              Positioned(
-                top: 24,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
-                      child: const CircleAvatar(radius: 29, backgroundImage: AssetImage(waheedPhoto)),
-                    ),
-                    // أمر المالك (٢ يناير ٨:٠٦ ص): «كبر شعار القنوات»
-                    Positioned(
-                      bottom: -6,
-                      right: -16,
-                      child: Container(
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: 2.5)),
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(c.$3, color: Colors.white, size: 24),
+        // أمر المالك (٢ يناير ١٠:٥٥ ص، صورة الكمبيوتر): «كبر العنوان والشعار وصورة الشيخ وحيد بدلا من الفراغ الابيض» —
+        // كل ما في البطاقة يكبر مع عرضها، فلا يبقى فراغ أبيض على الشاشات الواسعة
+        child: LayoutBuilder(builder: (context, k) {
+          final w = k.maxWidth;
+          final bh = w * .34; // ارتفاع اللافتة
+          final r = w * .16; // نصف قطر صورة الشيخ
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              height: bh + r + 6,
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned(left: 0, right: 0, top: 0, height: bh, child: p != null ? Image.asset(p.$1, fit: BoxFit.cover) : _banner()),
+                // صورة الشيخ وعليها شعار المنصّة
+                Positioned(
+                  top: bh - r,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Stack(clipBehavior: Clip.none, children: [
+                      Container(
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: w * .015 + 1.5)),
+                        child: CircleAvatar(radius: r, backgroundImage: const AssetImage(waheedPhoto)),
                       ),
-                    ),
-                  ]),
+                      // أمر المالك (٢ يناير ٨:٠٦ ص): «كبر شعار القنوات»
+                      Positioned(
+                        bottom: -r * .2,
+                        right: -r * .55,
+                        child: Container(
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: w * .012 + 1.5)),
+                          padding: EdgeInsets.all(r * .2),
+                          child: Icon(c.$3, color: Colors.white, size: r * .8),
+                        ),
+                      ),
+                    ]),
+                  ),
                 ),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 6),
-          Text(p?.$2 ?? c.$1, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black87)),
-          ExcludeSemantics(
-            child: Text(p?.$3 ?? _handle, textAlign: TextAlign.center, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          ),
+              ]),
+            ),
+            SizedBox(height: w * .02),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(p?.$2 ?? c.$1, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: (w * .085).clamp(14.0, 34.0), color: Colors.black87)),
+            ),
+            ExcludeSemantics(
+              child: Text(p?.$3 ?? _handle, textAlign: TextAlign.center, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: (w * .055).clamp(10.5, 20.0), color: Colors.black54)),
+            ),
+          ]);
+        }),
         ]),
       ),
     );
@@ -148,7 +160,7 @@ class WaheedChannelsScreen extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.3,
+          childAspectRatio: 1.25,
           children: [for (final c in waheedChannels) _ChannelPageCard(c)],
         ),
       ],
