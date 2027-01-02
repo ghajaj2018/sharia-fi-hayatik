@@ -73,6 +73,8 @@ ExitSetupMessage=لم يكتمل التثبيت. هل تريد الخروج؟
 
 [Tasks]
 Name: "desktopicon"; Description: "أيقونة على سطح المكتب"; GroupDescription: "اختصارات:"
+; أمر المالك (٢ يناير ٢٠٢٧): الأذان على الكمبيوتر — يعمل التطبيق مع بدء ويندوز فيرفع الأذان في وقته
+Name: "startup"; Description: "تشغيل التطبيق مع بدء ويندوز ليُرفع الأذان في وقته"; GroupDescription: "الأذان:"
 
 [Files]
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -80,6 +82,7 @@ Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 [Icons]
 Name: "{group}\الشريعة في حياتك"; Filename: "{app}\sharia_fi_hayatik.exe"
 Name: "{autodesktop}\الشريعة في حياتك"; Filename: "{app}\sharia_fi_hayatik.exe"; Tasks: desktopicon
+Name: "{userstartup}\الشريعة في حياتك"; Filename: "{app}\sharia_fi_hayatik.exe"; Tasks: startup
 
 [Run]
 Filename: "{app}\sharia_fi_hayatik.exe"; Description: "تشغيل التطبيق الآن"; Flags: nowait postinstall skipifsilent

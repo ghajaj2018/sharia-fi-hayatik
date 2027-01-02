@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../util/arabic.dart';
+import 'desktop_adhan.dart';
 import 'native.dart';
 import 'prayer.dart';
 import '../screens/tools.dart' show fmtHour;
@@ -51,13 +52,15 @@ Muezzin muezzinById(String? id, {String fallback = 'makkah'}) =>
 /// إعدادات الأذان وجدولته: تنبيه عند كل صلاة بصوت المؤذن المختار، لسبعة أيام قادمة،
 /// ويُعاد ترتيبه كلما فُتح التطبيق أو تغيّرت المدينة أو المؤذن.
 class Adhan {
-  static final _plugin = FlutterLocalNotificationsPlugin();
+  static final _plugin = _Notif();
   static bool _ready = false;
   static const prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   static const prayerAr = {'fajr': 'الفجر', 'dhuhr': 'الظهر', 'asr': 'العصر', 'maghrib': 'المغرب', 'isha': 'العشاء'};
   static const _base = 7000; // أرقام تنبيهات الأذان 7000–7099، والتجربة 7100
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  /// الأذان والتنبيهات ممكنة هنا: أندرويد بمنبّه النظام، وويندوز والماك بمؤقّت التطبيق (أمر المالك ٢ يناير ٢٠٢٧)
+  static bool get usable => supported || DesktopAdhan.on;
 
   static bool enabled(SharedPreferences p) => p.getBool('adhan_on') ?? false;
   static bool prayerOn(SharedPreferences p, String k) => p.getBool('adhan_$k') ?? true;
@@ -65,8 +68,12 @@ class Adhan {
   static Muezzin fajrMuezzin(SharedPreferences p) => muezzinById(p.getString('adhan_fm'), fallback: 'makkah_fajr');
 
   static Future<void> init() async {
-    if (!supported || _ready) return;
+    if (!usable || _ready) return;
     tzdata.initializeTimeZones();
+    if (DesktopAdhan.on) {
+      _ready = true;
+      return;
+    }
     await _plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
     _ready = true;
   }
@@ -77,6 +84,7 @@ class Adhan {
   /// يطلب إذن التنبيهات وإذن المواعيد الدقيقة (أندرويد 13 فما بعد). يعيد true إن أُذن بالتنبيهات.
   static Future<bool> requestPermissions() async {
     await init();
+    if (DesktopAdhan.on) return true;
     final a = _android;
     if (a == null) return false;
     final notif = await a.requestNotificationsPermission() ?? true;
@@ -196,9 +204,13 @@ class Adhan {
 
   /// زر «استمع للرنّة»: يشغّل منبّه الشيخ الآن بمشغّل الأذان نفسه (يتوقف بقلب الهاتف أو تحريكه).
   static Future<void> testWake(SharedPreferences p, [String k = 'fajr', Muezzin? ring]) async {
-    if (!supported) return;
+    if (!usable) return;
     await init();
     loadOpts(p);
+    if (DesktopAdhan.on) {
+      await DesktopAdhan.play(_job(ring ?? wakeRing(p, k), wakeTitleFor(k), 'تجربة الرنّة'));
+      return;
+    }
     await NativeBridge.adhanNow(_job(ring ?? wakeRing(p, k), wakeTitleFor(k), 'تجربة الرنّة'));
   }
   static bool _flip = true, _shake = true, _wake = false, _remSilent = false;
@@ -704,8 +716,9 @@ class Adhan {
   /// يرتّب تنبيهات الأيام السبعة القادمة: الأذان (٣٥ على الأكثر)، والتنبيه قبله،
   /// ثم الصامت بعده، ويحدّث مصغّرة المواقيت. يعيد عدد تنبيهات الأذان.
   static Future<int> reschedule(SharedPreferences p, ({String name, double lat, double lng, double tz, String method}) place) async {
-    if (!supported) return 0;
+    if (!usable) return 0;
     await init();
+    if (DesktopAdhan.on) DesktopAdhan.clearText();
     // إن لم يتغيّر شيء منذ آخر ترتيب اليوم (المكان والإعدادات والتنبيهات باقية) فلا يُعاد الترتيب:
     // كل تنبيه يُرتَّب يعيد كتابة قائمة التنبيهات المحفوظة، فإعادة الترتيب عند كل فتح لشاشة الأذان
     // كانت تشغل الهاتف عشرات الثواني فلا تتحرك الصفحة (اختبار الإصدار ٤٧)
@@ -715,7 +728,7 @@ class Adhan {
     // تبقى مرتَّبة يومَ التحديث لأن التوقيع لا يتغيّر؛ فصار رقم البناء جزءاً من التوقيع ليُعاد الترتيب بقواعد الإصدار الجديد فور فتحه
     final sig = jsonEncode(["v2-native", const String.fromEnvironment('APP_BUILD', defaultValue: 'dev'), today.year, today.month, today.day, place.lat, place.lng, place.tz, place.method, for (final k in keys) [k, p.get(k)]]);
     final pendNow = (await _plugin.pendingNotificationRequests()).length;
-    if (p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
+    if (!DesktopAdhan.on && p.getString('sched_sig') == sig && pendNow >= (p.getInt('sched_pending') ?? 1 << 30)) {
       await NativeBridge.updateWidget(place);
       return p.getInt('sched_n') ?? 0;
     }
@@ -833,7 +846,8 @@ class Adhan {
     await _scheduleDhikr(p, mode);
     // الأذان والتنبيهات المنطوقة مرتّبة بالوقت، فالأقرب أولاً
     final all = [for (final j in jobs) _job(j.$3, j.$4, j.$5, at: j.$2), ..._spoken]..sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
-    final native = await NativeBridge.adhanSchedule(all);
+    // على الكمبيوتر: يرفعها مؤقّت التطبيق بالأصوات نفسها
+    final native = DesktopAdhan.on ? DesktopAdhan.setJobs(all) : await NativeBridge.adhanSchedule(all);
     if (native == null) {
       for (final j in jobs) {
         await _plugin.zonedSchedule(_base + j.$1, j.$4, j.$5, tz.TZDateTime.from(j.$2, tz.UTC), _details(j.$3), androidScheduleMode: mode);
@@ -906,8 +920,17 @@ class Adhan {
 
   /// تجربة: أذان بعد [seconds] ثانية (أو فوراً) بصوت المؤذن المختار.
   static Future<void> test(Muezzin m, {int seconds = 0}) async {
-    if (!supported) return;
+    if (!usable) return;
     await init();
+    if (DesktopAdhan.on) {
+      final j = _job(m, 'تجربة الأذان', m.ar);
+      if (seconds <= 0) {
+        await DesktopAdhan.play(j);
+      } else {
+        Future.delayed(Duration(seconds: seconds), () => DesktopAdhan.play(j));
+      }
+      return;
+    }
     if (await NativeBridge.adhanNow(_job(m, 'تجربة الأذان', '${m.ar} — اضغط زر رفع الصوت: يعلو الأذان ولا يتوقف'), seconds: seconds) == true) return;
     if (seconds <= 0) {
       await _plugin.show(_base + 100, 'تجربة الأذان', m.ar, _details(m));
@@ -924,6 +947,7 @@ class Adhan {
   }
 
   static Future<void> stop() async {
+    if (DesktopAdhan.on) return DesktopAdhan.stop();
     if (!supported) return;
     await NativeBridge.adhanStop();
     await init();
@@ -943,5 +967,33 @@ class Adhan {
     final l = await _plugin.pendingNotificationRequests();
     // الأذانات في مشغّل أندرويد، وما بقي منها إشعاراتٍ (إن تعذّر المشغّل)
     return l.where((x) => x.id >= _base && x.id < _base + 100).length + (await NativeBridge.adhanCount() ?? 0);
+  }
+}
+
+
+/// واجهة التنبيهات: في أندرويد إضافة التنبيهات كما كانت، وعلى الكمبيوتر تُسلَّم التنبيهات النصّية لمؤقّت التطبيق
+class _Notif {
+  final _p = FlutterLocalNotificationsPlugin();
+  bool get _desk => DesktopAdhan.on;
+  // إشعار «الصلاة القادمة» الدائم خاص بالهاتف
+  bool _skip(int id) => id >= 7600 && id < 7650;
+
+  Future<bool?> initialize(InitializationSettings s) => _desk ? Future.value(true) : _p.initialize(s);
+  T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() => _desk ? null : _p.resolvePlatformSpecificImplementation<T>();
+  Future<List<PendingNotificationRequest>> pendingNotificationRequests() async => _desk ? const [] : _p.pendingNotificationRequests();
+  Future<void> cancel(int id) async {
+    if (!_desk) await _p.cancel(id);
+  }
+
+  Future<void> show(int id, String? title, String? body, NotificationDetails? d) async {
+    if (!_desk) return _p.show(id, title, body, d);
+    if (_skip(id)) return;
+    await DesktopAdhan.play({'title': title ?? '', 'body': body ?? '', 'sound': '', 'clip': Adhan.clipFor(title ?? '') ?? ''});
+  }
+
+  Future<void> zonedSchedule(int id, String? title, String? body, tz.TZDateTime at, NotificationDetails d, {required AndroidScheduleMode androidScheduleMode}) async {
+    if (!_desk) return _p.zonedSchedule(id, title, body, at, d, androidScheduleMode: androidScheduleMode);
+    if (_skip(id)) return;
+    DesktopAdhan.addText(DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch), title ?? '', body ?? '');
   }
 }

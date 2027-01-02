@@ -76,6 +76,7 @@ flutter:
     - assets/tajweed/
     - assets/tasbih/
     - assets/channels/
+    - assets/adhan/
   # خط البطاقات الدعوية: «المراعي» العريض تجربةً (أمر المالك ٢١ ديسمبر، رخصة OFL الحرة)، ويُبدَّل بخط «الجزيرة» إذا أذن صاحبه
   fonts:
     - family: CardFont

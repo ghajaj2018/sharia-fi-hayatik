@@ -12,7 +12,7 @@ import 'tools.dart' show PlacePicker, currentPlace, fmtHour, hijriMonths;
 
 /// بعد كل تغيير في الحساب أو العرض: يُعاد ترتيب الأذان والتنبيهات وتُحدَّث بطاقة الشاشة.
 Future<void> _reapply(AppState s) async {
-  if (Adhan.supported) await Adhan.reschedule(s.prefs, currentPlace(s));
+  if (Adhan.usable) await Adhan.reschedule(s.prefs, currentPlace(s));
 }
 
 /// زرّا «−» و«+» مع القيمة بينهما.

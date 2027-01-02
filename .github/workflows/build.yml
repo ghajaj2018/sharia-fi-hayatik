@@ -187,6 +187,10 @@ jobs:
         with: { channel: stable, cache: true }
       - name: إنشاء ملفات المنصات
         run: flutter create . --org org.waqf --project-name sharia_fi_hayatik --platforms=windows
+      # الأذان على الكمبيوتر (أمر المالك ٢ يناير ٢٠٢٧): أصوات الأذان ورنّات الشيخ وتسجيلاته داخل نسخة ويندوز
+      - name: أصوات الأذان للكمبيوتر
+        shell: bash
+        run: cp android_extra/res/raw/*.mp3 assets/adhan/ && ls assets/adhan | wc -l
       - run: flutter pub get
       - run: dart run flutter_launcher_icons -f icons-windows.yaml
       # عنوان نافذة الكمبيوتر بالعربية بدل sharia_fi_hayatik (أحرف يونيكود مهرّبة ليقبلها المترجم)

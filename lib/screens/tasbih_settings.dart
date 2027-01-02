@@ -111,7 +111,7 @@ class _DhikrRemindersScreenState extends State<DhikrRemindersScreen> {
   @override
   void dispose() {
     final s = _s;
-    if (_dirty && s != null && Adhan.supported) Adhan.reschedule(s.prefs, currentPlace(s)).catchError((_) => 0);
+    if (_dirty && s != null && Adhan.usable) Adhan.reschedule(s.prefs, currentPlace(s)).catchError((_) => 0);
     super.dispose();
   }
 
@@ -150,7 +150,7 @@ class _DhikrRemindersScreenState extends State<DhikrRemindersScreen> {
       body: ListView(padding: const EdgeInsets.only(top: 14, bottom: 30), children: [
         _box([
           _sw('تشغيل التذكير', 'يظهر الذكر في إشعار، ويُنطق بصوت رجل', Adhan.dhkOn(p), (v) async {
-            if (v && Adhan.supported) await Adhan.requestPermissions();
+            if (v && Adhan.usable) await Adhan.requestPermissions();
             ch(() => p.setBool('dhk_on', v));
           }),
           _sw('رنّة الشيخ وحيد مع الذكر', 'الرنّة التي اخترتها في «الأذان والتنبيهات»', Adhan.dhkSay(p), (v) => ch(() => p.setBool('dhk_say', v))),

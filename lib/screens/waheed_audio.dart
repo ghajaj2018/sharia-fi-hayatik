@@ -121,7 +121,7 @@ class _WakeBodyState extends State<_WakeBody> {
           key: Key('wake_$k'),
           contentPadding: EdgeInsets.zero,
           value: on,
-          onChanged: Adhan.supported
+          onChanged: Adhan.usable
               ? (v) async {
                   if (v) await Adhan.requestPermissions();
                   await p.setBool('wake_$k', v);
@@ -170,7 +170,7 @@ class _WakeBodyState extends State<_WakeBody> {
           IconButton(
             tooltip: 'استمع للرنّة',
             icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0B6B4B)),
-            onPressed: Adhan.supported ? () => Adhan.testWake(p, k) : null,
+            onPressed: Adhan.usable ? () => Adhan.testWake(p, k) : null,
           ),
         ]),
         const Divider(height: 8),

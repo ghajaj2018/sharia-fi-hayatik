@@ -112,7 +112,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: IconButton.filledTonal(
                   tooltip: _playing == m.id ? 'إيقاف' : 'استمع',
-                  onPressed: Adhan.supported ? () => _preview(m) : null,
+                  onPressed: Adhan.usable ? () => _preview(m) : null,
                   icon: _playing == m.id && _loading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : Icon(_playing == m.id ? Icons.stop_rounded : Icons.play_arrow_rounded),
@@ -144,7 +144,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: on,
-            onChanged: Adhan.supported ? _toggle : null,
+            onChanged: Adhan.usable ? _toggle : null,
             title: Text(on ? 'مفعّل' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('حسب توقيت ${place.name}'),
           ),
@@ -178,7 +178,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 6, children: [
             FilledButton.icon(
-              onPressed: Adhan.supported
+              onPressed: Adhan.usable
                   ? () async {
                       await Adhan.requestPermissions();
                       await Adhan.test(main);
@@ -187,7 +187,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
               icon: const Icon(Icons.campaign_rounded),
               label: const Text('تجربة الأذان الآن'),
             ),
-            OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.stop : null, icon: const Icon(Icons.volume_off_rounded), label: const Text('إيقاف الأذان')),
+            OutlinedButton.icon(onPressed: Adhan.usable ? Adhan.stop : null, icon: const Icon(Icons.volume_off_rounded), label: const Text('إيقاف الأذان')),
           ]),
         ]),
       ),
@@ -203,7 +203,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.ongoingOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await Adhan.requestPermissions();
                     await p.setBool('next_on', v);
@@ -233,7 +233,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.inSilent(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('adhan_in_silent', v);
                     setState(() {});
@@ -249,7 +249,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.remInSilent(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('rem_silent', v);
                     setState(() {});
@@ -263,7 +263,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.vibrate(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('adhan_vib', v);
                     setState(() {});
@@ -287,18 +287,18 @@ class _AdhanScreenState extends State<AdhanScreen> {
             max: 100,
             divisions: 10,
             label: Adhan.level(p) == 0 ? 'كصوت الهاتف' : '${digits(Adhan.level(p), true)}٪',
-            onChanged: Adhan.supported ? (v) {
+            onChanged: Adhan.usable ? (v) {
                     p.setInt('adhan_level', v.round());
                     setState(() {});
                   } : null,
-            onChangeEnd: Adhan.supported ? (_) => _apply() : null,
+            onChangeEnd: Adhan.usable ? (_) => _apply() : null,
           ),
           const Divider(height: 1),
           // طلب الشيخ وحيد (٢٥ ديسمبر ٨:٢٨ ص): التنبيهات تُقال بالصوت
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.sayOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('say_on', v);
                     setState(() {});
@@ -340,7 +340,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.screenWakeOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('adhan_wake', v);
                     setState(() {});
@@ -354,7 +354,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.flipStop(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('adhan_flip', v);
                     setState(() {});
@@ -368,7 +368,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.shakeStop(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     await p.setBool('adhan_shake', v);
                     setState(() {});
@@ -752,7 +752,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: preOn,
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     if (v) await Adhan.requestPermissions();
                     await p.setBool('pre_on', v);
@@ -781,7 +781,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.sunriseOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     if (v) await Adhan.requestPermissions();
                     await p.setBool('sunrise_on', v);
@@ -792,7 +792,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
             title: Text(Adhan.sunriseOn(p) ? 'تنبيه كل يوم عند طلوع الشمس' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('بصوت الإشعار العادي لا بالأذان: انتهاء وقت الفجر، ثم «الآن حان وقت صلاة الضحى» بعده بربع ساعة'),
           ),
-          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testSunrise : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الشروق الآن')),
+          OutlinedButton.icon(onPressed: Adhan.usable ? Adhan.testSunrise : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الشروق الآن')),
         ]),
       ),
       // أمر المالك (١٦ ديسمبر ١٠:٤٧ ص): «تنبيه قيام الليل»
@@ -805,7 +805,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.qiyamOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     if (v) await Adhan.requestPermissions();
                     await p.setBool('qiyam_on', v);
@@ -831,7 +831,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
               ),
           ]),
           const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: Adhan.supported ? () => Adhan.testQiyam(p) : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه قيام الليل الآن')),
+          OutlinedButton.icon(onPressed: Adhan.usable ? () => Adhan.testQiyam(p) : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه قيام الليل الآن')),
         ]),
       ),
       LabeledCard(
@@ -843,7 +843,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: Adhan.fridayOn(p),
-            onChanged: Adhan.supported
+            onChanged: Adhan.usable
                 ? (v) async {
                     if (v) await Adhan.requestPermissions();
                     await p.setBool('fri_on', v);
@@ -854,7 +854,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
             title: Text(Adhan.fridayOn(p) ? 'تنبيه كل جمعة قبل المغرب بساعة' : 'متوقف', style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('ساعة يُرجى فيها قبول الدعاء: «فالتمسوها آخر ساعة بعد العصر» رواه أبو داود (١٠٤٨)'),
           ),
-          OutlinedButton.icon(onPressed: Adhan.supported ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
+          OutlinedButton.icon(onPressed: Adhan.usable ? Adhan.testFriday : null, icon: const Icon(Icons.play_arrow_rounded), label: const Text('جرّب تنبيه الجمعة الآن')),
         ]),
       ),
       // أمر المالك (٩ ديسمبر): «التحكم بالإشعارات»
@@ -868,7 +868,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: Adhan.remOn(p, r.$1),
-              onChanged: Adhan.supported
+              onChanged: Adhan.usable
                   ? (v) async {
                       if (v) await Adhan.requestPermissions();
                       await p.setBool('rem_${r.$1}_on', v);
@@ -907,7 +907,7 @@ class _BeforeAfterState extends State<_BeforeAfter> with WidgetsBindingObserver 
               key: Key('fast_${k.$1}'),
               contentPadding: EdgeInsets.zero,
               value: Adhan.fastOn(p, k.$1),
-              onChanged: Adhan.supported
+              onChanged: Adhan.usable
                   ? (v) async {
                       if (v) await Adhan.requestPermissions();
                       await p.setBool('fast_${k.$1}_on', v);

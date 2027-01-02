@@ -15,6 +15,7 @@ import 'screens/settings.dart';
 import 'nav.dart';
 import 'widgets.dart';
 import 'logic/adhan.dart';
+import 'logic/desktop_adhan.dart';
 import 'logic/system_bars.dart';
 import 'screens/tools.dart';
 
@@ -34,6 +35,8 @@ Future<void> main() async {
   String placeKey() => '${state.city}|${state.method}|${state.gpsLat}|${state.gpsLng}|${prefs.getString('gps_tz')}';
   var last = placeKey();
   unawaited(Adhan.reschedule(prefs, currentPlace(state)).catchError((_) => 0));
+  // الكمبيوتر: مؤقّت التطبيق يرفع الأذان والتنبيهات ما دام مفتوحاً أو مصغّراً، ويُعاد الترتيب كل ساعة
+  DesktopAdhan.start(() => Adhan.reschedule(prefs, currentPlace(state)).then((_) {}).catchError((_) {}));
   // أول تشغيل في أي مكان في العالم: يُحدَّد الموقع وتوقيته تلقائياً (أمر المالك ١٨ ديسمبر)،
   // ثم الموقع التلقائي يُحدَّث عند كل فتح إذا انتقل المستخدم إلى مدينة أخرى
   unawaited(firstRunPlace(state).then((_) => refreshMyLocation(state)));
@@ -91,6 +94,7 @@ class HudaApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
       navigatorObservers: [_rootObserver],
+      scaffoldMessengerKey: DesktopAdhan.messenger,
       // تقرير الشيخ وحيد (١٩ ديسمبر): «المنطقة الآمنة لشريط الحالة» — شريط ثابت بلون الترويسة خلف الساعة والبطارية،
       // فلا يمرّ نص الصفحة تحتهما عند التمرير
       // أمر المالك (٢٠ ديسمبر ٧:١١ ص): «الساعة والنت والبطارية لم تظهر اعمله شفاف لكي يظهروا» —
