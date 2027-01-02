@@ -34,7 +34,7 @@ void main() {
     expect(src.contains('showPrayerAlarms(context, k)'), isTrue);
     final a = File('lib/logic/adhan.dart').readAsStringSync();
     expect(a.contains('200 + d * 40 + ki * 6 + oi'), isTrue);
-    expect(a.contains('palarm_)'), isTrue);
+    expect(a.contains('palarm_|'), isTrue);
   });
 
   test('دليل ألوان الشيخ: اثنا عشر لوناً بثلاث درجات', () {

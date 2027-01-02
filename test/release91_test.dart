@@ -14,8 +14,6 @@ void main() {
     expect(s.contains('AssetImage(waheedPhoto)'), isTrue);
     // ١٠:٥٦ ص: يكبر المحتوى مع البطاقة على الشاشات الواسعة
     expect(s.contains('final bh = at(52, .42)'), isTrue);
-    // ثم ١٠:٥٥ ص: العنوان والشعار والصورة تكبر مع عرض البطاقة
-    expect(s.contains('final bh = w * .34;'), isTrue);
     // ثم ٧:٥٧ ص: بطاقة عريضة كصفحة القناة الرسمية، بلا اللون الأحمر
     expect(File('assets/channels/fatawa_banner.jpg').existsSync(), isTrue);
     expect(s.contains("'@fatawabaly'),"), isTrue);
