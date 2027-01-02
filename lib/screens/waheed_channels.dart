@@ -20,13 +20,71 @@ const waheedChannels = <(String, String, IconData, int)>[
 ];
 
 /// أمر المالك (٢ يناير ٢٠٢٧ ٧:٥٤ ص): «اريد ان تضع على كل قناة صورة الشيخ وحيد بما يناسبها مثلا قناة الفتاوى هكذا»
-/// صورة كل قناة من صورة صفحتها التي أرسلها المالك؛ وما لم تصل صورته يبقى بأيقونته
+/// الصورة الدائرية لكل قناة (من صورة صفحتها التي أرسلها المالك)؛ وما لم تصل صورته يبقى بأيقونته ولونه
 const waheedChannelImages = <String, String>{
   'https://www.youtube.com/@fatawabaly': 'assets/channels/fatawa.jpg',
 };
 
+/// ثم (٧:٥٧ ص): «اجعلها مثل التي ارسلتها وبلاش اللون الاحمر هذا خذ من صور قنواته الرسمية ضعها كما هي»:
+/// القناة التي وصلت صور صفحتها تظهر بطاقةً عريضة كصفحتها الرسمية: اللافتة كما هي، ثم الصورة والاسم والمعرّف
+const waheedChannelPages = <String, (String banner, String name, String handle)>{
+  'https://www.youtube.com/@fatawabaly': ('assets/channels/fatawa_banner.jpg', 'فتاوى الشيخ وحيد بالي', '@fatawabaly'),
+};
+
+class _ChannelPageCard extends StatelessWidget {
+  final String url;
+  const _ChannelPageCard(this.url);
+  @override
+  Widget build(BuildContext context) {
+    final p = waheedChannelPages[url]!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 2,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(p.$1, fit: BoxFit.fitWidth)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Row(children: [
+                if (waheedChannelImages[url] != null) CircleAvatar(radius: 30, backgroundImage: AssetImage(waheedChannelImages[url]!)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.black87)),
+                    Text(p.$3, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class WaheedChannelsScreen extends StatelessWidget {
   const WaheedChannelsScreen({super.key});
+
+  /// القنوات بترتيبها: ذات الصفحة الرسمية بطاقة وحدها بعرض الصفحة، وما بينها شبكة بطاقات
+  static List<List<(String, String, IconData, int)>> _parts() {
+    final out = <List<(String, String, IconData, int)>>[];
+    for (final c in waheedChannels) {
+      if (waheedChannelPages[c.$2] != null) {
+        out.add([c]);
+      } else if (out.isEmpty || waheedChannelPages[out.last.first.$2] != null) {
+        out.add([c]);
+      } else {
+        out.last.add(c);
+      }
+    }
+    return out;
+  }
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -47,44 +105,45 @@ class WaheedChannelsScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WaheedAudioScreen())),
           ),
         ),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.55,
-          children: [
-            for (final c in waheedChannels)
-              Material(
-                color: Color(c.$4),
-                borderRadius: BorderRadius.circular(16),
-                elevation: 2,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      if (waheedChannelImages[c.$2] != null)
-                        Container(
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                          child: CircleAvatar(radius: 24, backgroundImage: AssetImage(waheedChannelImages[c.$2]!)),
-                        )
-                      else
-                        Icon(c.$3, color: Colors.white, size: 34),
-                      const SizedBox(height: 4),
-                      Text(c.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-                      ExcludeSemantics(
-                        child: Text(c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), ''),
-                            textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        for (final part in _parts())
+          if (part.length == 1 && waheedChannelPages[part.first.$2] != null)
+            _ChannelPageCard(part.first.$2)
+          else
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.55,
+                children: [
+                  for (final c in part)
+                    Material(
+                      color: Color(c.$4),
+                      borderRadius: BorderRadius.circular(16),
+                      elevation: 2,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(c.$3, color: Colors.white, size: 34),
+                            const SizedBox(height: 4),
+                            Text(c.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                            ExcludeSemantics(
+                              child: Text(c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), ''),
+                                  textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                            ),
+                          ]),
+                        ),
                       ),
-                    ]),
-                  ),
-                ),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
       ],
     );
   }
