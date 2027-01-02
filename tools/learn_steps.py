@@ -162,9 +162,11 @@ DEFS = ('<defs><marker id="ar" viewBox="0 0 10 10" refX="6" refY="5" markerWidth
 
 def wrap(t, n):
     """تقسيم السطر العربي على عرض تقريبي (عدد حروف)"""
+    import re
+    L = lambda x: len(re.sub('[\u064B-\u0652\u0670\u0640]', '', x))
     out, cur = [], ''
     for w in t.split(' '):
-        if len(cur) + len(w) + 1 > n and cur:
+        if L(cur) + L(w) + 1 > n and cur:
             out.append(cur)
             cur = w
         else:
@@ -279,3 +281,60 @@ body{{margin:0}}</style></head><body>{svg}</body></html>''', encoding='utf-8')
                         f'--window-size={W},{H}', f'--screenshot={png}', f'file://{tmp}/{k}.html'], capture_output=True)
         Image.open(png).convert('RGB').save(OUT / f'{k}.jpg', quality=85, optimize=True)
         print(k, H)
+
+
+# ===== أمر المالك (٢ يناير ٢٠٢٧ ٢:٠٤ م): «اضف ادعية الحج والعمرة وادعية مأثورة عن النبي ﷺ في العمرة والحج» =====
+# النصوص منقولة بحروفها من الصحيحين والسنن والقرآن، ومع كل دعاء مصدره. لا يُؤلَّف شيء.
+DUAS = [
+    ('عند الخروج للسفر', 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ، اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى', 'رواه مسلم (١٣٤٢)'),
+    ('التلبية بعد الإحرام', 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ', 'رواه البخاري (١٥٤٩) ومسلم (١١٨٤)'),
+    ('الاشتراط لمن خاف ألّا يُتمّ', 'اللَّهُمَّ مَحِلِّي حَيْثُ حَبَسْتَنِي', 'رواه البخاري (٥٠٨٩) ومسلم (١٢٠٧)'),
+    ('عند دخول المسجد الحرام', 'اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ', 'رواه مسلم (٧١٣)'),
+    ('عند الحجر الأسود في كل شوط', 'اللَّهُ أَكْبَرُ', 'رواه البخاري (١٦١٣)'),
+    ('بين الركن اليماني والحجر الأسود', 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'رواه أبو داود (١٨٩٢)'),
+    ('عند مقام إبراهيم', '﴿وَاتَّخِذُوا مِن مَّقَامِ إِبْرَاهِيمَ مُصَلًّى﴾ ويقرأ في الركعتين: ﴿قُلْ يَا أَيُّهَا الْكَافِرُونَ﴾ و﴿قُلْ هُوَ اللَّهُ أَحَدٌ﴾', 'رواه مسلم (١٢١٨)'),
+    ('عند الصعود على الصفا', '﴿إِنَّ الصَّفَا وَالْمَرْوَةَ مِن شَعَائِرِ اللَّهِ﴾ أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ', 'رواه مسلم (١٢١٨)'),
+    ('على الصفا وعلى المروة', 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ', 'رواه مسلم (١٢١٨) — يقوله ثلاث مرات ويدعو بينها'),
+    ('يوم عرفة', 'خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 'رواه الترمذي (٣٥٨٥)'),
+    ('عند المشعر الحرام بمزدلفة', '﴿فَإِذَا أَفَضْتُم مِّنْ عَرَفَاتٍ فَاذْكُرُوا اللَّهَ عِندَ الْمَشْعَرِ الْحَرَامِ﴾', 'البقرة: ١٩٨ — وفي صحيح مسلم (١٢١٨): استقبل القبلة فدعاه وكبّره وهلّله ووحّده'),
+    ('عند رمي الجمرات', 'اللَّهُ أَكْبَرُ — مع كل حصاة', 'رواه البخاري (١٧٥١) — ويقف بعد الصغرى والوسطى مستقبل القبلة رافعاً يديه يدعو طويلاً'),
+    ('عند ذبح الهدي', 'بِسْمِ اللَّهِ وَاللَّهُ أَكْبَرُ', 'رواه مسلم (١٩٦٦)'),
+    ('دعاء إبراهيم عليه السلام عند البيت', '﴿رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنتَ السَّمِيعُ الْعَلِيمُ﴾', 'البقرة: ١٢٧'),
+    ('عند الرجوع من الحج أو العمرة', 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، آيِبُونَ تَائِبُونَ عَابِدُونَ سَاجِدُونَ لِرَبِّنَا حَامِدُونَ، صَدَقَ اللَّهُ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ', 'رواه البخاري (١٧٩٧) — يكبّر على كل مرتفع ثلاثاً ثم يقوله'),
+]
+
+
+def duas_page():
+    rows, y = [], 250
+    for i, (h, t, src) in enumerate(DUAS):
+        lines = wrap(t, 36)
+        sl = wrap(src, 48)
+        hh = 110 + len(lines) * 62 + len(sl) * 38 + 30
+        rows.append(f'<rect x="30" y="{y}" width="{W - 60}" height="{hh - 20}" rx="30" fill="#fffbef" stroke="{GOLD}" stroke-width="4"/>')
+        rows.append(f'<circle cx="{W - 85}" cy="{y + 55}" r="32" fill="{RED}" stroke="#fff" stroke-width="4"/>'
+                    f'<text x="{W - 85}" y="{y + 67}" font-family="C" font-size="32" direction="rtl" text-anchor="middle" fill="#fff">{"٠١٢٣٤٥٦٧٨٩"[(i + 1) // 10] if i >= 9 else ""}{"٠١٢٣٤٥٦٧٨٩"[(i + 1) % 10]}</text>')
+        rows.append(f'<text x="{W - 135}" y="{y + 70}" font-family="C" font-size="38" direction="rtl" text-anchor="start" fill="{DGREEN}">{e(h)}</text>')
+        for j, ln in enumerate(lines):
+            rows.append(f'<text x="{W - 70}" y="{y + 140 + j * 62}" font-family="A" font-size="44" direction="rtl" text-anchor="start" fill="{INK}">{e(ln)}</text>')
+        for j, ln in enumerate(sl):
+            rows.append(f'<text x="{W - 70}" y="{y + 140 + len(lines) * 62 + j * 38}" font-family="N" font-size="27" direction="rtl" text-anchor="start" fill="#8a6d2a">{e(ln)}</text>')
+        y += hh
+    rows.append(f'<text x="{W / 2}" y="{y + 40}" font-family="N" font-size="26" direction="rtl" text-anchor="middle" fill="#6b5a35">الأدعية منقولة بنصها من مصادرها، وتُراجعها اللجنة العلمية.</text>')
+    H = y + 80
+    head = (f'<rect width="{W}" height="{H}" fill="{SAND}"/><rect width="{W}" height="200" fill="{DGREEN}"/>'
+            f'<text x="{W / 2}" y="105" font-family="C" font-size="60" direction="rtl" text-anchor="middle" fill="#fff">أدعية الحج والعمرة</text>'
+            f'<text x="{W / 2}" y="165" font-family="N" font-size="32" direction="rtl" text-anchor="middle" fill="#f3d98a">المأثورة عن النبي ﷺ في مواضعها</text>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{head}{"".join(rows)}</svg>', H
+
+
+if __name__ == '__main__':
+    from PIL import Image
+    tmp = pathlib.Path('/tmp/learn_steps')
+    svg, H = duas_page()
+    (tmp / 'duas.html').write_text(f'''<html><head><meta charset="utf-8"><style>@font-face{{font-family:C;src:url(file://{FONTS}/Cairo-Black.ttf)}}
+@font-face{{font-family:N;src:url(file://{FONTS}/NotoNaskhArabic-Bold.ttf)}}@font-face{{font-family:A;src:url(file://{FONTS}/Amiri-Bold.ttf)}}
+body{{margin:0}}</style></head><body>{svg}</body></html>''', encoding='utf-8')
+    subprocess.run(['google-chrome', '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+                    f'--window-size={W},{H}', f'--screenshot={tmp}/duas.png', f'file://{tmp}/duas.html'], capture_output=True)
+    Image.open(tmp / 'duas.png').convert('RGB').save(OUT / 'hajj_duas.jpg', quality=85, optimize=True)
+    print('duas', H)
