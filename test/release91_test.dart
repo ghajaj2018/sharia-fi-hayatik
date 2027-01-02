@@ -12,6 +12,8 @@ void main() {
     expect(s.contains('[for (final c in waheedChannels) _ChannelPageCard(c)]'), isTrue);
     expect(s.contains('crossAxisCount: 2'), isTrue);
     expect(s.contains('AssetImage(waheedPhoto)'), isTrue);
+    // ١٠:٥٦ ص: يكبر المحتوى مع البطاقة على الشاشات الواسعة
+    expect(s.contains('final bh = at(52, .42)'), isTrue);
     // ثم ١٠:٥٥ ص: العنوان والشعار والصورة تكبر مع عرض البطاقة
     expect(s.contains('final bh = w * .34;'), isTrue);
     // ثم ٧:٥٧ ص: بطاقة عريضة كصفحة القناة الرسمية، بلا اللون الأحمر

@@ -76,36 +76,38 @@ class _ChannelPageCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
-        // أمر المالك (٢ يناير ١٠:٥٥ ص، صورة الكمبيوتر): «كبر العنوان والشعار وصورة الشيخ وحيد بدلا من الفراغ الابيض» —
-        // كل ما في البطاقة يكبر مع عرضها، فلا يبقى فراغ أبيض على الشاشات الواسعة
+        // أمر المالك (٢ يناير ١٠:٥٦ ص، صورة الكمبيوتر): «كبر العنوان والشعار وصورة الشيخ وحيد بدلا من الفراغ الابيض»:
+        // كل ما في البطاقة يكبر مع حجمها، فلا يبقى فراغ أبيض على الشاشات الواسعة (ولا يصغر عن مقاسه على الهاتف)
         child: LayoutBuilder(builder: (context, k) {
-          final w = k.maxWidth;
-          final bh = w * .34; // ارتفاع اللافتة
-          final r = w * .16; // نصف قطر صورة الشيخ
+          final h = k.maxHeight;
+          double at(double min, double f) => (h * f) < min ? min : h * f;
+          final bh = at(52, .42); // اللافتة
+          final r = at(29, .2); // صورة الشيخ
+          final ic = at(24, .16); // شعار المنصّة
+          final nameSize = at(15, .085), handleSize = at(11, .052);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(
-              height: bh + r + 6,
+              height: bh + r * 1.15,
               child: Stack(clipBehavior: Clip.none, children: [
-                Positioned(left: 0, right: 0, top: 0, height: bh, child: p != null ? Image.asset(p.$1, fit: BoxFit.cover) : _banner()),
-                // صورة الشيخ وعليها شعار المنصّة
+                Positioned(left: 0, right: 0, top: 0, height: bh, child: p != null ? Image.asset(p.$1, fit: BoxFit.cover, alignment: const Alignment(.3, 0)) : _banner()), // العنوان الذهبي كاملاً
                 Positioned(
-                  top: bh - r,
+                  top: bh - r * 1.0,
                   left: 0,
                   right: 0,
                   child: Center(
                     child: Stack(clipBehavior: Clip.none, children: [
                       Container(
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: w * .015 + 1.5)),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: r * .1)),
                         child: CircleAvatar(radius: r, backgroundImage: const AssetImage(waheedPhoto)),
                       ),
-                      // أمر المالك (٢ يناير ٨:٠٦ ص): «كبر شعار القنوات»
+                      // أمر المالك (٨:٠٦ ص): «كبر شعار القنوات»
                       Positioned(
                         bottom: -r * .2,
                         right: -r * .55,
                         child: Container(
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: w * .012 + 1.5)),
-                          padding: EdgeInsets.all(r * .2),
-                          child: Icon(c.$3, color: Colors.white, size: r * .8),
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: r * .08)),
+                          padding: EdgeInsets.all(ic * .25),
+                          child: Icon(c.$3, color: Colors.white, size: ic),
                         ),
                       ),
                     ]),
@@ -113,19 +115,14 @@ class _ChannelPageCard extends StatelessWidget {
                 ),
               ]),
             ),
-            SizedBox(height: w * .02),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(p?.$2 ?? c.$1, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: (w * .085).clamp(14.0, 34.0), color: Colors.black87)),
-            ),
+            SizedBox(height: r * .2),
+            Text(p?.$2 ?? c.$1, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: nameSize, color: Colors.black87)),
             ExcludeSemantics(
               child: Text(p?.$3 ?? _handle, textAlign: TextAlign.center, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: (w * .055).clamp(10.5, 20.0), color: Colors.black54)),
+                  style: TextStyle(fontSize: handleSize, color: Colors.black54)),
             ),
           ]);
         }),
-        ]),
       ),
     );
   }
