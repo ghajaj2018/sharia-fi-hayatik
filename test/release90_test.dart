@@ -11,7 +11,9 @@ void main() {
     expect(f('lib/screens/adhan_adhkar.dart').contains("'بدل الناطق الآلي"), isFalse);
     // «احذف كل الملاحظات وابقي تصميم وبرمجة المبرمج جمال حجاج»
     expect(f('lib/screens/quran.dart').contains("Text(s.t('pending')"), isFalse);
-    expect(f('lib/l10n.dart').contains('تصميم وبرمجة: المبرمج جمال حجاج'), isTrue);
+    // أمر المالك (٧:٠١ ص): سطر المبرمج في الصفحة الأولى وحدها كما هو
+    expect(f('lib/l10n.dart').contains('المبرمج جمال حجاج'), isFalse);
+    expect(f('lib/widgets.dart').contains("'تصميم وبرمجة: '"), isTrue);
     expect(f('lib/screens/settings.dart').contains("Text(s.t('review'))"), isTrue, reason: 'تبقى: كل شرح وحكم يمر بمراجعة اللجنة العلمية (أمر المالك ٦:٥٧ ص)');
   });
 }
