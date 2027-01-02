@@ -6,10 +6,12 @@ void main() {
     expect(File('assets/channels/fatawa_banner.jpg').existsSync(), isTrue);
     final s = File('lib/screens/waheed_channels.dart').readAsStringSync();
     expect(File('assets/channels/fatawa.jpg').existsSync(), isTrue);
-    expect(s.contains("'https://www.youtube.com/@fatawabaly': 'assets/channels/fatawa.jpg'"), isTrue);
+    expect(s.contains("const waheedPhoto = 'assets/channels/fatawa.jpg'"), isTrue);
     // ثم ٨:٠١ ص: كل القنوات بالشكل نفسه ولكل قناة شعارها
-    expect(s.contains('for (final c in waheedChannels) _ChannelPageCard(c)'), isTrue);
-    expect(s.contains('GridView'), isFalse);
+    // ثم ٨:٠٤ ص: صورة الشيخ على كل قناة، وصفّان متقابلان
+    expect(s.contains('[for (final c in waheedChannels) _ChannelPageCard(c)]'), isTrue);
+    expect(s.contains('crossAxisCount: 2'), isTrue);
+    expect(s.contains('AssetImage(waheedPhoto)'), isTrue);
     // ثم ٧:٥٧ ص: بطاقة عريضة كصفحة القناة الرسمية، بلا اللون الأحمر
     expect(File('assets/channels/fatawa_banner.jpg').existsSync(), isTrue);
     expect(s.contains("'@fatawabaly'),"), isTrue);

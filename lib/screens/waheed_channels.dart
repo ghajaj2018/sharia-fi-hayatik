@@ -20,10 +20,8 @@ const waheedChannels = <(String, String, IconData, int)>[
 ];
 
 /// أمر المالك (٢ يناير ٢٠٢٧ ٧:٥٤ ص): «اريد ان تضع على كل قناة صورة الشيخ وحيد بما يناسبها مثلا قناة الفتاوى هكذا»
-/// الصورة الدائرية لكل قناة (من صورة صفحتها التي أرسلها المالك)؛ وما لم تصل صورته يبقى بأيقونته ولونه
-const waheedChannelImages = <String, String>{
-  'https://www.youtube.com/@fatawabaly': 'assets/channels/fatawa.jpg',
-};
+/// صورة الشيخ على كل قناة (من صورة صفحة قناة الفتاوى التي أرسلها المالك)
+const waheedPhoto = 'assets/channels/fatawa.jpg';
 
 /// ثم (٧:٥٧ ص): «اجعلها مثل التي ارسلتها وبلاش اللون الاحمر هذا خذ من صور قنواته الرسمية ضعها كما هي»:
 /// القناة التي وصلت صور صفحتها تظهر بطاقةً عريضة كصفحتها الرسمية: اللافتة كما هي، ثم الصورة والاسم والمعرّف
@@ -31,80 +29,81 @@ const waheedChannelPages = <String, (String banner, String name, String handle)>
   'https://www.youtube.com/@fatawabaly': ('assets/channels/fatawa_banner.jpg', 'فتاوى الشيخ وحيد بالي', '@fatawabaly'),
 };
 
-/// ثم (٨:٠١ ص): «اريد جميع واجهة جميع القنوات مثلها ولكل قناة شعارها»: كل قناة بطاقة عريضة بالشكل نفسه:
-/// اللافتة (صورة القناة الرسمية إن وصلت، وإلا لافتة بألوان لافتة الفتاوى وشعار المنصّة)، ثم الصورة أو الشعار، والاسم والمعرّف.
+/// ثم (٨:٠١ ص): «اريد جميع واجهة جميع القنوات مثلها ولكل قناة شعارها»، ثم (٨:٠٤ ص): «ضع صورة الشيخ وحيد على كل قناة
+/// واجعلهم صفين مقابل بعض»: بطاقتان في كل صف؛ في كل بطاقة لافتة (لافتة القناة الرسمية إن وصلت، وإلا لافتة بألوان لافتة
+/// الفتاوى)، وصورة الشيخ (من صورة صفحة قناة الفتاوى التي أرسلها المالك) وعليها شعار المنصّة، ثم الاسم والرابط.
 class _ChannelPageCard extends StatelessWidget {
   final (String, String, IconData, int) c;
   const _ChannelPageCard(this.c);
 
   String get _handle => c.$2.replaceFirst(RegExp(r'^https://(www\.|m\.)?'), '').replaceFirst(RegExp(r'/$'), '');
 
-  Widget _banner() => AspectRatio(
-        aspectRatio: 1078 / 165,
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF0B2530), Color(0xFF14414F), Color(0xFF0B2530)]),
-          ),
-          child: LayoutBuilder(builder: (context, k) {
-            final h = k.maxHeight;
-            return Stack(children: [
-              // القوسان الذهبيان على الجانبين كما في لافتة قناة الفتاوى
-              for (final right in [false, true])
-                Positioned(
-                  top: -h * .4,
-                  bottom: -h * .4,
-                  left: right ? null : -h * .9,
-                  right: right ? -h * .9 : null,
-                  width: h * 1.4,
-                  child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE9C27A), width: h * .09))),
-                ),
-              Center(
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  CircleAvatar(radius: h * .26, backgroundColor: Color(c.$4), child: Icon(c.$3, color: Colors.white, size: h * .3)),
-                  SizedBox(width: h * .15),
-                  Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(c.$1 == 'الموقع الرسمي' ? 'الموقع الرسمي' : 'القناة الرسمية على ${c.$1}', style: TextStyle(color: const Color(0xFFF3D98A), fontWeight: FontWeight.w900, fontSize: h * .2)),
-                    Text('للشيخ وحيد بن عبد السلام بالي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: h * .15)),
-                  ]),
-                ]),
+  Widget _banner() => DecoratedBox(
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0B2530), Color(0xFF14414F), Color(0xFF0B2530)])),
+        child: LayoutBuilder(builder: (context, k) {
+          final h = k.maxHeight;
+          return Stack(children: [
+            // القوسان الذهبيان على الجانبين كما في لافتة قناة الفتاوى
+            for (final right in [false, true])
+              Positioned(
+                top: -h * .5,
+                bottom: -h * .5,
+                left: right ? null : -h * 1.2,
+                right: right ? -h * 1.2 : null,
+                width: h * 1.8,
+                child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE9C27A), width: h * .07))),
               ),
-            ]);
-          }),
-        ),
+          ]);
+        }),
       );
 
   @override
   Widget build(BuildContext context) {
     final p = waheedChannelPages[c.$2];
-    final img = waheedChannelImages[c.$2];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        elevation: 2,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: p != null ? Image.asset(p.$1, fit: BoxFit.fitWidth) : _banner()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Row(children: [
-                img != null
-                    ? CircleAvatar(radius: 30, backgroundImage: AssetImage(img))
-                    : CircleAvatar(radius: 30, backgroundColor: Color(c.$4), child: Icon(c.$3, color: Colors.white, size: 30)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p?.$2 ?? 'الشيخ وحيد بالي — ${c.$1}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.black87)),
-                    Text(p?.$3 ?? _handle, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => launchUrl(Uri.parse(c.$2), mode: LaunchMode.externalApplication),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 86,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Positioned(left: 0, right: 0, top: 0, height: 52, child: p != null ? Image.asset(p.$1, fit: BoxFit.cover) : _banner()),
+              // صورة الشيخ وعليها شعار المنصّة
+              Positioned(
+                top: 24,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Container(
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                      child: const CircleAvatar(radius: 29, backgroundImage: AssetImage(waheedPhoto)),
+                    ),
+                    Positioned(
+                      bottom: -2,
+                      right: -4,
+                      child: Container(
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Color(c.$4), border: Border.all(color: Colors.white, width: 2)),
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(c.$3, color: Colors.white, size: 15),
+                      ),
+                    ),
                   ]),
                 ),
-              ]),
-            ),
-          ]),
-        ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Text(p?.$2 ?? c.$1, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black87)),
+          ExcludeSemantics(
+            child: Text(p?.$3 ?? _handle, textAlign: TextAlign.center, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          ),
+        ]),
       ),
     );
   }
@@ -133,7 +132,15 @@ class WaheedChannelsScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WaheedAudioScreen())),
           ),
         ),
-        for (final c in waheedChannels) _ChannelPageCard(c),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.3,
+          children: [for (final c in waheedChannels) _ChannelPageCard(c)],
+        ),
       ],
     );
   }
