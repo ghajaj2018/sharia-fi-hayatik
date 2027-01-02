@@ -15,6 +15,10 @@ void main() {
     // ثم ٧:٥٧ ص: بطاقة عريضة كصفحة القناة الرسمية، بلا اللون الأحمر
     expect(File('assets/channels/fatawa_banner.jpg').existsSync(), isTrue);
     expect(s.contains("'@fatawabaly'),"), isTrue);
+    // ثم ٨:١١ ص: لافتة لكل قناة مثل لافتة الفتاوى
+    for (final k in ['youtube', 'site', 'facebook', 'telegram', 'twitter', 'instagram', 'soundcloud']) {
+      expect(File('assets/channels/${k}_banner.jpg').existsSync(), isTrue, reason: k);
+    }
     expect(File('pubspec.yaml').readAsStringSync().contains('- assets/channels/'), isTrue);
   });
 }

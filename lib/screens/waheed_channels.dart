@@ -27,6 +27,15 @@ const waheedPhoto = 'assets/channels/fatawa.jpg';
 /// القناة التي وصلت صور صفحتها تظهر بطاقةً عريضة كصفحتها الرسمية: اللافتة كما هي، ثم الصورة والاسم والمعرّف
 const waheedChannelPages = <String, (String banner, String name, String handle)>{
   'https://www.youtube.com/@fatawabaly': ('assets/channels/fatawa_banner.jpg', 'فتاوى الشيخ وحيد بالي', '@fatawabaly'),
+  // ثم (٨:١١ ص): «اجعل جميع وجهة القنوات مثل هذا، القناة الرسمية في اليوتيوب مثلا هكذا»: لافتة كل قناة هي لافتة الفتاوى نفسها
+  // (صورة الشيخ والاسم بالخط)، وعنوانها الذهبي «القناة الرسمية على …» — صُنعت من صورة المالك بـ tools/channel_banners.py
+  'https://www.youtube.com/c/wahidbaly': ('assets/channels/youtube_banner.jpg', 'يوتيوب', 'youtube.com/c/wahidbaly'),
+  'https://wahedbaly.com/': ('assets/channels/site_banner.jpg', 'الموقع الرسمي', 'wahedbaly.com'),
+  'https://www.facebook.com/Wahidbaly': ('assets/channels/facebook_banner.jpg', 'فيسبوك', 'facebook.com/Wahidbaly'),
+  'https://t.me/wahidbaly': ('assets/channels/telegram_banner.jpg', 'تليجرام', 't.me/wahidbaly'),
+  'https://twitter.com/wahidbaly': ('assets/channels/twitter_banner.jpg', 'تويتر (إكس)', 'twitter.com/wahidbaly'),
+  'https://www.instagram.com/wahidbaly': ('assets/channels/instagram_banner.jpg', 'انستجرام', 'instagram.com/wahidbaly'),
+  'https://m.soundcloud.com/wahidbaly': ('assets/channels/soundcloud_banner.jpg', 'ساوند كلاود', 'soundcloud.com/wahidbaly'),
 };
 
 /// ثم (٨:٠١ ص): «اريد جميع واجهة جميع القنوات مثلها ولكل قناة شعارها»، ثم (٨:٠٤ ص): «ضع صورة الشيخ وحيد على كل قناة
